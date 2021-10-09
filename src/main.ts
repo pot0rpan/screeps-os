@@ -1,11 +1,8 @@
-import { Kernel } from 'os/Kernel';
 import { ErrorMapper } from 'utils/ErrorMapper';
+import { Kernel } from 'pos/Kernel';
 
 declare global {
-  interface Memory {
-    uuid: number;
-    log: any;
-  }
+  interface Memory {}
 
   namespace NodeJS {
     interface Global {}
@@ -18,7 +15,7 @@ export const loop = ErrorMapper.wrapLoop(() => {
   console.log(`Current game tick is ${Game.time}`);
 
   while (kernel.underLimit() && kernel.needsToRun()) {
-    kernel.runProcess();
+    console.log(kernel.runProcess());
   }
 
   kernel.cleanup();

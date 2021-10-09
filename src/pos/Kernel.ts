@@ -1,0 +1,153 @@
+import { Process, SerializedProcess } from './Process';
+import { processClasses, ProcessData, ProcessType } from './processes';
+
+declare global {
+  interface Memory {
+    POS?: { processTable: SerializedProcess[] };
+  }
+}
+
+export class Kernel {
+  /** CPU limit for this tick */
+  private limit = 0;
+
+  /** Actual Process objects for each current process */
+  private processTable: { [name: string]: Process } = {};
+
+  /** List of process names yet to run this tick, sorted by highest priority */
+  private toRunProcesses: string[] = [];
+
+  constructor() {
+    console.log('--- Global Reset ---');
+    if (!Memory.POS) {
+      Memory.POS = { processTable: [] };
+    }
+
+    this.setCpuLimit();
+
+    this.loadProcessTable();
+
+    this.spawnProcess('INIT', 'INIT', 99);
+  }
+
+  private setCpuLimit(): void {
+    // TODO: Vary limit based on bucket
+    this.limit = Game.cpu.limit ?? 100; // Undefined in sim
+  }
+
+  /** Load and initialize processes from memory upon global reset */
+  private loadProcessTable(): void {
+    for (const proc of Memory.POS!.processTable) {
+      this.processTable[proc.name] = new processClasses[proc.type](proc, this);
+    }
+  }
+
+  /** Start a process */
+  public spawnProcess<Data extends ProcessData>(
+    type: ProcessType,
+    name: string,
+    priority: number,
+    data?: Data,
+    parent?: string
+  ): void {
+    const process = new processClasses[type](
+      { type, name, priority, data, parent, suspend: false },
+      this
+    );
+
+    this.processTable[name] = process;
+    this.toRunProcesses = [];
+  }
+
+  public spawnProcessIfNotExists<Data extends ProcessData>(
+    type: ProcessType,
+    name: string,
+    priority: number,
+    data?: Data,
+    parent?: string
+  ): void {
+    if (!this.hasProcess(name)) {
+      this.spawnProcess(type, name, priority, data, parent);
+    }
+  }
+
+  public getProcess(name: string): Process | undefined {
+    return this.processTable[name];
+  }
+
+  public hasProcess(name: string): boolean {
+    return !!this.getProcess(name);
+  }
+
+  /** Are we under the CPU limit for this tick? */
+  public underLimit(): boolean {
+    return Game.cpu.getUsed() < this.limit;
+  }
+
+  /** Are there still processes to run this tick? */
+  public needsToRun(): boolean {
+    if (this.toRunProcesses.length > 0) {
+      return true;
+    } else {
+      return this.getProcessesToRun().length > 0;
+    }
+  }
+
+  private getProcessesToRun(): Process[] {
+    return _.filter(
+      this.processTable,
+      proc => !proc.ticked && proc.suspend === false
+    );
+  }
+
+  /** Returns the highest priority process and removes it from this.toRunProcesses */
+  private getHighestProcess(): Process {
+    if (!this.toRunProcesses || this.toRunProcesses.length === 0) {
+      const toRunProcesses = this.getProcessesToRun();
+
+      const sorted = toRunProcesses.sort((a, b) => b.priority - a.priority);
+      this.toRunProcesses = sorted.map(proc => proc.name);
+    }
+
+    const name = this.toRunProcesses.shift()!;
+
+    return this.processTable[name!];
+  }
+
+  /** Runs the highest priority process and removes it from this.toRunProcesses */
+  public runProcess(): string {
+    const process = this.getHighestProcess();
+
+    try {
+      process.run();
+    } catch (e) {
+      console.log(`PROCESS CRASHED: ${process.name}`);
+    }
+
+    process.ticked = true;
+    return process.name;
+  }
+
+  /** Prepare for end of tick
+   * - Filter out completed processes and resume their parent if available
+   * - Serialize processes to memory in case of global reset next tick
+   */
+  public cleanup(): void {
+    const serializedProcs: SerializedProcess[] = [];
+
+    for (const name in this.processTable) {
+      const proc = this.processTable[name];
+
+      if (proc.complete) {
+        proc.resumeParent();
+        delete this.processTable[name];
+      } else {
+        serializedProcs.push(proc.serialize());
+        proc.ticked = false;
+      }
+    }
+
+    this.toRunProcesses = [];
+    Memory.POS!.processTable = serializedProcs;
+  }
+}

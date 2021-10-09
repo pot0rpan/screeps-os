@@ -1,0 +1,94 @@
+import { Kernel } from './Kernel';
+import { ProcessData, ProcessType } from './processes';
+
+export interface SerializedProcess {
+  type: ProcessType;
+  name: string;
+  priority: number;
+  suspend: boolean | string | number;
+  data?: ProcessData;
+  parent?: string;
+}
+
+export class Process {
+  /** Must be unique to the class, used for re-inflating with this class from memory */
+  type: ProcessType;
+
+  /** Must be fully unique across all processes */
+  name: string;
+
+  /** Higher number more likely to run each tick */
+  priority: number;
+
+  /** Is the process waiting on something else?
+   * - if false, process will run
+   * - if true, process won't run until it's true again
+   * - if string, should be name of process it's waiting on
+   * - if number, it will be decremented each tick until 0, then set to false
+   */
+  suspend: boolean | string | number = false;
+
+  /** Any data the process needs to store between ticks, must serialize to JSON */
+  data?: ProcessData;
+
+  /** The parent kernel */
+  kernel: Kernel;
+
+  /** Did the process already run this tick? */
+  ticked = false;
+
+  /** Process parent */
+  parent: Process | undefined;
+
+  /** Set true to remove process at the end of the tick */
+  complete = false;
+
+  constructor(proc: SerializedProcess, kernel: Kernel) {
+    this.kernel = kernel;
+    this.name = proc.name;
+    this.priority = proc.priority;
+    this.suspend = proc.suspend;
+    this.data = proc.data;
+    this.type = proc.type;
+
+    if (proc.parent) {
+      this.parent = kernel.getProcess(proc.parent);
+    }
+  }
+
+  run(): void {
+    console.log(`Process ${this.type} run() not implemented!`);
+  }
+
+  serialize(): SerializedProcess {
+    return {
+      type: this.type,
+      name: this.name,
+      priority: this.priority,
+      suspend: this.suspend,
+      data: this.data,
+      parent: this.parent?.name,
+    };
+  }
+
+  /** Create a new process with this as its parent, suspend this until child is complete */
+  fork<T extends ProcessType>(
+    processType: T,
+    name: string,
+    priority: number,
+    data: any
+  ) {
+    this.kernel.spawnProcess(processType, name, priority, data, this.name);
+    this.suspend = name;
+  }
+
+  resume(): void {
+    this.suspend = false;
+  }
+
+  resumeParent(): void {
+    if (this.parent) {
+      this.parent.resume();
+    }
+  }
+}
