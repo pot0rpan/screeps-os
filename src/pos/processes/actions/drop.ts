@@ -1,4 +1,4 @@
-import { Process } from 'pos/Process';
+import { Process } from 'pos/os/Process';
 import { ProcessData, ProcessType } from '..';
 
 export interface DropProcessData extends ProcessData {

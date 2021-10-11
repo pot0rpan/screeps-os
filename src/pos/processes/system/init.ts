@@ -1,7 +1,7 @@
-import { Process } from 'pos/Process';
+import { Process } from 'pos/os/Process';
 import { isMyRoom } from 'utils/room';
-import { ProcessType } from '.';
-import { ColonyProcessData } from './colony';
+import { ProcessType } from '..';
+import { ColonyProcessData } from '../colony/colony';
 
 /** Init only runs once per global reset as first process */
 export class InitProcess extends Process {

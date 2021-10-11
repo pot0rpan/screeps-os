@@ -1,6 +1,6 @@
-import { Logger } from 'utils/Logger';
 import { Kernel } from './Kernel';
-import { ProcessData, ProcessType } from './processes';
+import { ProcessData, ProcessType } from '../processes';
+import { Logger } from 'utils/Logger';
 
 export interface SerializedProcess {
   type: ProcessType;

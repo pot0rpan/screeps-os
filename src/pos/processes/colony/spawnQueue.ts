@@ -1,5 +1,4 @@
-import { CreepBuilder } from 'classes/CreepBuilder';
-import { ProcessType } from '.';
+import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 
 declare global {
@@ -28,7 +27,7 @@ export class SpawnQueueProcess extends ColonySubProcess {
       const spawn = colony.spawns.find(spawn => !spawn.spawning);
 
       if (spawn) {
-        const { body } = CreepBuilder.build(
+        const { body } = this.kernel.data.creepBuilder.build(
           nextToSpawn.type,
           spawn.room.energyCapacityAvailable
         );

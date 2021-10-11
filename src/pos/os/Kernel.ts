@@ -1,9 +1,10 @@
 import { ColonyMemory } from 'classes/Colony';
 import { Empire } from 'classes/Empire';
+import { CreepBuilder } from 'classes/CreepBuilder';
+import { Process, SerializedProcess } from './Process';
+import { processClasses, ProcessData, ProcessType } from '../processes';
 import { Logger } from 'utils/Logger';
 import { isSim } from 'utils/room';
-import { Process, SerializedProcess } from './Process';
-import { processClasses, ProcessData, ProcessType } from './processes';
 
 declare global {
   interface Memory {
@@ -16,6 +17,7 @@ declare global {
 
 interface KernelSharedData {
   empire: Empire;
+  creepBuilder: CreepBuilder;
 }
 
 export class Kernel {
@@ -42,7 +44,7 @@ export class Kernel {
     }
 
     // Initialize shared data
-    this.data = { empire: new Empire() };
+    this.data = { empire: new Empire(), creepBuilder: new CreepBuilder() };
 
     this.logger = new Logger('Kernel');
 
@@ -55,7 +57,7 @@ export class Kernel {
 
   private setCpuLimit(): void {
     // TODO: Vary limit based on bucket
-    this.limit = Game.cpu.limit ?? 100; // Undefined in sim
+    this.limit = Game.cpu.limit ?? 20; // Undefined in sim
   }
 
   /** Load and initialize processes from memory upon global reset */

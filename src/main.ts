@@ -1,6 +1,6 @@
-import { ErrorMapper } from 'utils/ErrorMapper';
-import { Kernel } from 'pos/Kernel';
+import { Kernel } from 'pos/os/Kernel';
 import { json, ex } from 'utils';
+import { ErrorMapper } from 'utils/ErrorMapper';
 
 declare global {
   namespace NodeJS {

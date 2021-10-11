@@ -1,6 +1,6 @@
-import { Process } from 'pos/Process';
-import { unpackId } from 'utils/packrat';
+import { Process } from 'pos/os/Process';
 import { ProcessData, ProcessType } from '..';
+import { unpackId } from 'utils/packrat';
 
 export interface HarvestProcessData extends ProcessData {
   /** Creep name */

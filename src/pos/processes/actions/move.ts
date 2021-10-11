@@ -1,6 +1,6 @@
-import { Process } from 'pos/Process';
-import { unpackId, unpackPos } from 'utils/packrat';
+import { Process } from 'pos/os/Process';
 import { ProcessData, ProcessType } from '..';
+import { unpackPos } from 'utils/packrat';
 
 export interface MoveProcessData extends ProcessData {
   /** Creep's name */

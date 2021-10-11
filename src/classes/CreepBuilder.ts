@@ -17,7 +17,7 @@ function bodyCost(bodyParts: BodyPartConstant[]): number {
 }
 
 export class CreepBuilder {
-  public static build(
+  public build(
     type: CreepType,
     energy: number
   ): { body: BodyPartConstant[]; cost: number } {

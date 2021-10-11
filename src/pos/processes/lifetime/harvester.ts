@@ -1,5 +1,5 @@
-import { Process } from 'pos/Process';
-import { packId, packPos, unpackPos } from 'utils/packrat';
+import { Process } from 'pos/os/Process';
+import { packPos, unpackPos } from 'utils/packrat';
 import { ProcessData, ProcessType } from '..';
 import { DropProcessData } from '../actions/drop';
 import { HarvestProcessData } from '../actions/harvest';

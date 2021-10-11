@@ -1,9 +1,9 @@
 import { Colony } from 'classes/Colony';
-import { Process } from 'pos/Process';
-import { packId } from 'utils/packrat';
-import { ProcessData, ProcessType } from '.';
+import { Process } from 'pos/os/Process';
+import { ProcessData, ProcessType } from '..';
 import { SourceProcessData } from './source';
 import { SpawnQueueProcessData } from './spawnQueue';
+import { packId } from 'utils/packrat';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;

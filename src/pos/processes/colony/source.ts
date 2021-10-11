@@ -3,10 +3,10 @@ import {
   SPAWN_STATE_NOT_FOUND,
   SPAWN_STATE_SPAWNING,
 } from 'classes/Colony';
-import { packPos, unpackId } from 'utils/packrat';
-import { ProcessType } from '.';
+import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
-import { LifetimeHarvesterProcessData } from './lifetime/harvester';
+import { LifetimeHarvesterProcessData } from '../lifetime/harvester';
+import { packPos, unpackId } from 'utils/packrat';
 
 export interface SourceProcessData extends ColonySubProcessData {
   /** Packed source ID */

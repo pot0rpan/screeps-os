@@ -1,12 +1,12 @@
-import { Process } from 'pos/Process';
+import { Process } from 'pos/os/Process';
 import { DropProcess } from './actions/drop';
 import { HarvestProcess } from './actions/harvest';
 import { MoveProcess } from './actions/move';
-import { ColonyProcess } from './colony';
-import { InitProcess } from './init';
+import { ColonyProcess } from './colony/colony';
+import { InitProcess } from './system/init';
 import { LifetimeHarvesterProcess } from './lifetime/harvester';
-import { SourceProcess } from './source';
-import { SpawnQueueProcess } from './spawnQueue';
+import { SourceProcess } from './colony/source';
+import { SpawnQueueProcess } from './colony/spawnQueue';
 
 type BasicProcessTypes =
   | 'INIT'
