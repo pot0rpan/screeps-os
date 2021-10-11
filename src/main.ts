@@ -2,6 +2,8 @@ import { Kernel } from 'pos/os/Kernel';
 import { json, ex } from 'utils';
 import { ErrorMapper } from 'utils/ErrorMapper';
 
+import 'prototypes/RoomPosition';
+
 declare global {
   namespace NodeJS {
     interface Global {

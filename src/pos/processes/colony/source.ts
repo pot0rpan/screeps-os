@@ -48,13 +48,26 @@ export class SourceProcess extends ColonySubProcess {
     // Remove dead creeps
     this.data.creeps = this.data.creeps.filter(name => Game.creeps[name]);
 
-    if (!this.data.creeps.length) {
-      this.spawnCreep(colonyProcess.colony, {
-        creep: this.data.nextName!,
-        source: this.data.source,
-        sourcePos: packPos(source.pos),
-      });
+    if (this.workRate() < source.energyCapacity / ENERGY_REGEN_TIME) {
+      // We need more creeps at this source, spawn one if we can
+
+      // Make sure there are enough open spots around it
+      if (source.pos.getAdjacentPositions(1, false).length)
+        this.spawnCreep(colonyProcess.colony, {
+          creep: this.data.nextName!,
+          source: this.data.source,
+          sourcePos: packPos(source.pos),
+        });
     }
+  }
+
+  /** Calculates the energy/tick that our creeps are extracting from this source */
+  workRate(): number {
+    return this.data!.creeps.reduce(
+      (ept, creepName) =>
+        ept + Game.creeps[creepName].getActiveBodyparts(WORK) * HARVEST_POWER,
+      0
+    );
   }
 
   spawnCreep(colony: Colony, data: LifetimeHarvesterProcessData): void {

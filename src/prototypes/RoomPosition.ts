@@ -1,0 +1,47 @@
+import { cacheInTick } from 'utils/cache';
+
+declare global {
+  interface RoomPosition {
+    getAdjacentPositions(
+      length?: number,
+      ignoreCreeps?: boolean
+    ): RoomPosition[];
+  }
+}
+
+export default (() => {
+  RoomPosition.prototype.getAdjacentPositions = function (
+    length = 1,
+    ignoreCreeps = true
+  ) {
+    return cacheInTick(
+      `${this}_getAdjacentPositions_${length}_${ignoreCreeps}`,
+      () => {
+        const adjacentPositions: RoomPosition[] = [];
+
+        const startX = Math.max(this.x - length, 1);
+        const startY = Math.max(this.y - length, 1);
+
+        for (let x = startX; x <= this.x + length && x < 49; x++) {
+          for (let y = startY; y <= this.y + length && y < 49; y++) {
+            if (x === this.x && y === this.y) continue;
+
+            if (
+              new Room.Terrain(this.roomName).get(x, y) !== TERRAIN_MASK_WALL
+            ) {
+              const pos = new RoomPosition(x, y, this.roomName);
+
+              if (!ignoreCreeps && pos.lookFor(LOOK_CREEPS).length) {
+                continue;
+              }
+
+              adjacentPositions.push(pos);
+            }
+          }
+        }
+
+        return adjacentPositions;
+      }
+    );
+  };
+})();

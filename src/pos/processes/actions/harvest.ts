@@ -43,6 +43,8 @@ export class HarvestProcess extends Process {
       return;
     }
 
-    creep.harvest(source);
+    if (source.energy) {
+      creep.harvest(source);
+    }
   }
 }
