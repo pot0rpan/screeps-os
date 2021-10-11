@@ -1,3 +1,4 @@
+import { Logger } from 'utils/Logger';
 import { Kernel } from './Kernel';
 import { ProcessData, ProcessType } from './processes';
 
@@ -43,8 +44,12 @@ export class Process {
   /** Set true to remove process at the end of the tick */
   complete = false;
 
+  /** Kernel logger */
+  logger: Logger;
+
   constructor(proc: SerializedProcess, kernel: Kernel) {
     this.kernel = kernel;
+    this.logger = kernel.logger;
     this.name = proc.name;
     this.priority = proc.priority;
     this.suspend = proc.suspend;
@@ -54,6 +59,8 @@ export class Process {
     if (proc.parent) {
       this.parent = kernel.getProcess(proc.parent);
     }
+
+    this.logger.info(this, 'started');
   }
 
   run(): void {
@@ -72,13 +79,19 @@ export class Process {
   }
 
   /** Create a new process with this as its parent, suspend this until child is complete */
-  fork<T extends ProcessType>(
-    processType: T,
+  fork<Data extends ProcessData>(
+    processType: ProcessType,
     name: string,
     priority: number,
-    data: any
+    data?: Data
   ) {
-    this.kernel.spawnProcess(processType, name, priority, data, this.name);
+    this.kernel.spawnProcess<Data>(
+      processType,
+      name,
+      priority,
+      data,
+      this.name
+    );
     this.suspend = name;
   }
 
@@ -90,5 +103,9 @@ export class Process {
     if (this.parent) {
       this.parent.resume();
     }
+  }
+
+  toString(): string {
+    return '[Process ' + this.name + ']';
   }
 }

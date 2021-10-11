@@ -1,21 +1,56 @@
+import { Colony } from 'classes/Colony';
 import { Process } from 'pos/Process';
-import { ProcessData } from '.';
+import { packId } from 'utils/packrat';
+import { ProcessData, ProcessType } from '.';
+import { SourceProcessData } from './source';
+import { SpawnQueueProcessData } from './spawnQueue';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
 }
 
 export class ColonyProcess extends Process {
-  data: ColonyProcessData = { roomName: '' };
+  type: ProcessType = 'COLONY';
+  data: ColonyProcessData | undefined;
+  colony: Colony = null!;
+
+  private abandon(): void {
+    if (this.data) {
+      this.kernel.data.empire.removeColony(this.data.roomName);
+    }
+    this.complete = true;
+  }
 
   run() {
-    // Abandon lost colonies
-    if (!Game.rooms[this.data.roomName]) {
-      this.complete = true;
-      return;
+    if (!this.data || !Game.rooms[this.data!.roomName]) {
+      return this.abandon();
     }
 
-    // TODO: Spawn processes like spawning, sources, etc
+    // Make sure the colony class exists
+    if (!this.colony) {
+      const colony = this.kernel.data.empire.getColony(this.data.roomName);
+
+      if (!colony) return this.abandon();
+      this.colony = colony;
+    }
+
+    // Spawn other processes
+    this.kernel.spawnProcessIfNotExists<SpawnQueueProcessData>(
+      'SPAWN_QUEUE',
+      'SPAWN_QUEUE-' + this.name,
+      this.priority - 10,
+      {
+        colonyProcess: this.name,
+      }
+    );
+
+    for (const source of this.colony.sources)
+      this.kernel.spawnProcessIfNotExists<SourceProcessData>(
+        'SOURCE',
+        'SOURCE-' + packId(source.id),
+        this.priority - 10,
+        { colonyProcess: this.name, creeps: [], source: packId(source.id) }
+      );
   }
 }
 
@@ -24,9 +59,10 @@ export interface ColonySubProcessData extends ProcessData {
 }
 
 export class ColonySubProcess extends Process {
-  data: ColonySubProcessData = { colonyProcess: '' };
+  data: ColonySubProcessData | undefined;
 
   getColonyProcess(): ColonyProcess | undefined {
+    if (!this.data) return;
     return this.kernel.getProcess(this.data.colonyProcess) as ColonyProcess;
   }
 }

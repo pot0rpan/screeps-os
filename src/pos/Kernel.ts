@@ -1,10 +1,21 @@
+import { ColonyMemory } from 'classes/Colony';
+import { Empire } from 'classes/Empire';
+import { Logger } from 'utils/Logger';
+import { isSim } from 'utils/room';
 import { Process, SerializedProcess } from './Process';
 import { processClasses, ProcessData, ProcessType } from './processes';
 
 declare global {
   interface Memory {
-    POS?: { processTable: SerializedProcess[] };
+    POS: {
+      processTable: SerializedProcess[];
+      colonies: { [roomName: string]: ColonyMemory };
+    };
   }
+}
+
+interface KernelSharedData {
+  empire: Empire;
 }
 
 export class Kernel {
@@ -17,11 +28,23 @@ export class Kernel {
   /** List of process names yet to run this tick, sorted by highest priority */
   private toRunProcesses: string[] = [];
 
+  /** Global data accessible anywhere */
+  public data: KernelSharedData;
+
+  public logger: Logger;
+
   constructor() {
-    console.log('--- Global Reset ---');
+    console.log('--------------------- Global Reset ---------------------');
+
+    // Initialize memory
     if (!Memory.POS) {
-      Memory.POS = { processTable: [] };
+      Memory.POS = { processTable: [], colonies: {} };
     }
+
+    // Initialize shared data
+    this.data = { empire: new Empire() };
+
+    this.logger = new Logger('Kernel');
 
     this.setCpuLimit();
 
@@ -50,6 +73,8 @@ export class Kernel {
     data?: Data,
     parent?: string
   ): void {
+    this.logger.debug('Spawning process:', name);
+
     const process = new processClasses[type](
       { type, name, priority, data, parent, suspend: false },
       this
@@ -102,12 +127,13 @@ export class Kernel {
 
   /** Returns the highest priority process and removes it from this.toRunProcesses */
   private getHighestProcess(): Process {
-    if (!this.toRunProcesses || this.toRunProcesses.length === 0) {
-      const toRunProcesses = this.getProcessesToRun();
+    // // Rebuild sorted process list if needed (global reset or new process spawned)
+    // if (!this.toRunProcesses || this.toRunProcesses.length === 0) {
+    const toRunProcesses = this.getProcessesToRun();
 
-      const sorted = toRunProcesses.sort((a, b) => b.priority - a.priority);
-      this.toRunProcesses = sorted.map(proc => proc.name);
-    }
+    const sorted = toRunProcesses.sort((a, b) => b.priority - a.priority);
+    this.toRunProcesses = sorted.map(proc => proc.name);
+    // }
 
     const name = this.toRunProcesses.shift()!;
 
@@ -118,10 +144,13 @@ export class Kernel {
   public runProcess(): string {
     const process = this.getHighestProcess();
 
+    this.logger.info('Running process:', process);
+
     try {
       process.run();
     } catch (e) {
-      console.log(`PROCESS CRASHED: ${process.name}`);
+      this.logger.error('PROCESS CRASHED:', process);
+      if (isSim()) throw e;
     }
 
     process.ticked = true;
@@ -142,12 +171,32 @@ export class Kernel {
         proc.resumeParent();
         delete this.processTable[name];
       } else {
+        // Handle suspend
+
+        // Decrement if number, remove when reaches 0
+        if (typeof proc.suspend === 'number') {
+          proc.suspend--;
+
+          if (proc.suspend === 0) {
+            proc.suspend = false;
+          }
+        }
+
+        // If string and the process it's waiting for doesn't exist, remove
+        if (typeof proc.suspend === 'string') {
+          const suspendProc = this.getProcess(proc.suspend);
+
+          if (!suspendProc || suspendProc.complete) {
+            proc.suspend = false;
+          }
+        }
+
         serializedProcs.push(proc.serialize());
         proc.ticked = false;
       }
     }
 
     this.toRunProcesses = [];
-    Memory.POS!.processTable = serializedProcs;
+    Memory.POS.processTable = serializedProcs;
   }
 }

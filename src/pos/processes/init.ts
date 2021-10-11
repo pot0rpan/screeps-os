@@ -1,4 +1,5 @@
 import { Process } from 'pos/Process';
+import { isMyRoom } from 'utils/room';
 import { ProcessType } from '.';
 import { ColonyProcessData } from './colony';
 
@@ -9,7 +10,9 @@ export class InitProcess extends Process {
 
   run() {
     _.forEach(Game.rooms, room => {
-      if (room.controller?.my) {
+      if (isMyRoom(room)) {
+        this.kernel.data.empire.addColony(room.name);
+
         this.kernel.spawnProcessIfNotExists<ColonyProcessData>(
           'COLONY',
           'COLONY-' + room.name,
