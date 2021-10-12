@@ -35,7 +35,7 @@ export class HarvestProcess extends Process {
       return;
     }
 
-    const source = Game.getObjectById(unpackId(this.data.source) as Id<Source>);
+    const source = Game.getObjectById(unpackId<Source>(this.data.source));
 
     if (!source) {
       this.complete = true;

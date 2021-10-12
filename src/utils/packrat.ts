@@ -102,7 +102,7 @@ export function packId(id: string): string {
  *
  * Benchmarking: average of 1.3us to execute on shard2 public server
  */
-export function unpackId(packedId: string): string {
+export function unpackId<T extends _HasId>(packedId: string): Id<T> {
   let id = '';
   let current: number;
   for (let i = 0; i < 6; ++i) {
@@ -110,7 +110,7 @@ export function unpackId(packedId: string): string {
     id += (current >>> 8).toString(16).padStart(2, '0'); // String.padStart() requires es2017+ target
     id += (current & 0xff).toString(16).padStart(2, '0');
   }
-  return id;
+  return id as Id<T>;
 }
 
 /**
@@ -132,10 +132,10 @@ export function packIdList(ids: string[]): string {
  *
  * Benchmarking: average of 1.2us per id to execute on shard2 public server.
  */
-export function unpackIdList(packedIds: string): string[] {
-  const ids: string[] = [];
+export function unpackIdList<T extends _HasId>(packedIds: string): Id<T>[] {
+  const ids: Id<T>[] = [];
   for (let i = 0; i < packedIds.length; i += 6) {
-    ids.push(unpackId(packedIds.substr(i, 6)));
+    ids.push(unpackId<T>(packedIds.substr(i, 6)));
   }
   return ids;
 }

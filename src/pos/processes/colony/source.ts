@@ -38,7 +38,7 @@ export class SourceProcess extends ColonySubProcess {
       return;
     }
 
-    const source = Game.getObjectById(unpackId(this.data.source) as Id<Source>);
+    const source = Game.getObjectById(unpackId<Source>(this.data.source));
 
     // Probably just lost room vision, wait
     if (!source) {
@@ -52,7 +52,7 @@ export class SourceProcess extends ColonySubProcess {
       // We need more creeps at this source, spawn one if we can
 
       // Make sure there are enough open spots around it
-      if (source.pos.getAdjacentPositions(1, false).length)
+      if (this.data.creeps.length < source.pos.getAdjacentPositions(1).length)
         this.spawnCreep(colonyProcess.colony, {
           creep: this.data.nextName!,
           source: this.data.source,
