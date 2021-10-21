@@ -1,8 +1,3 @@
-import {
-  Colony,
-  SPAWN_STATE_NOT_FOUND,
-  SPAWN_STATE_SPAWNING,
-} from 'classes/Colony';
 import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 import { LifetimeHarvesterProcessData } from '../lifetime/harvester';
@@ -14,9 +9,6 @@ export interface SourceProcessData extends ColonySubProcessData {
 
   /** Creep names */
   creeps: string[];
-
-  /** Creep name of creep in spawn queue */
-  nextName?: string;
 }
 
 export class SourceProcess extends ColonySubProcess {
@@ -52,12 +44,31 @@ export class SourceProcess extends ColonySubProcess {
       // We need more creeps at this source, spawn one if we can
 
       // Make sure there are enough open spots around it
-      if (this.data.creeps.length < source.pos.getAdjacentPositions(1).length)
-        this.spawnCreep(colonyProcess.colony, {
-          creep: this.data.nextName!,
-          source: this.data.source,
-          sourcePos: packPos(source.pos),
-        });
+      if (this.data.creeps.length < source.pos.getAdjacentPositions(1).length) {
+        const creepName = this.spawnCreep(
+          this.name,
+          'harvester-' + this.data.source,
+          'harvester',
+          this.priority - 2 - this.data.creeps.length,
+          this.name
+        );
+
+        if (creepName) {
+          this.data.creeps.push(creepName);
+          this.kernel.spawnProcess<LifetimeHarvesterProcessData>(
+            'HARVESTER',
+            'lifetime-' + creepName,
+            this.priority - 2,
+            {
+              colonyProcess: this.data.colonyProcess,
+              creep: creepName,
+              source: this.data.source,
+              sourcePos: packPos(source.pos),
+            },
+            this.name
+          );
+        }
+      }
     }
   }
 
@@ -68,41 +79,5 @@ export class SourceProcess extends ColonySubProcess {
         ept + Game.creeps[creepName].getActiveBodyparts(WORK) * HARVEST_POWER,
       0
     );
-  }
-
-  spawnCreep(colony: Colony, data: LifetimeHarvesterProcessData): void {
-    // If not queued, queue it
-    if (colony.checkSpawnQueue(this.name) === SPAWN_STATE_NOT_FOUND) {
-      this.logger.debug(this, 'adding harvester to spawn queue');
-
-      const creepName = this.data!.source + (Game.time % 10000);
-
-      colony.addToSpawnQueue(this.name, 'harvester', creepName, 80, this.name);
-      this.data!.nextName = creepName;
-      return;
-    }
-
-    // Queued, check if waiting or spawning
-    if (colony.checkSpawnQueue(this.name) === SPAWN_STATE_SPAWNING) {
-      if (
-        this.data?.nextName &&
-        !this.data.creeps.includes(this.data.nextName)
-      ) {
-        this.logger.debug(
-          this,
-          this.data.nextName,
-          'is spawning, starting lifetime process'
-        );
-        // Haven't added to list yet
-        this.data.creeps.push(this.data.nextName);
-        this.kernel.spawnProcess<LifetimeHarvesterProcessData>(
-          'HARVESTER',
-          'lifetime-' + this.data.nextName,
-          80,
-          data,
-          this.name
-        );
-      }
-    }
   }
 }

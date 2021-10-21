@@ -13,18 +13,28 @@ export class SpawnQueueProcess extends ColonySubProcess {
   type: ProcessType = 'SPAWN_QUEUE';
 
   run() {
-    const colony = this.getColonyProcess()?.colony;
-
     // Make sure colony still exists
-    if (!colony) {
+    if (!this.colony) {
       this.complete = true;
       return;
     }
 
-    const nextToSpawn = colony.getNextInSpawnQueue();
+    this.logger.debug(
+      this.colony.roomName,
+      'Spawn Queue:',
+      JSON.stringify(
+        Memory.POS.colonies[this.colony.roomName].spawnQueue,
+        null,
+        2
+      )
+    );
+
+    const nextToSpawn = this.colony.getNextInSpawnQueue();
 
     if (nextToSpawn) {
-      const spawn = colony.spawns.find(spawn => !spawn.spawning);
+      this.logger.debug('nextToSpawn:', JSON.stringify(nextToSpawn, null, 2));
+
+      const spawn = this.colony.spawns.find(spawn => !spawn.spawning);
 
       if (spawn) {
         const { body } = this.kernel.data.creepBuilder.build(
@@ -32,21 +42,31 @@ export class SpawnQueueProcess extends ColonySubProcess {
           spawn.room.energyCapacityAvailable
         );
 
-        if (spawn.spawnCreep(body, nextToSpawn.name) === OK) {
-          this.logger.info('spawning', nextToSpawn.type, nextToSpawn.name);
+        if (body.length) {
+          if (spawn.spawnCreep(body, nextToSpawn.name) === OK) {
+            this.logger.info('spawning', nextToSpawn.type, nextToSpawn.name);
 
-          spawn.memory.key = nextToSpawn.key;
-          colony.removeFromSpawnQueue(nextToSpawn.key);
+            spawn.memory.key = nextToSpawn.key;
+            this.colony.removeFromSpawnQueue(nextToSpawn.key);
 
-          if (nextToSpawn.suspendProc) {
-            this.logger.debug(
-              this,
-              'suspending process',
-              nextToSpawn.suspendProc
-            );
-            const suspendProc = this.kernel.getProcess(nextToSpawn.suspendProc);
-            if (suspendProc) suspendProc.suspend = 1;
+            if (nextToSpawn.suspendProc) {
+              this.logger.debug(
+                this,
+                'suspending process',
+                nextToSpawn.suspendProc
+              );
+              const suspendProc = this.kernel.getProcess(
+                nextToSpawn.suspendProc
+              );
+              if (suspendProc) suspendProc.suspend = 1;
+            }
           }
+        } else {
+          this.logger.debug(
+            this,
+            'waiting for energy to spawn',
+            nextToSpawn.type
+          );
         }
       } else {
         this.logger.debug(

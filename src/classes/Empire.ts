@@ -9,7 +9,7 @@ export class Empire {
     if (!Object.keys(Memory.POS.colonies ?? {}).length) {
       // First tick of new game
       _.filter(Game.rooms, isMyRoom).forEach(room => {
-        Memory.POS.colonies[room.name] = { spawnQueue: [] };
+        Memory.POS.colonies[room.name] = { rcls: [Game.time], spawnQueue: [] };
       });
     }
 
@@ -25,7 +25,7 @@ export class Empire {
   public addColony(roomName: string): void {
     this._colonies[roomName] = new Colony(roomName, this);
     if (!Memory.POS.colonies[roomName]) {
-      Memory.POS.colonies[roomName] = { spawnQueue: [] };
+      Memory.POS.colonies[roomName] = { rcls: [Game.time], spawnQueue: [] };
     }
   }
 

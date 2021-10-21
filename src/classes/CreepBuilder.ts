@@ -1,4 +1,4 @@
-export type CreepType = 'harvester';
+export type CreepType = 'harvester' | 'transporter' | 'builder' | 'upgrader';
 
 export type BodyType = {
   pattern: BodyPartConstant[];
@@ -10,6 +10,9 @@ export type BodyType = {
 
 const bodies: { [type in CreepType]: BodyType } = {
   harvester: { pattern: [WORK], suffix: [CARRY, MOVE], sizeLimit: 6 },
+  transporter: { pattern: [CARRY, MOVE] },
+  builder: { pattern: [WORK, CARRY, MOVE], suffix: [MOVE], sizeLimit: 8 },
+  upgrader: { pattern: [WORK], suffix: [CARRY, MOVE], sizeLimit: 15 },
 };
 
 function bodyCost(bodyParts: BodyPartConstant[]): number {

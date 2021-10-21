@@ -1,9 +1,16 @@
-import { Colony } from 'classes/Colony';
-import { Process } from 'pos/os/Process';
+import {
+  Colony,
+  SPAWN_STATE_NOT_FOUND,
+  SPAWN_STATE_SPAWNING,
+} from 'classes/Colony';
+import { Process, SerializedProcess } from 'pos/os/Process';
 import { ProcessData, ProcessType } from '..';
-import { SourceProcessData } from './source';
 import { SpawnQueueProcessData } from './spawnQueue';
-import { packId } from 'utils/packrat';
+import { Kernel } from 'pos/os/Kernel';
+import { EnergyManagementProcessData } from '../management/energy';
+import { ControllerManagementProcessData } from '../management/controller';
+import { CreepType } from 'classes/CreepBuilder';
+import { ConstructionManagementProcessData } from '../management/construction';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -44,25 +51,112 @@ export class ColonyProcess extends Process {
       }
     );
 
-    for (const source of this.colony.sources)
-      this.kernel.spawnProcessIfNotExists<SourceProcessData>(
-        'SOURCE',
-        'SOURCE-' + packId(source.id),
-        this.priority - 10,
-        { colonyProcess: this.name, creeps: [], source: packId(source.id) }
-      );
+    this.kernel.spawnProcessIfNotExists<EnergyManagementProcessData>(
+      'ENERGY_MGMT',
+      this.name + '-ENERGY_MGMT',
+      this.priority - 12,
+      { colonyProcess: this.name, transporters: [] }
+    );
+
+    this.kernel.spawnProcessIfNotExists<ConstructionManagementProcessData>(
+      'CONSTRUCTION_MGMT',
+      this.name + '-CONSTRUCTION_MGMT',
+      this.priority - 14,
+      { colonyProcess: this.name, builders: [], towers: [] }
+    );
+
+    this.kernel.spawnProcessIfNotExists<ControllerManagementProcessData>(
+      'CONTROLLER_MGMT',
+      this.name + '-CONTROLLER_MGMT',
+      this.priority - 16,
+      { colonyProcess: this.name, upgraders: [] }
+    );
   }
 }
 
 export interface ColonySubProcessData extends ProcessData {
+  /** Parent colony process */
   colonyProcess: string;
+
+  /** Map of creep names currently in spawn queue for this process */
+  _spawning?: { [key: string]: string };
 }
 
 export class ColonySubProcess extends Process {
   data: ColonySubProcessData | undefined;
+  type: ProcessType = 'COLONY';
+
+  _colony?: Colony;
+
+  constructor(proc: SerializedProcess, kernel: Kernel) {
+    super(proc, kernel);
+  }
+
+  get colony(): Colony | undefined {
+    if (!this._colony) {
+      this._colony = this.getColonyProcess()?.colony;
+    }
+    return this._colony;
+  }
 
   getColonyProcess(): ColonyProcess | undefined {
     if (!this.data) return;
     return this.kernel.getProcess(this.data.colonyProcess) as ColonyProcess;
+  }
+
+  room(): Room | undefined {
+    const colony = this.colony;
+    if (!colony) return;
+    return Game.rooms[colony.roomName];
+  }
+
+  /** Returns creep name once spawning starts, otherwise false */
+  public spawnCreep(
+    key: string,
+    baseName: string,
+    type: CreepType,
+    priority: number,
+    suspendProc: string
+  ): string | false {
+    if (!this.colony || !this.data) return false;
+
+    const spawnState = this.colony.checkSpawnQueue(key);
+
+    // If not queued, queue it
+    if (spawnState === SPAWN_STATE_NOT_FOUND) {
+      global.kernel.logger.debug(
+        this,
+        'adding',
+        type,
+        'to spawn queue, key:',
+        key
+      );
+
+      const creepName = this.colony.roomName + baseName + (Game.time % 10000);
+
+      this.colony.addToSpawnQueue(key, type, creepName, priority, suspendProc);
+
+      if (!this.data._spawning) this.data._spawning = {};
+      this.data._spawning[key] = creepName;
+
+      return false;
+    }
+
+    // Queued, check if waiting or spawning
+    if (spawnState === SPAWN_STATE_SPAWNING) {
+      const creepName = this.data._spawning?.[key];
+      if (creepName) {
+        global.kernel.logger.debug(
+          this,
+          creepName,
+          'is spawning, ready to start lifetime process'
+        );
+        delete this.data._spawning![key];
+        return creepName;
+      }
+    }
+
+    // SPAWN_STATE_WAIT: in queue, not spawning yet
+    return false;
   }
 }

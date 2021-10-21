@@ -1,14 +1,11 @@
-import { Process } from 'pos/os/Process';
 import { packPos, unpackPos } from 'utils/packrat';
-import { ProcessData, ProcessType } from '..';
+import { ProcessType } from '..';
 import { DropProcessData } from '../actions/drop';
 import { HarvestProcessData } from '../actions/harvest';
 import { MoveProcessData } from '../actions/move';
+import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
-export interface LifetimeHarvesterProcessData extends ProcessData {
-  /** Creep name */
-  creep: string;
-
+export interface LifetimeHarvesterProcessData extends LifetimeProcessData {
   /** Packed source ID */
   source: string;
 
@@ -16,7 +13,7 @@ export interface LifetimeHarvesterProcessData extends ProcessData {
   sourcePos: string;
 }
 
-export class LifetimeHarvesterProcess extends Process {
+export class LifetimeHarvesterProcess extends LifetimeProcess {
   type: ProcessType = 'HARVESTER';
   data: LifetimeHarvesterProcessData | undefined;
 
@@ -26,7 +23,7 @@ export class LifetimeHarvesterProcess extends Process {
       return;
     }
 
-    const creep = Game.creeps[this.data.creep];
+    const creep = this.creep();
 
     if (!creep) {
       this.complete = true;

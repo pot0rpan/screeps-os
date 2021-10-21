@@ -7,32 +7,78 @@ import { InitProcess } from './system/init';
 import { LifetimeHarvesterProcess } from './lifetime/harvester';
 import { SourceProcess } from './colony/source';
 import { SpawnQueueProcess } from './colony/spawnQueue';
+import { EnergyManagementProcess } from './management/energy';
+import { ConstructionManagementProcess } from './management/construction';
+import { PickupProcess } from './actions/pickup';
+import { TransferProcess } from './actions/transfer';
+import { WithdrawProcess } from './actions/withdraw';
+import { LifetimeTransporterProcess } from './lifetime/transporter';
+import { LifetimeBuilderProcess } from './lifetime/builder';
+import { BuildProcess } from './actions/build';
+import { LifetimeUpgraderProcess } from './lifetime/upgrader';
+import { RepairProcess } from './actions/repair';
+import { UpgradeProcess } from './actions/upgrade';
+import { ControllerManagementProcess } from './management/controller';
 
-type BasicProcessTypes =
-  | 'INIT'
-  | 'COLONY'
-  | 'SOURCE'
-  | 'SPAWN_QUEUE'
+type SystemProcessType = 'INIT';
+
+type ManagementProcessType =
+  | 'ENERGY_MGMT'
+  | 'CONSTRUCTION_MGMT'
+  | 'CONTROLLER_MGMT';
+
+type ColonyProcessType = 'COLONY' | 'SOURCE' | 'SPAWN_QUEUE';
+
+type BasicProcessType =
   | 'MOVE'
   | 'HARVEST'
-  | 'DROP';
+  | 'DROP'
+  | 'PICKUP'
+  | 'TRANSFER'
+  | 'WITHDRAW'
+  | 'BUILD'
+  | 'REPAIR'
+  | 'UPGRADE';
 
-type LifetimeProcessTypes = 'HARVESTER';
+type LifetimeProcessType = 'HARVESTER' | 'TRANSPORTER' | 'BUILDER' | 'UPGRADER';
 
-export type ProcessType = BasicProcessTypes | LifetimeProcessTypes;
+export type ProcessType =
+  | SystemProcessType
+  | ManagementProcessType
+  | ColonyProcessType
+  | BasicProcessType
+  | LifetimeProcessType;
 
 export interface ProcessData {}
 
 export const processClasses: Record<ProcessType, typeof Process> = {
-  // Basic
+  // System
   INIT: InitProcess,
+
+  // Colony
   COLONY: ColonyProcess,
   SOURCE: SourceProcess,
   SPAWN_QUEUE: SpawnQueueProcess,
+
+  // Management
+  ENERGY_MGMT: EnergyManagementProcess,
+  CONTROLLER_MGMT: ControllerManagementProcess,
+  CONSTRUCTION_MGMT: ConstructionManagementProcess,
+
+  // Basic
   MOVE: MoveProcess,
   HARVEST: HarvestProcess,
   DROP: DropProcess,
+  PICKUP: PickupProcess,
+  TRANSFER: TransferProcess,
+  WITHDRAW: WithdrawProcess,
+  BUILD: BuildProcess,
+  REPAIR: RepairProcess,
+  UPGRADE: UpgradeProcess,
 
   // Lifetime
   HARVESTER: LifetimeHarvesterProcess,
+  TRANSPORTER: LifetimeTransporterProcess,
+  BUILDER: LifetimeBuilderProcess,
+  UPGRADER: LifetimeUpgraderProcess,
 };

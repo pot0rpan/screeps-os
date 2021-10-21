@@ -1,8 +1,14 @@
+import { cacheInHeap, cacheInTick } from 'utils/cache';
+import { isSim } from 'utils/room';
 import { CreepType } from './CreepBuilder';
 import { Empire } from './Empire';
 
 export interface ColonyMemory {
   spawnQueue: SpawnQueueItem[];
+
+  // TODO: Only RCL 1 is currently saved
+  /** Game.time when each rcl is first achieved */
+  rcls: number[];
 }
 
 export interface SpawnQueueItem {
@@ -27,7 +33,6 @@ export type SpawnState =
 export class Colony {
   public roomName: string;
   private empire: Empire;
-  private _sources?: Id<Source>[];
 
   constructor(roomName: string, empire: Empire) {
     this.roomName = roomName;
@@ -35,16 +40,50 @@ export class Colony {
   }
 
   public get sources(): Source[] {
-    if (!this._sources) {
-      this._sources = Game.rooms[this.roomName]
-        .find(FIND_SOURCES)
-        .map(source => source.id);
-    }
-    return this._sources.map(id => Game.getObjectById(id) as Source);
+    return cacheInTick(this.roomName + '_sources', () => {
+      const sourceIds = cacheInHeap(this.roomName + '_sources', () => {
+        let sources = Game.rooms[this.roomName].find(FIND_SOURCES);
+
+        // Ignore annoying source keeper in sim
+        if (isSim()) {
+          sources = sources.filter(src => !src.pos.isEqualTo(6, 44));
+        }
+
+        return sources.map(source => source.id);
+      });
+
+      return sourceIds.map(id => Game.getObjectById(id) as Source);
+    });
   }
 
   public get spawns(): StructureSpawn[] {
     return Game.rooms[this.roomName].find(FIND_MY_SPAWNS);
+  }
+
+  public get extensions(): StructureExtension[] {
+    return Game.rooms[this.roomName].find(FIND_MY_STRUCTURES, {
+      filter: struct => struct.structureType === STRUCTURE_EXTENSION,
+    });
+  }
+
+  public get storage(): StructureStorage | undefined {
+    return Game.rooms[this.roomName].storage;
+  }
+
+  public get controllerContainer(): StructureContainer | undefined {
+    return Game.rooms[this.roomName]
+      .controller!.pos.findInRange<StructureContainer>(FIND_STRUCTURES, 2)
+      .find(struct => struct.structureType === STRUCTURE_CONTAINER);
+  }
+
+  public get controllerLink(): StructureLink | undefined {
+    return Game.rooms[this.roomName]
+      .controller!.pos.findInRange<StructureLink>(FIND_STRUCTURES, 2)
+      .find(struct => struct.structureType === STRUCTURE_LINK);
+  }
+
+  public get constructionSites(): ConstructionSite[] {
+    return Game.rooms[this.roomName].findConstructionSites();
   }
 
   public addToSpawnQueue(

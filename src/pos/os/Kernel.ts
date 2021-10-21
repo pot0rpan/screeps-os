@@ -30,6 +30,8 @@ export class Kernel {
   /** List of process names yet to run this tick, sorted by highest priority */
   private toRunProcesses: string[] = [];
 
+  private cpuTable: { [name: string]: number } = {};
+
   /** Global data accessible anywhere */
   public data: KernelSharedData;
 
@@ -148,6 +150,8 @@ export class Kernel {
 
     this.logger.info('Running process:', process);
 
+    const cpu = Game.cpu.getUsed();
+
     try {
       process.run();
     } catch (e) {
@@ -155,6 +159,7 @@ export class Kernel {
       if (isSim()) throw e;
     }
 
+    this.cpuTable[process.name] = Game.cpu.getUsed() - cpu;
     process.ticked = true;
     return process.name;
   }
@@ -164,6 +169,8 @@ export class Kernel {
    * - Serialize processes to memory in case of global reset next tick
    */
   public cleanup(): void {
+    this.visualize();
+
     const serializedProcs: SerializedProcess[] = [];
 
     for (const name in this.processTable) {
@@ -172,6 +179,7 @@ export class Kernel {
       if (proc.complete) {
         proc.resumeParent();
         delete this.processTable[name];
+        this.logger.debug('Process ended:', proc);
       } else {
         // Handle suspend
 
@@ -198,7 +206,31 @@ export class Kernel {
       }
     }
 
+    this.cpuTable = {};
     this.toRunProcesses = [];
     Memory.POS.processTable = serializedProcs;
+  }
+
+  private visualize(): void {
+    const procs = Object.entries(this.processTable)
+      .sort((a, b) => b[1].priority - a[1].priority)
+      .map(([name, proc]) => ({
+        name,
+        suspend: proc.suspend,
+        priority: proc.priority,
+        cpu: (this.cpuTable[proc.name] ?? 0).toFixed(2),
+      }));
+
+    const visual = new RoomVisual();
+    let y = 1;
+
+    for (const proc of procs) {
+      visual.text(proc.priority + ' - ' + proc.cpu + ' - ' + proc.name, 1, y, {
+        align: 'left',
+        color: proc.suspend ? '#4488ff' : undefined,
+        font: 0.5,
+      });
+      y += 0.6;
+    }
   }
 }
