@@ -1,3 +1,4 @@
+import { config } from 'config';
 import { packPos, unpackPos } from 'utils/packrat';
 import { ProcessType } from '..';
 import { DropProcessData } from '../actions/drop';
@@ -41,7 +42,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess {
       this.fork<MoveProcessData>(
         'MOVE',
         this.name + '-move',
-        this.priority - 2,
+        config.priority.MOVE,
         { creep: creep.name, pos: packPos(sourcePos), range: 1 }
       );
       return;
@@ -51,14 +52,14 @@ export class LifetimeHarvesterProcess extends LifetimeProcess {
       this.fork<HarvestProcessData>(
         'HARVEST',
         this.name + '-HARVEST',
-        this.priority - 2,
+        config.priority.HARVEST,
         { creep: this.data.creep, source: this.data.source }
       );
     } else if (creep.store.getFreeCapacity() === 0) {
       this.fork<DropProcessData>(
         'DROP',
         this.name + '-DROP',
-        this.priority - 2,
+        config.priority.DROP,
         { creep: this.data.creep, type: RESOURCE_ENERGY }
       );
     }

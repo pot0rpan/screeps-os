@@ -1,3 +1,4 @@
+import { config } from 'config';
 import { packId, packPos, unpackId } from 'utils/packrat';
 import { isDamaged } from 'utils/structure';
 import { ProcessType } from '..';
@@ -92,7 +93,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess {
       this.fork<MoveProcessData>(
         'MOVE',
         this.name + '_MOVE',
-        this.priority - 2,
+        config.priority.MOVE,
         { creep: creep.name, pos: packPos(target.pos), range }
       );
       return;
@@ -103,14 +104,14 @@ export class LifetimeBuilderProcess extends LifetimeProcess {
         this.fork<PickupProcessData>(
           'PICKUP',
           this.name + '_PICKUP',
-          this.priority - 2,
+          config.priority.PICKUP,
           { creep: creep.name, id: this.data.target }
         );
       } else {
         this.fork<WithdrawProcessData>(
           'WITHDRAW',
           this.name + '_WITHDRAW',
-          this.priority - 2,
+          config.priority.WITHDRAW,
           {
             creep: creep.name,
             target: packId(target.id),
@@ -123,14 +124,14 @@ export class LifetimeBuilderProcess extends LifetimeProcess {
         this.fork<BuildProcessData>(
           'BUILD',
           this.name + '_BUILD',
-          this.priority - 2,
+          config.priority.BUILD,
           { creep: creep.name, target: this.data.target }
         );
       } else {
         this.fork<RepairProcessData>(
           'REPAIR',
           this.name + '_REPAIR',
-          this.priority - 2,
+          config.priority.REPAIR,
           { creep: creep.name, target: this.data.target }
         );
       }

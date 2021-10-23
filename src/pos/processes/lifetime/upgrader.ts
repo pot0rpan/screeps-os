@@ -1,3 +1,4 @@
+import { config } from 'config';
 import { packId, packPos, unpackId } from 'utils/packrat';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
@@ -93,7 +94,7 @@ export class LifetimeUpgraderProcess extends LifetimeProcess {
       this.fork<MoveProcessData>(
         'MOVE',
         this.name + '_MOVE',
-        this.priority - 2,
+        config.priority.MOVE,
         { creep: creep.name, pos: packPos(target.pos), range }
       );
       return;
@@ -104,14 +105,14 @@ export class LifetimeUpgraderProcess extends LifetimeProcess {
         this.fork<PickupProcessData>(
           'PICKUP',
           this.name + '_PICKUP',
-          this.priority - 2,
+          config.priority.PICKUP,
           { creep: creep.name, id: this.data.target }
         );
       } else {
         this.fork<WithdrawProcessData>(
           'WITHDRAW',
           this.name + '_WITHDRAW',
-          this.priority - 2,
+          config.priority.WITHDRAW,
           {
             creep: creep.name,
             target: this.data.target,
@@ -123,7 +124,7 @@ export class LifetimeUpgraderProcess extends LifetimeProcess {
       this.fork<UpgradeProcessData>(
         'UPGRADE',
         this.name + '_UPGRADE',
-        this.priority - 2,
+        config.priority.UPGRADE,
         { creep: creep.name, target: this.data.target }
       );
     }
@@ -138,11 +139,12 @@ export class LifetimeUpgraderProcess extends LifetimeProcess {
       return this.colony!.controllerContainer;
     }
 
-    const dropped = this.room()?.findDroppedResources(RESOURCE_ENERGY);
+    const dropped = this.room()
+      ?.findDroppedResources(RESOURCE_ENERGY)
+      .find(res => res.pos.getRangeTo(this.room()!.controller!) <= 4);
 
-    if (dropped?.length) {
-      // Closest dropped resource
-      return _.min(dropped, d => d.pos.getRangeTo(this.creep()!));
+    if (dropped) {
+      return dropped;
     }
 
     return;

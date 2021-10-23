@@ -11,6 +11,7 @@ import { EnergyManagementProcessData } from '../management/energy';
 import { ControllerManagementProcessData } from '../management/controller';
 import { CreepType } from 'classes/CreepBuilder';
 import { ConstructionManagementProcessData } from '../management/construction';
+import { config } from 'config';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -45,7 +46,7 @@ export class ColonyProcess extends Process {
     this.kernel.spawnProcessIfNotExists<SpawnQueueProcessData>(
       'SPAWN_QUEUE',
       'SPAWN_QUEUE-' + this.name,
-      this.priority - 10,
+      config.priority.SPAWN_QUEUE,
       {
         colonyProcess: this.name,
       }
@@ -54,21 +55,21 @@ export class ColonyProcess extends Process {
     this.kernel.spawnProcessIfNotExists<EnergyManagementProcessData>(
       'ENERGY_MGMT',
       this.name + '-ENERGY_MGMT',
-      this.priority - 12,
+      config.priority.ENERGY_MGMT,
       { colonyProcess: this.name, transporters: [] }
     );
 
     this.kernel.spawnProcessIfNotExists<ConstructionManagementProcessData>(
       'CONSTRUCTION_MGMT',
       this.name + '-CONSTRUCTION_MGMT',
-      this.priority - 14,
+      config.priority.CONSTRUCTION_MGMT,
       { colonyProcess: this.name, builders: [], towers: [] }
     );
 
     this.kernel.spawnProcessIfNotExists<ControllerManagementProcessData>(
       'CONTROLLER_MGMT',
       this.name + '-CONTROLLER_MGMT',
-      this.priority - 16,
+      config.priority.CONTROLLER_MGMT,
       { colonyProcess: this.name, upgraders: [] }
     );
   }

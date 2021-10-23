@@ -1,3 +1,4 @@
+import { config } from 'config';
 import { packId, packPos, unpackId, unpackPos } from 'utils/packrat';
 import { ProcessType } from '..';
 import { DropProcessData } from '../actions/drop';
@@ -90,7 +91,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
         this.fork<MoveProcessData>(
           'MOVE',
           this.name + '-move',
-          this.priority - 2,
+          config.priority.MOVE,
           { creep: creep.name, pos: packPos(from.pos), range: 1 }
         );
       } else {
@@ -99,7 +100,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
           this.fork<PickupProcessData>(
             'PICKUP',
             this.name + '-pickup',
-            this.priority - 2,
+            config.priority.PICKUP,
             { creep: creep.name, id: packId(from.id) }
           );
         } else {
@@ -107,7 +108,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
           this.fork<WithdrawProcessData>(
             'WITHDRAW',
             this.name + '-withdraw',
-            this.priority - 2,
+            config.priority.WITHDRAW,
             {
               creep: creep.name,
               target: packId(from.id),
@@ -155,7 +156,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
         this.fork<MoveProcessData>(
           'MOVE',
           this.name + '-move',
-          this.priority - 2,
+          config.priority.MOVE,
           {
             creep: creep.name,
             pos: packPos(to instanceof RoomPosition ? to : to.pos),
@@ -168,7 +169,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
           this.fork<DropProcessData>(
             'DROP',
             this.name + '-drop',
-            this.priority - 2,
+            config.priority.DROP,
             { creep: creep.name, type: RESOURCE_ENERGY }
           );
         } else {
@@ -176,7 +177,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
           this.fork<TransferProcessData>(
             'TRANSFER',
             this.name + '-transfer',
-            this.priority - 2,
+            config.priority.TRANSFER,
             {
               creep: creep.name,
               target: this.data.to,

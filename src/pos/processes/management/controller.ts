@@ -1,3 +1,4 @@
+import { config } from 'config';
 import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from '../colony/colony';
 import { LifetimeUpgraderProcessData } from '../lifetime/upgrader';
@@ -40,7 +41,7 @@ export class ControllerManagementProcess extends ColonySubProcess {
         this.name,
         'upgrader',
         'upgrader',
-        this.priority - 2 - this.data.upgraders.length * 3,
+        config.priority.UPGRADER - this.data.upgraders.length * 3,
         this.name
       );
 
@@ -49,7 +50,7 @@ export class ControllerManagementProcess extends ColonySubProcess {
         this.kernel.spawnProcess<LifetimeUpgraderProcessData>(
           'UPGRADER',
           'lifetime-' + creepName,
-          this.priority - 4,
+          config.priority.UPGRADER,
           {
             creep: creepName,
             colonyProcess: this.data.colonyProcess,
@@ -95,6 +96,7 @@ export class ControllerManagementProcess extends ColonySubProcess {
     return energy;
   }
 
+  // TODO: this sucks
   private shouldSpawnUpgrader(): boolean {
     const upgradesPerTick = this.workRate();
     const totalEnergyAvailable = this.energyAvailable();
@@ -108,7 +110,7 @@ export class ControllerManagementProcess extends ColonySubProcess {
     ) {
       const targetNum = Math.min(
         this.room()!.controller!.pos.getAdjacentPositions(3).length - 1,
-        4
+        5
       );
       if (this.data!.upgraders.length < targetNum) {
         return true;

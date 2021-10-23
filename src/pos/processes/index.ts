@@ -19,13 +19,15 @@ import { LifetimeUpgraderProcess } from './lifetime/upgrader';
 import { RepairProcess } from './actions/repair';
 import { UpgradeProcess } from './actions/upgrade';
 import { ControllerManagementProcess } from './management/controller';
+import { CreepManagementProcess } from './management/creep';
 
 type SystemProcessType = 'INIT';
 
 type ManagementProcessType =
   | 'ENERGY_MGMT'
   | 'CONSTRUCTION_MGMT'
-  | 'CONTROLLER_MGMT';
+  | 'CONTROLLER_MGMT'
+  | 'CREEP_MGMT';
 
 type ColonyProcessType = 'COLONY' | 'SOURCE' | 'SPAWN_QUEUE';
 
@@ -64,6 +66,7 @@ export const processClasses: Record<ProcessType, typeof Process> = {
   ENERGY_MGMT: EnergyManagementProcess,
   CONTROLLER_MGMT: ControllerManagementProcess,
   CONSTRUCTION_MGMT: ConstructionManagementProcess,
+  CREEP_MGMT: CreepManagementProcess,
 
   // Basic
   MOVE: MoveProcess,

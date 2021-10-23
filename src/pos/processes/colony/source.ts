@@ -2,6 +2,7 @@ import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 import { LifetimeHarvesterProcessData } from '../lifetime/harvester';
 import { packPos, unpackId } from 'utils/packrat';
+import { config } from 'config';
 
 export interface SourceProcessData extends ColonySubProcessData {
   /** Packed source ID */
@@ -49,7 +50,7 @@ export class SourceProcess extends ColonySubProcess {
           this.name,
           'harvester-' + this.data.source,
           'harvester',
-          this.priority - 2 - this.data.creeps.length,
+          config.priority.HARVESTER - this.data.creeps.length,
           this.name
         );
 
@@ -58,7 +59,7 @@ export class SourceProcess extends ColonySubProcess {
           this.kernel.spawnProcess<LifetimeHarvesterProcessData>(
             'HARVESTER',
             'lifetime-' + creepName,
-            this.priority - 2,
+            config.priority.HARVESTER,
             {
               colonyProcess: this.data.colonyProcess,
               creep: creepName,

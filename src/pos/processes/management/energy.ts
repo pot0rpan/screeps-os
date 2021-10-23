@@ -1,3 +1,4 @@
+import { config } from 'config';
 import { cacheInHeap } from 'utils/cache';
 import { packId } from 'utils/packrat';
 import { ProcessType } from '..';
@@ -33,7 +34,7 @@ export class EnergyManagementProcess extends ColonySubProcess {
       this.kernel.spawnProcessIfNotExists<SourceProcessData>(
         'SOURCE',
         'SOURCE-' + packId(source.id),
-        this.priority - 2,
+        config.priority.SOURCE,
         { colonyProcess: this.name, creeps: [], source: packId(source.id) }
       );
     }
@@ -50,7 +51,7 @@ export class EnergyManagementProcess extends ColonySubProcess {
         this.name,
         'transporter',
         'transporter',
-        this.priority - 2 - this.data.transporters.length * 2,
+        config.priority.TRANSPORTER - this.data.transporters.length * 2,
         this.name
       );
 
@@ -59,9 +60,9 @@ export class EnergyManagementProcess extends ColonySubProcess {
         this.kernel.spawnProcess<LifetimeTransporterProcessData>(
           'TRANSPORTER',
           'lifetime-' + creepName,
-          this.priority - 2,
+          config.priority.TRANSPORTER,
           {
-            creep: creepName!,
+            creep: creepName,
             colonyProcess: this.data.colonyProcess,
           },
           this.name

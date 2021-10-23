@@ -5,6 +5,7 @@ import { Process, SerializedProcess } from './Process';
 import { processClasses, ProcessData, ProcessType } from '../processes';
 import { Logger } from 'utils/Logger';
 import { isSim } from 'utils/room';
+import { config } from 'config';
 
 declare global {
   interface Memory {
@@ -54,7 +55,7 @@ export class Kernel {
 
     this.loadProcessTable();
 
-    this.spawnProcess('INIT', 'INIT', 99);
+    this.spawnProcess('INIT', 'INIT', config.priority.INIT);
   }
 
   private setCpuLimit(): void {

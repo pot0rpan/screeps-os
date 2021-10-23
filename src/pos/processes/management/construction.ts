@@ -1,5 +1,5 @@
+import { config } from 'config';
 import { BuildingPlans } from 'classes/RoomPlanner';
-import { isNthTick } from 'utils';
 import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from '../colony/colony';
 import { LifetimeBuilderProcessData } from '../lifetime/builder';
@@ -21,7 +21,7 @@ export class ConstructionManagementProcess extends ColonySubProcess {
   type: ProcessType = 'CONSTRUCTION_MGMT';
   data: ConstructionManagementProcessData | undefined;
 
-  private MAX_CONSTRUCTION_SITES = 10;
+  private MAX_CONSTRUCTION_SITES = config.MAX_CONSTRUCTION_SITES;
 
   run() {
     // Stop process if colony ended
@@ -47,7 +47,7 @@ export class ConstructionManagementProcess extends ColonySubProcess {
         this.name,
         'builder',
         'builder',
-        this.priority - 2 - this.data.builders.length,
+        config.priority.BUILDER - this.data.builders.length,
         this.name
       );
 
@@ -56,7 +56,7 @@ export class ConstructionManagementProcess extends ColonySubProcess {
         this.kernel.spawnProcess<LifetimeBuilderProcessData>(
           'BUILDER',
           'lifetime-' + creepName,
-          this.priority - 2,
+          config.priority.BUILDER,
           {
             creep: creepName,
             colonyProcess: this.data.colonyProcess,
@@ -66,7 +66,7 @@ export class ConstructionManagementProcess extends ColonySubProcess {
       }
     } else {
       this.colony.removeFromSpawnQueue(this.name);
-      this.suspend = 20;
+      this.suspend = config.ticks.CONSTRUCTION_MGMT;
     }
 
     // Plan rooms

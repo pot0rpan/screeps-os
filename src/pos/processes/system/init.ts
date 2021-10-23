@@ -1,3 +1,4 @@
+import { config } from 'config';
 import { Process } from 'pos/os/Process';
 import { isMyRoom } from 'utils/room';
 import { ProcessType } from '..';
@@ -16,11 +17,17 @@ export class InitProcess extends Process {
         this.kernel.spawnProcessIfNotExists<ColonyProcessData>(
           'COLONY',
           'COLONY-' + room.name,
-          90,
+          config.priority.COLONY,
           { roomName: room.name }
         );
       }
     });
+
+    this.kernel.spawnProcessIfNotExists(
+      'CREEP_MGMT',
+      'CREEP_MGMT',
+      config.priority.CREEP_MGMT
+    );
 
     this.complete = true;
   }
