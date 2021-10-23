@@ -112,21 +112,19 @@ export class ConstructionManagementProcess extends ColonySubProcess {
     if (numSites >= this.MAX_CONSTRUCTION_SITES) return;
 
     for (const structureType in this.colony!.roomPlanner.plans) {
-      if (structureType === STRUCTURE_CONTAINER && this.colony!.rcl < 2)
-        continue;
-      if (structureType === STRUCTURE_TOWER && this.colony!.rcl < 3) continue;
-      if (structureType === STRUCTURE_ROAD && this.colony!.rcl < 3) continue;
-      if (structureType === STRUCTURE_STORAGE && this.colony!.rcl < 4) continue;
-      if (structureType === STRUCTURE_LINK && this.colony!.rcl < 5) continue;
-      if (structureType === STRUCTURE_EXTRACTOR && this.colony!.rcl < 6)
-        continue;
-      if (structureType === STRUCTURE_TERMINAL && this.colony!.rcl < 6)
-        continue;
-      if (structureType === STRUCTURE_LAB /* && this.colony!.rcl < 6 */)
-        continue; // Skip until implemented
-      if (structureType === STRUCTURE_RAMPART && this.colony!.rcl < 6) continue;
-      if (structureType === STRUCTURE_OBSERVER && this.colony!.rcl < 8)
-        continue;
+      switch (true) {
+        case structureType === STRUCTURE_CONTAINER && this.colony!.rcl < 2:
+        case structureType === STRUCTURE_TOWER && this.colony!.rcl < 3:
+        case structureType === STRUCTURE_ROAD && this.colony!.rcl < 3:
+        case structureType === STRUCTURE_STORAGE && this.colony!.rcl < 4:
+        case structureType === STRUCTURE_LINK && this.colony!.rcl < 5:
+        case structureType === STRUCTURE_EXTRACTOR && this.colony!.rcl < 6:
+        case structureType === STRUCTURE_TERMINAL && this.colony!.rcl < 6:
+        case structureType === STRUCTURE_LAB && this.colony!.rcl < 6:
+        case structureType === STRUCTURE_RAMPART && this.colony!.rcl < 6:
+        case structureType === STRUCTURE_OBSERVER && this.colony!.rcl < 8:
+          continue;
+      }
 
       const maxAtThisRcl =
         CONTROLLER_STRUCTURES[structureType as BuildableStructureConstant][

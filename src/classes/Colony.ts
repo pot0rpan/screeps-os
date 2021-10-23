@@ -51,7 +51,7 @@ export class Colony {
   public get sources(): Source[] {
     return cacheInTick(this.roomName + '_sources', () => {
       const sourceIds = cacheInHeap(this.roomName + '_sources', () => {
-        let sources = Game.rooms[this.roomName].find(FIND_SOURCES);
+        let sources = this.room.find(FIND_SOURCES);
 
         // Ignore annoying sources
         if (isSim()) {
@@ -68,37 +68,41 @@ export class Colony {
   }
 
   public get spawns(): StructureSpawn[] {
-    return Game.rooms[this.roomName].find(FIND_MY_SPAWNS);
+    return this.room.find(FIND_MY_SPAWNS);
   }
 
   public get extensions(): StructureExtension[] {
-    return Game.rooms[this.roomName].find(FIND_MY_STRUCTURES, {
+    return this.room.find(FIND_MY_STRUCTURES, {
       filter: struct => struct.structureType === STRUCTURE_EXTENSION,
     });
   }
 
   public get storage(): StructureStorage | undefined {
-    return Game.rooms[this.roomName].storage;
+    return this.room.storage;
   }
 
   public get controllerContainer(): StructureContainer | undefined {
-    return Game.rooms[this.roomName]
+    return this.room
       .controller!.pos.findInRange<StructureContainer>(FIND_STRUCTURES, 2)
       .find(struct => struct.structureType === STRUCTURE_CONTAINER);
   }
 
   public get controllerLink(): StructureLink | undefined {
-    return Game.rooms[this.roomName]
+    return this.room
       .controller!.pos.findInRange<StructureLink>(FIND_STRUCTURES, 2)
       .find(struct => struct.structureType === STRUCTURE_LINK);
   }
 
   public get constructionSites(): ConstructionSite[] {
-    return Game.rooms[this.roomName].findConstructionSites();
+    return this.room.findConstructionSites();
   }
 
   public get rcl(): number {
-    return Game.rooms[this.roomName].controller?.level ?? 0;
+    return this.room.controller?.level ?? 0;
+  }
+
+  public get room(): Room {
+    return Game.rooms[this.roomName];
   }
 
   public addToSpawnQueue(

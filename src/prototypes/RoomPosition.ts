@@ -6,6 +6,7 @@ declare global {
       length?: number,
       ignoreCreeps?: boolean
     ): RoomPosition[];
+    getLinearRangeTo(pos: RoomPosition | _HasRoomPosition): number;
   }
 }
 
@@ -43,5 +44,15 @@ export default (() => {
         return adjacentPositions;
       }
     );
+  };
+
+  RoomPosition.prototype.getLinearRangeTo = function (
+    pos: RoomPosition | _HasRoomPosition
+  ) {
+    if (!(pos instanceof RoomPosition)) {
+      pos = pos.pos;
+    }
+
+    return Math.sqrt(Math.pow(pos.x - this.x, 2) + Math.pow(pos.y - this.y, 2));
   };
 })();
