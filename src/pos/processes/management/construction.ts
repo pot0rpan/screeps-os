@@ -3,6 +3,7 @@ import { BuildingPlans } from 'classes/RoomPlanner';
 import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from '../colony/colony';
 import { LifetimeBuilderProcessData } from '../lifetime/builder';
+import { packPos } from 'utils/packrat';
 
 export interface ConstructionManagementProcessData
   extends ColonySubProcessData {
@@ -102,16 +103,17 @@ export class ConstructionManagementProcess extends ColonySubProcess {
 
   private placeConstructionSites(): void {
     const plans = this.colony!.roomPlanner.plans;
+    const plansRcl = this.colony!.roomPlanner.plansRcl;
     const room = Game.rooms[this.colony!.roomName];
     const terrain = new Room.Terrain(this.colony!.roomName);
 
-    if (!plans) return;
+    if (!plans || !plansRcl) return;
 
-    let numSites = this.colony!.constructionSites.length;
+    let numSitesTotal = this.colony!.constructionSites.length;
 
-    if (numSites >= this.MAX_CONSTRUCTION_SITES) return;
+    if (numSitesTotal >= this.MAX_CONSTRUCTION_SITES) return;
 
-    for (const structureType in this.colony!.roomPlanner.plans) {
+    for (const structureType in plans) {
       switch (true) {
         case structureType === STRUCTURE_CONTAINER && this.colony!.rcl < 2:
         case structureType === STRUCTURE_TOWER && this.colony!.rcl < 3:
@@ -126,15 +128,22 @@ export class ConstructionManagementProcess extends ColonySubProcess {
           continue;
       }
 
+      let numOfType = 0;
+
       const maxAtThisRcl =
         CONTROLLER_STRUCTURES[structureType as BuildableStructureConstant][
           this.colony!.rcl
         ];
 
-      for (const pos of (
-        plans[structureType as BuildableStructureConstant] ?? []
-      ).slice(0, maxAtThisRcl)) {
-        if (numSites >= this.MAX_CONSTRUCTION_SITES) return;
+      for (const pos of plans[structureType as BuildableStructureConstant]!) {
+        if (numSitesTotal >= this.MAX_CONSTRUCTION_SITES) return;
+        if (numOfType >= maxAtThisRcl) break;
+
+        // Make sure we're above RCL if this plan has entry in plansRcl
+        const plansRclKey = structureType + '_' + packPos(pos);
+        if (plansRcl[plansRclKey] && this.colony!.rcl < plansRcl[plansRclKey]) {
+          continue;
+        }
 
         if (
           structureType !== STRUCTURE_EXTRACTOR &&
@@ -144,24 +153,22 @@ export class ConstructionManagementProcess extends ColonySubProcess {
           continue;
         }
 
-        let alreadyBuilt = false;
-
         // Check existing structures at location, destroy if wrong type
         // If right type, plan is already constructed
-        for (const struct of room.lookForAt(LOOK_STRUCTURES, pos)) {
-          if (
-            struct.structureType ===
-            (structureType as BuildableStructureConstant)
-          ) {
-            alreadyBuilt = true;
-            break;
-          }
+        if (
+          room
+            .lookForAt(LOOK_STRUCTURES, pos)
+            .find(struct => struct.structureType === structureType)
+        ) {
+          numOfType++;
+          continue;
         }
 
-        if (alreadyBuilt) continue;
-
         // Can only have 1 construction site per spot
-        if (room.lookForAt(LOOK_CONSTRUCTION_SITES, pos).length) continue;
+        if (room.lookForAt(LOOK_CONSTRUCTION_SITES, pos).length) {
+          numOfType++;
+          continue;
+        }
 
         const res = room.createConstructionSite(
           pos,
@@ -169,8 +176,11 @@ export class ConstructionManagementProcess extends ColonySubProcess {
         );
 
         if (res === ERR_FULL) return; // Must have 100 across all rooms
-        if (res === ERR_RCL_NOT_ENOUGH) continue; // Shouldn't happen
-        if (res === OK) numSites++;
+        if (res === ERR_RCL_NOT_ENOUGH) break; // Shouldn't happen
+        if (res === OK) {
+          numOfType++;
+          numSitesTotal++;
+        }
       }
     }
   }

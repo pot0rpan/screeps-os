@@ -1,5 +1,11 @@
 import { generateBunkerPlans } from 'stamps/bunker';
-import { packPosList, unpackCoordAsPos, unpackPosList } from 'utils/packrat';
+import {
+  packCoord,
+  packPos,
+  packPosList,
+  unpackCoordAsPos,
+  unpackPosList,
+} from 'utils/packrat';
 import { Colony } from './Colony';
 
 export type BuildingPlans = {
@@ -12,10 +18,17 @@ export type BuildingPlansPacked = {
   [key in BuildableStructureConstant]?: string;
 };
 
+/** RCL overrides for specific plans */
+export type BuildingPlansRcl = {
+  /** structureType_packedPos: Min RCL */
+  [key: string]: number;
+};
+
 export class RoomPlanner {
   colony: Colony;
   bunkerCenter?: RoomPosition;
   plans?: BuildingPlans;
+  plansRcl?: BuildingPlansRcl;
 
   constructor(colony: Colony) {
     this.colony = colony;
@@ -55,6 +68,9 @@ export class RoomPlanner {
           spawnPos.y + 1,
           this.colony.roomName
         );
+        Memory.POS.colonies[this.colony.roomName].bunkerCenter = packCoord(
+          this.bunkerCenter
+        );
       }
     }
   }
@@ -76,9 +92,11 @@ export class RoomPlanner {
       [STRUCTURE_ROAD]: [],
       [STRUCTURE_RAMPART]: [],
     };
+    this.plansRcl = {};
 
-    const memoryPlans = Memory.POS.colonies[this.colony.roomName].plans ?? {};
+    const memoryPlans = Memory.POS.colonies[this.colony.roomName].plans;
 
+    // If we have plans in memory, read it into cache unpacked
     if (Object.keys(memoryPlans).length) {
       for (const structureType in memoryPlans) {
         const packedPosList =
@@ -89,6 +107,8 @@ export class RoomPlanner {
             unpackPosList(packedPosList);
         }
       }
+      // Simply copy this directly to cache
+      this.plansRcl = Memory.POS.colonies[this.colony.roomName].plansRcl;
     } else {
       // Plan
       this.planBunker();
@@ -97,6 +117,7 @@ export class RoomPlanner {
 
       // Save to memory
       Memory.POS.colonies[this.colony.roomName].plans = {};
+      Memory.POS.colonies[this.colony.roomName].plansRcl = this.plansRcl;
 
       for (const structureType in this.plans) {
         const plans = this.plans[structureType as BuildableStructureConstant];
@@ -126,11 +147,18 @@ export class RoomPlanner {
     const bunkerCenter = this.bunkerCenter!;
     const controller = this.colony.room.controller!;
     const sources = this.colony.sources;
+    const mineral = this.colony.mineral;
 
     /** Sources and controller sorted by farthest first */
-    const targets = [controller, ...sources].sort(
+    const targets: (StructureController | Source | Mineral)[] = [
+      controller,
+      ...sources,
+    ].sort(
       (a, b) => b.pos.getRangeTo(bunkerCenter) - a.pos.getRangeTo(bunkerCenter)
     );
+
+    // Push mineral onto the end if available
+    if (mineral) targets.push(mineral);
 
     /** Base center only pathable by spawning, so start above center spawn */
     const startPos = new RoomPosition(
@@ -173,13 +201,17 @@ export class RoomPlanner {
         );
       }
 
+      const isMineralRoute = target instanceof Mineral;
+
       this.planContainerPos(target, ret.path);
-      this.planLinkPos(target, ret.path);
-      this.addRoadsToPlans(ret.path);
+      if (!isMineralRoute) {
+        this.planLinkPos(target, ret.path);
+      }
+      this.addRoadsToPlans(ret.path, isMineralRoute ? 6 : undefined);
     }
   }
 
-  private addRoadsToPlans(path: RoomPosition[]): void {
+  private addRoadsToPlans(path: RoomPosition[], minRcl?: number): void {
     // Add road construction sites to plans,
     // ignoring first 2 positions to clear bunker center
     for (const pos of path.slice(2)) {
@@ -189,16 +221,27 @@ export class RoomPlanner {
 
       if (!this.plans!.road!.find(plan => plan.isEqualTo(pos))) {
         this.plans!.road!.push(pos);
+
+        if (minRcl) {
+          this.plansRcl![STRUCTURE_ROAD + '_' + packPos(pos)] = minRcl;
+        }
       }
     }
   }
 
   /** Add container plan at last position of path to target */
   private planContainerPos(
-    target: StructureController | Source,
+    target: StructureController | Source | Mineral,
     path: RoomPosition[]
   ): void {
     this.plans!.container!.push(path[path.length - 1]);
+
+    // Delay mineral container until we can build extractor
+    if (target instanceof Mineral) {
+      this.plansRcl![
+        STRUCTURE_CONTAINER + '_' + packPos(path[path.length - 1])
+      ] = 6;
+    }
   }
 
   /** Add link plan adjacent to last position of path to target */

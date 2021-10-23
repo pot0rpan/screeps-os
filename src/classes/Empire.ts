@@ -23,6 +23,7 @@ export class Empire {
       rcls: [Game.time],
       spawnQueue: [],
       plans: {},
+      plansRcl: {},
     };
   }
 

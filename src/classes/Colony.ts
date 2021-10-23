@@ -2,7 +2,11 @@ import { cacheInHeap, cacheInTick } from 'utils/cache';
 import { isSim } from 'utils/room';
 import { CreepType } from './CreepBuilder';
 import { Empire } from './Empire';
-import { BuildingPlansPacked, RoomPlanner } from './RoomPlanner';
+import {
+  BuildingPlansPacked,
+  BuildingPlansRcl,
+  RoomPlanner,
+} from './RoomPlanner';
 
 export interface ColonyMemory {
   spawnQueue: SpawnQueueItem[];
@@ -13,6 +17,9 @@ export interface ColonyMemory {
 
   /** Packed building plans */
   plans: BuildingPlansPacked;
+
+  /** structureType_packedPos: Min RCL override */
+  plansRcl: BuildingPlansRcl;
 
   /** Packed bunker center coord */
   bunkerCenter?: string;
@@ -103,6 +110,10 @@ export class Colony {
 
   public get room(): Room {
     return Game.rooms[this.roomName];
+  }
+
+  public get mineral(): Mineral | undefined {
+    return this.room.find(FIND_MINERALS)[0];
   }
 
   public addToSpawnQueue(
