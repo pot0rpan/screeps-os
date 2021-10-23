@@ -65,7 +65,10 @@ export class Kernel {
 
   /** Load and initialize processes from memory upon global reset */
   private loadProcessTable(): void {
-    for (const proc of Memory.POS!.processTable) {
+    // Sort by highest priority to get parent created before children
+    for (const proc of Memory.POS!.processTable.sort(
+      (a, b) => b.priority - a.priority
+    )) {
       this.processTable[proc.name] = new processClasses[proc.type](proc, this);
     }
   }
