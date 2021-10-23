@@ -95,7 +95,11 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
           'MOVE',
           this.name + '-move',
           config.priority.MOVE,
-          { creep: creep.name, pos: packPos(from.pos), range: 1 }
+          {
+            creep: creep.name,
+            pos: packPos(from.pos),
+            range: 1,
+          }
         );
       } else {
         if (from instanceof Resource) {
@@ -192,6 +196,31 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
     }
   }
 
+  validateTask() {
+    if (this.data!.state === 'pickup') {
+      const target = Game.getObjectById<Id<PickupTarget>>(
+        unpackId(this.data!.from!)
+      );
+      if (!target) return false;
+      if (
+        target instanceof StructureContainer &&
+        target.store.getUsedCapacity(RESOURCE_ENERGY) < CARRY_CAPACITY
+      ) {
+        return false;
+      }
+    } else if (this.data!.toType === 'id') {
+      const target = Game.getObjectById<Id<DropoffTarget>>(
+        unpackId(this.data!.to!)
+      );
+      if (!target) return false;
+      if (target.store.getFreeCapacity(RESOURCE_ENERGY) === 0) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   private findFrom(): PickupTarget | undefined {
     const room = this.room();
 
@@ -202,7 +231,8 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
       .filter(
         res =>
           res.resourceType === RESOURCE_ENERGY &&
-          res.pos.getRangeTo(room.controller!) > 4
+          res.pos.getRangeTo(room.controller!) > 4 &&
+          res.amount > CARRY_CAPACITY
       );
 
     if (dropped.length) {

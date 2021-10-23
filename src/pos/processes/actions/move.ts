@@ -1,6 +1,7 @@
 import { Process } from 'pos/os/Process';
 import { ProcessData, ProcessType } from '..';
 import { unpackPos } from 'utils/packrat';
+import { LifetimeProcess } from '../lifetime/Lifetime';
 
 export interface MoveProcessData extends ProcessData {
   /** Creep's name */
@@ -16,6 +17,7 @@ export interface MoveProcessData extends ProcessData {
 export class MoveProcess extends Process {
   type: ProcessType = 'MOVE';
   data: MoveProcessData | undefined;
+  parent!: LifetimeProcess;
 
   run() {
     if (!this.data) {
@@ -39,6 +41,14 @@ export class MoveProcess extends Process {
     const targetPos = unpackPos(this.data.pos);
 
     if (creep.pos.inRangeTo(targetPos, this.data.range)) {
+      this.complete = true;
+      this.resumeParent();
+      return;
+    }
+
+    // Call validator on parent LifetimeProcess
+    if (!this.parent.validateTask()) {
+      creep.say('abort!');
       this.complete = true;
       this.resumeParent();
       return;

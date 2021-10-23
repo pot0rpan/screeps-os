@@ -138,15 +138,49 @@ export class LifetimeBuilderProcess extends LifetimeProcess {
     }
   }
 
+  validateTask() {
+    if (this.data!.state === 'fillup') {
+      const target = Game.getObjectById(
+        unpackId<FillupTarget>(this.data!.target!)
+      );
+
+      if (!target) return false;
+
+      if (
+        (target instanceof Resource
+          ? target.amount
+          : target.store.getUsedCapacity(RESOURCE_ENERGY)) < CARRY_CAPACITY
+      ) {
+        return false;
+      }
+    } else {
+      const target = Game.getObjectById(
+        unpackId<WorkTarget>(this.data!.target!)
+      );
+      if (!target) return false;
+      if (target instanceof Structure && !isDamaged(target)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   findFillupTarget(): FillupTarget | undefined {
-    const dropped = this.room()?.findDroppedResources(RESOURCE_ENERGY);
+    const dropped = this.room()
+      ?.findDroppedResources(RESOURCE_ENERGY)
+      .filter(res => res.amount > CARRY_CAPACITY);
 
     if (dropped?.length) {
       // Closest dropped resource
-      return _.min(dropped, d => d.pos.getRangeTo(this.creep()!));
+      const creep = this.creep()!;
+      return _.min(dropped, d => d.pos.getRangeTo(creep));
     }
 
-    return this.colony?.storage;
+    return (this.colony?.storage?.store.getUsedCapacity(RESOURCE_ENERGY) ?? 0) >
+      CARRY_CAPACITY
+      ? this.colony!.storage
+      : undefined;
   }
 
   findWorkTarget(): WorkTarget | undefined {

@@ -13,4 +13,9 @@ export abstract class LifetimeProcess extends ColonySubProcess {
     if (!this.data) return;
     return Game.creeps[this.data.creep];
   }
+
+  /** Creep action tasks (like MOVE) may call this to see if it should continue */
+  validateTask(): boolean {
+    return true;
+  }
 }
