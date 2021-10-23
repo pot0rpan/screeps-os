@@ -2,6 +2,7 @@ import { cacheInHeap, cacheInTick } from 'utils/cache';
 import { isSim } from 'utils/room';
 import { CreepType } from './CreepBuilder';
 import { Empire } from './Empire';
+import { BuildingPlansPacked, RoomPlanner } from './RoomPlanner';
 
 export interface ColonyMemory {
   spawnQueue: SpawnQueueItem[];
@@ -9,6 +10,12 @@ export interface ColonyMemory {
   // TODO: Only RCL 1 is currently saved
   /** Game.time when each rcl is first achieved */
   rcls: number[];
+
+  /** Packed building plans */
+  plans: BuildingPlansPacked;
+
+  /** Packed bunker center coord */
+  bunkerCenter?: string;
 }
 
 export interface SpawnQueueItem {
@@ -31,12 +38,14 @@ export type SpawnState =
   | typeof SPAWN_STATE_NOT_FOUND;
 
 export class Colony {
-  public roomName: string;
-  private empire: Empire;
+  roomName: string;
+  empire: Empire;
+  roomPlanner: RoomPlanner;
 
   constructor(roomName: string, empire: Empire) {
     this.roomName = roomName;
     this.empire = empire;
+    this.roomPlanner = new RoomPlanner(this);
   }
 
   public get sources(): Source[] {
@@ -44,9 +53,11 @@ export class Colony {
       const sourceIds = cacheInHeap(this.roomName + '_sources', () => {
         let sources = Game.rooms[this.roomName].find(FIND_SOURCES);
 
-        // Ignore annoying source keeper in sim
+        // Ignore annoying sources
         if (isSim()) {
-          sources = sources.filter(src => !src.pos.isEqualTo(6, 44));
+          sources = sources.filter(
+            src => !src.pos.isEqualTo(6, 44) && !src.pos.isEqualTo(35, 2)
+          );
         }
 
         return sources.map(source => source.id);
@@ -84,6 +95,10 @@ export class Colony {
 
   public get constructionSites(): ConstructionSite[] {
     return Game.rooms[this.roomName].findConstructionSites();
+  }
+
+  public get rcl(): number {
+    return Game.rooms[this.roomName].controller?.level ?? 0;
   }
 
   public addToSpawnQueue(

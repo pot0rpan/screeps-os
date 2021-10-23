@@ -5,3 +5,7 @@ export function json(object: Object): string {
 export function ex(object: Object): void {
   console.log(json(object));
 }
+
+export function isNthTick(mod: number): boolean {
+  return Game.time % mod === 0;
+}

@@ -4,6 +4,7 @@ import { ErrorMapper } from 'utils/ErrorMapper';
 
 import 'prototypes/Room';
 import 'prototypes/RoomPosition';
+import 'prototypes/RoomVisual';
 
 declare global {
   namespace NodeJS {
