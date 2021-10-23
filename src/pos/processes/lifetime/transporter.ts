@@ -52,14 +52,17 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
     if (!this.data.state) this.data.state = 'pickup';
 
     // Switch state
-    if (this.data.state === 'dropoff' && creep.store.getUsedCapacity() === 0) {
+    if (
+      this.data.state === 'dropoff' &&
+      creep.store.getUsedCapacity() < CARRY_CAPACITY
+    ) {
       this.data.state = 'pickup';
       delete this.data.from;
       delete this.data.to;
       delete this.data.toType;
     } else if (
       this.data.state === 'pickup' &&
-      creep.store.getFreeCapacity() === 0
+      creep.store.getFreeCapacity() < CARRY_CAPACITY
     ) {
       this.data.state = 'dropoff';
       delete this.data.from;

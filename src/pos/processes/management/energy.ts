@@ -82,8 +82,9 @@ export class EnergyManagementProcess extends ColonySubProcess {
       0
     );
 
-    // TODO: Get actual bunker center from room planner once implemented
-    const center = new RoomPosition(25, 25, this.colony!.roomName);
+    const center =
+      this.colony!.roomPlanner.bunkerCenter ||
+      new RoomPosition(25, 25, this.colony!.roomName);
 
     const totalDistance = cacheInHeap(this.name + '_sourceDistance', () =>
       this.colony!.sources.reduce(
