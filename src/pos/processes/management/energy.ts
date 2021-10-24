@@ -46,6 +46,8 @@ export class EnergyManagementProcess extends ColonySubProcess {
       name => Game.creeps[name]
     );
 
+    console.log(this.workRate(), this.maxHarvestedPerTick());
+
     if (this.workRate() < this.maxHarvestedPerTick()) {
       const creepName = this.spawnCreep(
         this.name,
@@ -68,6 +70,8 @@ export class EnergyManagementProcess extends ColonySubProcess {
           this.name
         );
       }
+    } else {
+      this.colony.removeFromSpawnQueue(this.name);
     }
   }
 
@@ -86,11 +90,15 @@ export class EnergyManagementProcess extends ColonySubProcess {
       this.colony!.roomPlanner.bunkerCenter ||
       new RoomPosition(25, 25, this.colony!.roomName);
 
-    const totalDistance = cacheInHeap(this.name + '_sourceDistance', () =>
-      this.colony!.sources.reduce(
-        (distance, source) => distance + source.pos.findPathTo(center).length,
-        0
-      )
+    const totalDistance = cacheInHeap(
+      this.name + '_sourceDistance_' + center,
+      () =>
+        this.colony!.sources.reduce(
+          (distance, source) =>
+            distance +
+            center.findPathTo(source, { range: 1, ignoreCreeps: true }).length,
+          0
+        )
     );
 
     return totalCarry / (totalDistance * 2);

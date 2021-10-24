@@ -32,6 +32,7 @@ export class RoomPlanner {
 
   constructor(colony: Colony) {
     this.colony = colony;
+    this.populateBunkerCenter();
   }
 
   public run(): void {
