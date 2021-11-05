@@ -25,7 +25,12 @@ export class BuildProcess extends Process {
       unpackId<ConstructionSite>(this.data.target)
     );
 
-    if (creep && target && creep.store.getUsedCapacity(RESOURCE_ENERGY) > 0) {
+    if (
+      creep &&
+      target &&
+      creep.store.getUsedCapacity(RESOURCE_ENERGY) > 0 &&
+      creep.pos.getRangeTo(target) <= 3
+    ) {
       creep.build(target);
     } else {
       this.complete = true;

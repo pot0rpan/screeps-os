@@ -37,7 +37,7 @@ export class HarvestProcess extends Process {
 
     const source = Game.getObjectById(unpackId<Source>(this.data.source));
 
-    if (!source) {
+    if (!source || !creep.pos.isNearTo(source)) {
       this.complete = true;
       this.resumeParent();
       return;
@@ -45,6 +45,8 @@ export class HarvestProcess extends Process {
 
     if (source.energy) {
       creep.harvest(source);
+    } else {
+      this.suspend = source.ticksToRegeneration;
     }
   }
 }

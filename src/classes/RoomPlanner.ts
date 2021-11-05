@@ -1,4 +1,5 @@
 import { generateBunkerPlans } from 'stamps/bunker';
+import { getCutTiles, Rectangle } from 'utils/minCut';
 import {
   packCoord,
   packPos,
@@ -18,11 +19,28 @@ export type BuildingPlansPacked = {
   [key in BuildableStructureConstant]?: string;
 };
 
+/** 'min,max', both are optional but should have at least one, never just ',' */
+type MinMaxString = string;
+
 /** RCL overrides for specific plans */
 export type BuildingPlansRcl = {
-  /** structureType_packedPos: Min RCL */
-  [key: string]: number;
+  /** structureType_packedPos: min,max */
+  [key: string]: MinMaxString;
 };
+
+/** Parses 'min,max' string into object */
+export function parsePlansRcl(minMax: string): { min?: number; max?: number } {
+  const parts = minMax.split(',');
+  return {
+    min: parseInt(parts[0]) || undefined,
+    max: parseInt(parts[1]) || undefined,
+  };
+}
+
+/** Serializes min and max into string */
+export function serializePlansRcl(min?: number, max?: number): string {
+  return (min ?? '') + ',' + (max ?? '');
+}
 
 export class RoomPlanner {
   colony: Colony;
@@ -76,6 +94,22 @@ export class RoomPlanner {
     }
   }
 
+  /** For CLI usage mostly */
+  public replan(): void {
+    // Delete memory
+    Memory.POS.colonies[this.colony.roomName].plans = {};
+    Memory.POS.colonies[this.colony.roomName].plansRcl = {};
+    delete Memory.POS.colonies[this.colony.roomName].bunkerCenter;
+
+    // Delete cache
+    delete this.plans;
+    delete this.plansRcl;
+    delete this.bunkerCenter;
+
+    // Replan everything
+    this.run();
+  }
+
   private plan(): void {
     // Set order for priority structures, others will fall at the end
     this.plans = {
@@ -92,13 +126,14 @@ export class RoomPlanner {
       [STRUCTURE_OBSERVER]: [],
       [STRUCTURE_ROAD]: [],
       [STRUCTURE_RAMPART]: [],
+      [STRUCTURE_WALL]: [],
     };
     this.plansRcl = {};
 
     const memoryPlans = Memory.POS.colonies[this.colony.roomName].plans;
 
     // If we have plans in memory, read it into cache unpacked
-    if (Object.keys(memoryPlans).length) {
+    if (memoryPlans && Object.keys(memoryPlans).length) {
       for (const structureType in memoryPlans) {
         const packedPosList =
           memoryPlans[structureType as BuildableStructureConstant];
@@ -115,6 +150,7 @@ export class RoomPlanner {
       this.planBunker();
       this.planMainRoomRoutes();
       this.planControllerProtection();
+      this.planWallsRamparts();
 
       // Save to memory
       Memory.POS.colonies[this.colony.roomName].plans = {};
@@ -136,6 +172,12 @@ export class RoomPlanner {
       this.plans,
       generateBunkerPlans(this.bunkerCenter!)
     );
+
+    // Delay bunker ramparts until later
+    this.plans.rampart!.forEach(pos => {
+      this.plansRcl![STRUCTURE_RAMPART + '_' + packPos(pos)] =
+        serializePlansRcl(6);
+    });
   }
 
   private planControllerProtection(): void {
@@ -147,7 +189,7 @@ export class RoomPlanner {
   private planMainRoomRoutes(): void {
     const bunkerCenter = this.bunkerCenter!;
     const controller = this.colony.room.controller!;
-    const sources = this.colony.sources;
+    const sources = this.colony.room.find(FIND_SOURCES);
     const mineral = this.colony.mineral;
 
     /** Sources and controller sorted by farthest first */
@@ -182,9 +224,9 @@ export class RoomPlanner {
           for (const _target of targets) {
             if (target === _target) continue;
             for (const pos of _target.pos.getAdjacentPositions(2)) {
-              // If not already marked unwalkable, make it half swamp cost
+              // If not already marked unwalkable, make it swamp cost
               if (cm.get(pos.x, pos.y) !== 0xff) {
-                cm.set(pos.x, pos.y, 5);
+                cm.set(pos.x, pos.y, 10);
               }
             }
           }
@@ -202,13 +244,15 @@ export class RoomPlanner {
         );
       }
 
-      const isMineralRoute = target instanceof Mineral;
-
       this.planContainerPos(target, ret.path);
-      if (!isMineralRoute) {
+
+      if (target instanceof Mineral) {
+        this.plans!.extractor!.push(target.pos);
+        this.addRoadsToPlans(ret.path.slice(0, -1), 6);
+      } else {
         this.planLinkPos(target, ret.path);
+        this.addRoadsToPlans(ret.path.slice(0, -1));
       }
-      this.addRoadsToPlans(ret.path, isMineralRoute ? 6 : undefined);
     }
   }
 
@@ -224,32 +268,46 @@ export class RoomPlanner {
         this.plans!.road!.push(pos);
 
         if (minRcl) {
-          this.plansRcl![STRUCTURE_ROAD + '_' + packPos(pos)] = minRcl;
+          this.plansRcl![STRUCTURE_ROAD + '_' + packPos(pos)] =
+            serializePlansRcl(minRcl);
         }
       }
     }
   }
 
-  /** Add container plan at last position of path to target */
+  /** Add container plan at last position of path to target,
+   *  or second to last if controller
+   */
   private planContainerPos(
     target: StructureController | Source | Mineral,
     path: RoomPosition[]
   ): void {
-    this.plans!.container!.push(path[path.length - 1]);
+    this.plans!.container!.push(
+      path[path.length - (target instanceof StructureController ? 2 : 1)]
+    );
 
     // Delay mineral container until we can build extractor
     if (target instanceof Mineral) {
       this.plansRcl![
         STRUCTURE_CONTAINER + '_' + packPos(path[path.length - 1])
-      ] = 6;
+      ] = serializePlansRcl(6);
     }
   }
 
-  /** Add link plan adjacent to last position of path to target */
+  /** Add link plan adjacent to last position of path to target,
+   *  or on last pos if controller
+   */
   private planLinkPos(
     target: StructureController | Source,
     path: RoomPosition[]
   ): void {
+    console.log(target instanceof StructureController);
+
+    if (target instanceof StructureController) {
+      this.plans!.link!.push(path[path.length - 1]);
+      return;
+    }
+
     let adjacentPositions = path[path.length - 1].getAdjacentPositions();
     if (path.length > 1) {
       adjacentPositions = adjacentPositions.filter(
@@ -270,6 +328,66 @@ export class RoomPlanner {
     this.plans!.link!.push(
       _.min(adjacentPositions, pos => pos.getLinearRangeTo(target))
     );
+  }
+
+  private planWallsRamparts(): void {
+    // Rectangle Array, the Rectangles will be protected by the returned tiles
+    const rectArray: Rectangle[] = [];
+    const padding = 3;
+
+    // Protect bunker
+    const center = this.bunkerCenter!;
+    let x1 = Math.max(center.x - 6 - padding, 0);
+    let y1 = Math.max(center.y - 6 - padding, 0);
+    let x2 = Math.min(center.x + 6 + padding, 49);
+    let y2 = Math.min(center.y + 6 + padding, 49);
+    rectArray.push({ x1, y1, x2, y2 });
+
+    // // Protect controller
+    // const controller = this.colony.room.controller!;
+    // x1 = Math.max(controller.pos.x - 1, 0);
+    // y1 = Math.max(controller.pos.y - 1, 0);
+    // x2 = Math.min(controller.pos.x + 1, 49);
+    // y2 = Math.min(controller.pos.y + 1, 49);
+    // rectArray.push({ x1, y1, x2, y2 });
+
+    // Get Min cut
+    // Positions is an array where to build walls/ramparts
+    const positions = getCutTiles(
+      this.colony.roomName,
+      rectArray,
+      true,
+      2,
+      false
+    );
+
+    // Add plans
+    positions.forEach(pos => {
+      // // Choose which to make ramparts
+      // let type: STRUCTURE_RAMPART | STRUCTURE_WALL = STRUCTURE_WALL;
+
+      // if (
+      //   this.plans!.road!.find(road => road.isNearTo(pos.x, pos.y)) ||
+      //   [...this.colony.sources, this.colony.room.controller!].find(source =>
+      //     source.pos.inRangeTo(pos.x, pos.y, 2)
+      //   )
+      // ) {
+      //   type = STRUCTURE_RAMPART;
+      // }
+
+      // Skip duplicate controller protection
+      if (this.colony.room.controller!.pos.isNearTo(pos.x, pos.y)) {
+        return;
+      }
+
+      const rampartPos = new RoomPosition(pos.x, pos.y, this.colony.roomName);
+
+      // Add rampart to plans
+      this.plans![STRUCTURE_RAMPART]!.push(rampartPos);
+
+      // Add min and max rcl for the rampart since we switch to bunker ramparts later
+      this.plansRcl![STRUCTURE_RAMPART + '_' + packPos(rampartPos)];
+    });
   }
 
   /** Adds road plans as cost of 1, all other non-walkable plans as 0xff */

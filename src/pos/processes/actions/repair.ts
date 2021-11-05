@@ -23,7 +23,12 @@ export class RepairProcess extends Process {
     const creep = Game.creeps[this.data.creep];
     const target = Game.getObjectById(unpackId<Structure>(this.data.target));
 
-    if (creep && target && creep.store.getUsedCapacity(RESOURCE_ENERGY) > 0) {
+    if (
+      creep &&
+      target &&
+      creep.store.getUsedCapacity(RESOURCE_ENERGY) > 0 &&
+      creep.pos.inRangeTo(target, 3)
+    ) {
       creep.repair(target);
     } else {
       this.complete = true;

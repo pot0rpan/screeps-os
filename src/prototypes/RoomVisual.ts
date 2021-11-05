@@ -208,6 +208,14 @@ export default (() => {
           opacity: opts.opacity,
         });
         break;
+      case STRUCTURE_WALL:
+        this.circle(x, y, {
+          radius: 0.5,
+          fill: colors.dark,
+          stroke: 'transparent',
+          opacity: opts.opacity,
+        });
+        break;
       case STRUCTURE_CONTAINER:
         this.rect(x - 0.3, y - 0.4, 0.6, 0.8, {
           fill: colors.gray,
@@ -215,6 +223,12 @@ export default (() => {
           opacity: opts.opacity,
         });
         break;
+      case STRUCTURE_STORAGE:
+        this.rect(x - 0.5, y - 0.6, 1, 1.2, {
+          fill: colors.gray,
+          stroke: colors.dark,
+          opacity: opts.opacity,
+        });
     }
   };
 })();

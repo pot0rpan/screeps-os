@@ -1,3 +1,5 @@
+import { bodyCost } from 'utils/calculations/energy';
+
 export type CreepType = 'harvester' | 'transporter' | 'builder' | 'upgrader';
 
 export type BodyType = {
@@ -8,21 +10,21 @@ export type BodyType = {
   ordered?: boolean;
 };
 
+export type BodyPartLimit = [BodyPartConstant, number];
+
 const bodies: { [type in CreepType]: BodyType } = {
   harvester: { pattern: [WORK], suffix: [CARRY, MOVE], sizeLimit: 6 },
-  transporter: { pattern: [CARRY, MOVE] },
+  transporter: { pattern: [CARRY, CARRY, MOVE] },
   builder: { pattern: [WORK, CARRY, MOVE], suffix: [MOVE], sizeLimit: 8 },
   upgrader: { pattern: [WORK], suffix: [CARRY, MOVE], sizeLimit: 15 },
 };
 
-function bodyCost(bodyParts: BodyPartConstant[]): number {
-  return _.sum(bodyParts, part => BODYPART_COST[part]);
-}
-
 export class CreepBuilder {
   public build(
     type: CreepType,
-    energy: number
+    energy: number,
+    /** Soft limit for a single body part type, rounds up to favor > limit over < limit */
+    limit?: BodyPartLimit
   ): { body: BodyPartConstant[]; cost: number } {
     const defaults: Partial<BodyType> = {
       sizeLimit: Infinity,
@@ -37,12 +39,22 @@ export class CreepBuilder {
     const suffixCost = bodyCost(opts.suffix!);
     const patternCost = bodyCost(opts.pattern);
     const numRepeats = Math.min(
+      // Size limit
       opts.sizeLimit!,
+      // Energy limit
       Math.floor((energy - prefixCost - suffixCost) / patternCost),
+      // 50 part max limit
       Math.floor(
         (50 - opts.prefix!.length - opts.suffix!.length) / opts.pattern.length
-      )
+      ),
+      // `limit` limit if provided
+      limit
+        ? Math.ceil(
+            limit[1] / _.sum(opts.pattern, part => (part === limit[0] ? 1 : 0))
+          )
+        : Infinity
     );
+
     if (numRepeats === 0) return { body: [], cost: 0 };
 
     if (opts.prefix!.length) {

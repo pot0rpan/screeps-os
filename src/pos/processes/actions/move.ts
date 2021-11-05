@@ -58,8 +58,8 @@ export class MoveProcess extends Process {
   }
 
   move(creep: Creep, target: RoomPosition): void {
-    if (!creep.fatigue) {
-      creep.moveTo(target, { range: this.data!.range });
-    }
+    creep.travelTo(target, {
+      range: this.data!.range,
+    });
   }
 }

@@ -19,7 +19,7 @@ const ticks: { [procType in ProcessType]: number | false } = {
   REPAIR: false,
   UPGRADE: false,
   HARVESTER: false,
-  TRANSPORTER: false,
+  TRANSPORTER: 6,
   BUILDER: false,
   UPGRADER: false,
 };
@@ -34,8 +34,8 @@ const priority: { [procType in ProcessType]: number } = {
   SOURCE: 74,
   CONTROLLER_MGMT: 72,
 
-  TRANSPORTER: 64,
-  HARVESTER: 62,
+  HARVESTER: 64,
+  TRANSPORTER: 63,
   BUILDER: 60,
   UPGRADER: 60,
 

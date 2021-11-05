@@ -39,7 +39,8 @@ export class SpawnQueueProcess extends ColonySubProcess {
       if (spawn) {
         const { body } = this.kernel.data.creepBuilder.build(
           nextToSpawn.type,
-          spawn.room.energyCapacityAvailable
+          spawn.room.energyCapacityAvailable,
+          nextToSpawn.limit
         );
 
         if (body.length) {

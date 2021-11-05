@@ -21,7 +21,7 @@ export function cacheInTick<T>(key: string, create: () => T): T {
   return cacheInTickCache[key];
 }
 
-let cacheInHeapCache: { [key: string]: any } = {};
+const cacheInHeapCache: { [key: string]: any } = {};
 
 /**
  * Stores the computed value until the next global reset.
@@ -35,4 +35,22 @@ export function cacheInHeap<T>(key: string, create: () => T): T {
   }
 
   return cacheInHeapCache[key];
+}
+
+let cacheForTicksCache: { [key: string]: any } = {};
+let cacheForTicksTick: { [key: string]: number } = {};
+
+export function cacheForTicks<T>(
+  key: string,
+  numTicks: number,
+  create: () => T
+): T {
+  const cached = cacheForTicksCache[key];
+
+  if (!cached || Game.time - cacheForTicksTick[key] > numTicks) {
+    cacheForTicksCache[key] = create();
+    cacheForTicksTick[key] = Game.time;
+  }
+
+  return cacheForTicksCache[key];
 }

@@ -1,12 +1,21 @@
-import { cacheInHeap, cacheInTick } from 'utils/cache';
-import { isSim } from 'utils/room';
-import { CreepType } from './CreepBuilder';
+import { cacheInTick } from 'utils/cache';
+import { isSim } from 'utils';
+import { Budget, ColonyBudgetPriorities } from './Budget';
+import { BodyPartLimit, CreepType } from './CreepBuilder';
 import { Empire } from './Empire';
 import {
   BuildingPlansPacked,
   BuildingPlansRcl,
   RoomPlanner,
 } from './RoomPlanner';
+import { RoomIntel, SourceProto } from './RoomIntel';
+
+declare global {
+  interface RoomMemory {
+    /** Colony this room belongs to */
+    colony?: string;
+  }
+}
 
 export interface ColonyMemory {
   spawnQueue: SpawnQueueItem[];
@@ -23,6 +32,12 @@ export interface ColonyMemory {
 
   /** Packed bunker center coord */
   bunkerCenter?: string;
+
+  /** Budget priority multipliers, not actual amounts */
+  budget: ColonyBudgetPriorities;
+
+  /** Names of outposts, not main colony room */
+  rooms: string[];
 }
 
 export interface SpawnQueueItem {
@@ -30,6 +45,9 @@ export interface SpawnQueueItem {
   type: CreepType;
   priority: number;
   name: string;
+
+  /** Soft limit for a single body part */
+  limit?: BodyPartLimit;
 
   /** Process to suspend for 1 tick upon spawning since creep won't be available until next tick */
   suspendProc?: string;
@@ -48,29 +66,35 @@ export class Colony {
   roomName: string;
   empire: Empire;
   roomPlanner: RoomPlanner;
+  budget: Budget;
 
   constructor(roomName: string, empire: Empire) {
     this.roomName = roomName;
     this.empire = empire;
     this.roomPlanner = new RoomPlanner(this);
+    this.budget = new Budget(this);
   }
 
-  public get sources(): Source[] {
-    return cacheInTick(this.roomName + '_sources', () => {
-      const sourceIds = cacheInHeap(this.roomName + '_sources', () => {
-        let sources = this.room.find(FIND_SOURCES);
+  public get sources(): (Source | SourceProto)[] {
+    return cacheInTick(this.roomName + '_colonySources', () => {
+      const roomNames = Memory.POS.colonies[this.roomName].rooms.concat(
+        this.roomName
+      );
 
-        // Ignore annoying sources
-        if (isSim()) {
-          sources = sources.filter(
-            src => !src.pos.isEqualTo(6, 44) && !src.pos.isEqualTo(35, 2)
-          );
-        }
+      let sources: (Source | SourceProto)[] = [];
 
-        return sources.map(source => source.id);
-      });
+      for (const roomName of roomNames) {
+        sources = sources.concat(new RoomIntel(roomName).sources);
+      }
 
-      return sourceIds.map(id => Game.getObjectById(id) as Source);
+      // Ignore annoying sources in sim, room doesn't matter since no remotes in sim
+      if (isSim()) {
+        sources = sources.filter(
+          src => !src.pos.isEqualTo(6, 44) && !src.pos.isEqualTo(35, 2)
+        );
+      }
+
+      return sources;
     });
   }
 
@@ -84,14 +108,64 @@ export class Colony {
     });
   }
 
-  public get storage(): StructureStorage | undefined {
-    return this.room.storage;
+  public get storage(): StructureStorage | RoomPosition | undefined {
+    if (this.room.storage) return this.room.storage;
+
+    return this.roomPlanner.plans?.storage?.[0];
   }
 
-  public get controllerContainer(): StructureContainer | undefined {
-    return this.room
+  /** Get container or planned position for this source */
+  public sourceContainer(
+    sourceId: Id<Source>
+  ): StructureContainer | RoomPosition | undefined {
+    const source = Game.getObjectById(sourceId);
+    if (!source) return;
+
+    const containerPos = this.roomPlanner.plans?.container?.find(pos =>
+      pos.inRangeTo(source.pos, 1)
+    );
+
+    const container = containerPos
+      ?.lookFor(LOOK_STRUCTURES)
+      .find(struct => struct.structureType === STRUCTURE_CONTAINER) as
+      | StructureContainer
+      | undefined;
+
+    if (container) return container;
+
+    return containerPos;
+  }
+
+  /** Get link for this source */
+  public sourceLink(sourceId: Id<Source>): StructureLink | undefined {
+    const source = Game.getObjectById(sourceId);
+    if (!source) return;
+
+    const linkPos = this.roomPlanner.plans?.link?.find(pos =>
+      pos.inRangeTo(source.pos, 2)
+    );
+
+    return linkPos
+      ?.lookFor(LOOK_STRUCTURES)
+      .find(struct => struct.structureType === STRUCTURE_LINK) as
+      | StructureLink
+      | undefined;
+  }
+
+  /** Get container or planned position for this controller */
+  public get controllerContainer():
+    | StructureContainer
+    | RoomPosition
+    | undefined {
+    const container = this.room
       .controller!.pos.findInRange<StructureContainer>(FIND_STRUCTURES, 2)
       .find(struct => struct.structureType === STRUCTURE_CONTAINER);
+
+    if (container) return container;
+
+    return this.roomPlanner.plans?.container?.find(
+      pos => pos.getRangeTo(this.room.controller!) <= 2
+    );
   }
 
   public get controllerLink(): StructureLink | undefined {
@@ -121,7 +195,8 @@ export class Colony {
     type: CreepType,
     name: string,
     priority: number,
-    suspendProc?: string
+    suspendProc?: string,
+    limit?: BodyPartLimit
   ): void {
     if (!this.checkSpawnQueue(key)) {
       Memory.POS.colonies[this.roomName].spawnQueue.push({
@@ -130,6 +205,7 @@ export class Colony {
         name,
         priority,
         suspendProc,
+        limit,
       });
     }
   }
@@ -163,5 +239,50 @@ export class Colony {
   public getNextInSpawnQueue(): SpawnQueueItem | undefined {
     if (!Memory.POS.colonies[this.roomName].spawnQueue.length) return;
     return _.max(Memory.POS.colonies[this.roomName].spawnQueue, 'priority');
+  }
+
+  /** Add a new room to this colony, returns `true` if successful */
+  public addRoom(roomName: string): boolean {
+    // Make sure memory exists
+    if (!Memory.rooms[roomName]) {
+      Memory.rooms[roomName] = {};
+    }
+
+    // Make sure it's not taken already
+    if (
+      Memory.rooms[roomName].colony &&
+      Memory.rooms[roomName].colony !== this.roomName
+    ) {
+      return false;
+    }
+
+    // Add this colony name to room memory so no other colonies take it
+    Memory.rooms[roomName].colony = this.roomName;
+
+    // Add it to colony memory so we start using it
+    if (!Memory.POS.colonies[this.roomName].rooms.includes(this.roomName)) {
+      Memory.POS.colonies[this.roomName].rooms.push(this.roomName);
+    }
+
+    return true;
+  }
+
+  /** Stop using this room as an outpost */
+  public removeRoom(roomName: string): void {
+    // Remove it from this colony's memory no matter what just in case
+    Memory.POS.colonies[this.roomName].rooms = Memory.POS.colonies[
+      this.roomName
+    ].rooms.filter(room => room !== roomName);
+
+    // Leave room memory entry alone if owned by a different colony
+    if (
+      Memory.rooms[roomName]?.colony &&
+      Memory.rooms[roomName].colony !== this.roomName
+    ) {
+      return;
+    }
+
+    // Remove room memory entry so other colonies see it's available
+    delete Memory.rooms[roomName].colony;
   }
 }

@@ -1,4 +1,4 @@
-import { isSim } from './room';
+import { isPserver, isSim } from '.';
 
 declare global {
   interface Memory {
@@ -17,16 +17,17 @@ const logLevels: { [type in LogLevel]: { level: number; color: string } } = {
 
 export class Logger {
   private prefix: string;
-  private level: LogLevel;
 
   constructor(prefix: string) {
     this.prefix = prefix;
 
     if (!Memory.logLevel) {
-      Memory.logLevel = isSim() ? 'debug' : 'info';
+      Memory.logLevel = isSim() || isPserver() ? 'debug' : 'info';
     }
+  }
 
-    this.level = Memory.logLevel;
+  private get level(): LogLevel {
+    return Memory.logLevel;
   }
 
   private log(color: string, ...args: any[]): void {

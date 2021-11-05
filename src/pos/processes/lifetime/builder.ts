@@ -50,7 +50,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess {
     // Switch state
     if (
       this.data.state === 'fillup' &&
-      creep.store.getFreeCapacity(RESOURCE_ENERGY) === 0
+      creep.store.getFreeCapacity(RESOURCE_ENERGY) < CARRY_CAPACITY
     ) {
       this.data.state = 'work';
       delete this.data.target;
@@ -167,20 +167,24 @@ export class LifetimeBuilderProcess extends LifetimeProcess {
   }
 
   findFillupTarget(): FillupTarget | undefined {
-    const dropped = this.room()
-      ?.findDroppedResources(RESOURCE_ENERGY)
-      .filter(res => res.amount > CARRY_CAPACITY);
+    const storage = this.colony!.storage;
 
-    if (dropped?.length) {
-      // Closest dropped resource
-      const creep = this.creep()!;
-      return _.min(dropped, d => d.pos.getRangeTo(creep));
+    if (storage instanceof StructureStorage) {
+      if (storage.store.getUsedCapacity(RESOURCE_ENERGY) > CARRY_CAPACITY) {
+        return storage;
+      }
+    } else if (storage instanceof RoomPosition) {
+      const dropped = storage
+        .findInRange(FIND_DROPPED_RESOURCES, 1)
+        .find(
+          res =>
+            res.resourceType === RESOURCE_ENERGY && res.amount > CARRY_CAPACITY
+        ) as Resource<RESOURCE_ENERGY> | undefined;
+
+      if (dropped) return dropped;
     }
 
-    return (this.colony?.storage?.store.getUsedCapacity(RESOURCE_ENERGY) ?? 0) >
-      CARRY_CAPACITY
-      ? this.colony!.storage
-      : undefined;
+    return;
   }
 
   findWorkTarget(): WorkTarget | undefined {
@@ -189,6 +193,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess {
       return _.max(sites, 'progress');
     }
 
+    // TODO: Ignore min cut ramparts after bunker ramparts are in place
     const repairs = this.room()!.find(FIND_STRUCTURES, { filter: isDamaged });
     if (repairs.length) {
       return _.min(repairs, 'hits');

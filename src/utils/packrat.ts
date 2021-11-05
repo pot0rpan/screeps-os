@@ -37,6 +37,8 @@
  *
  */
 
+import { isPserver } from 'utils';
+
 /* tslint:disable no-bitwise prefer-for-of */
 
 /**
@@ -87,6 +89,8 @@ function uint16ArrayToHex(array: Uint16Array): string {
  * Benchmarking: average of 500ns to execute on shard2 public server, reduce stringified size by 75%
  */
 export function packId(id: string): string {
+  if (isPserver()) return id;
+
   return (
     String.fromCharCode(parseInt(id.substr(0, 4), 16)) +
     String.fromCharCode(parseInt(id.substr(4, 4), 16)) +
@@ -103,6 +107,8 @@ export function packId(id: string): string {
  * Benchmarking: average of 1.3us to execute on shard2 public server
  */
 export function unpackId<T extends _HasId>(packedId: string): Id<T> {
+  if (isPserver()) return packedId as Id<T>;
+
   let id = '';
   let current: number;
   for (let i = 0; i < 6; ++i) {
@@ -133,9 +139,11 @@ export function packIdList(ids: string[]): string {
  * Benchmarking: average of 1.2us per id to execute on shard2 public server.
  */
 export function unpackIdList<T extends _HasId>(packedIds: string): Id<T>[] {
+  const length = isPserver() ? 15 : 6;
+
   const ids: Id<T>[] = [];
-  for (let i = 0; i < packedIds.length; i += 6) {
-    ids.push(unpackId<T>(packedIds.substr(i, 6)));
+  for (let i = 0; i < packedIds.length; i += length) {
+    ids.push(unpackId<T>(packedIds.substr(i, length)));
   }
   return ids;
 }
@@ -234,7 +242,7 @@ PERMACACHE._unpackedRoomNames = PERMACACHE._unpackedRoomNames || {};
 /**
  * Packs a roomName as a single utf-16 character. Character values are stored on permacache.
  */
-function packRoomName(roomName: string): string {
+export function packRoomName(roomName: string): string {
   if (roomName === 'sim') return 'S';
 
   if (PERMACACHE._packedRoomNames[roomName] === undefined) {
@@ -274,7 +282,7 @@ function packRoomName(roomName: string): string {
 /**
  * Packs a roomName as a single utf-16 character. Character values are stored on permacache.
  */
-function unpackRoomName(char: string): string {
+export function unpackRoomName(char: string): string {
   if (char === 'S') return 'sim';
 
   if (PERMACACHE._unpackedRoomNames[char] === undefined) {
@@ -307,6 +315,24 @@ function unpackRoomName(char: string): string {
     PERMACACHE._unpackedRoomNames[char] = roomName;
   }
   return PERMACACHE._unpackedRoomNames[char];
+}
+
+/** Packs a list of room names into a single string */
+export function packRoomNameList(roomNames: string[]): string {
+  let str = '';
+  for (const roomName of roomNames) {
+    str += packRoomName(roomName);
+  }
+  return str;
+}
+
+/** Unpacks a string of packed room names into an array of room names */
+export function unpackRoomNameList(packedNames: string): string[] {
+  const roomNames: string[] = [];
+  for (const char of packedNames) {
+    roomNames.push(unpackRoomName(char));
+  }
+  return roomNames;
 }
 
 /**

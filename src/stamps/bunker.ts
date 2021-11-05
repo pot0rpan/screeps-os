@@ -51,7 +51,6 @@ const road_perimeter: BunkerPlan[] = [
   { dx: 6, dy: -1 },
   { dx: 6, dy: 0 },
   { dx: 6, dy: 1 },
-  { dx: 6, dy: 2 },
   { dx: 5, dy: 3 },
   { dx: 4, dy: 4 },
   { dx: 3, dy: 5 },
@@ -59,7 +58,6 @@ const road_perimeter: BunkerPlan[] = [
   { dx: 1, dy: 6 },
   { dx: 0, dy: 6 },
   { dx: -1, dy: 6 },
-  { dx: -2, dy: 6 },
   { dx: -3, dy: 5 },
   { dx: -4, dy: 4 },
   { dx: -5, dy: 3 },
@@ -67,7 +65,6 @@ const road_perimeter: BunkerPlan[] = [
   { dx: -6, dy: 1 },
   { dx: -6, dy: 0 },
   { dx: -6, dy: -1 },
-  { dx: -6, dy: -2 },
   { dx: -5, dy: -3 },
   { dx: -4, dy: -4 },
   { dx: -3, dy: -5 },
@@ -75,7 +72,6 @@ const road_perimeter: BunkerPlan[] = [
   { dx: -1, dy: -6 },
   { dx: 0, dy: -6 },
   { dx: 1, dy: -6 },
-  { dx: 2, dy: -6 },
 ];
 
 const lab: BunkerPlan[] = [

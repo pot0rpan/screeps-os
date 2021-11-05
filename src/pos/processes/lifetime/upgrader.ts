@@ -135,16 +135,23 @@ export class LifetimeUpgraderProcess extends LifetimeProcess {
       return this.colony!.controllerLink;
     }
 
-    if (this.colony!.controllerContainer) {
-      return this.colony!.controllerContainer;
+    const container = this.colony!.controllerContainer;
+
+    if (container instanceof StructureContainer) {
+      return container;
     }
 
-    const dropped = this.room()
-      ?.findDroppedResources(RESOURCE_ENERGY)
-      .find(res => res.pos.getRangeTo(this.room()!.controller!) <= 4);
+    if (container instanceof RoomPosition) {
+      const dropped = container
+        .findInRange(FIND_DROPPED_RESOURCES, 1)
+        .find(
+          res =>
+            res.resourceType === RESOURCE_ENERGY && res.amount > CARRY_CAPACITY
+        ) as Resource<RESOURCE_ENERGY> | undefined;
 
-    if (dropped) {
-      return dropped;
+      if (dropped) {
+        return dropped;
+      }
     }
 
     return;

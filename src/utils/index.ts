@@ -9,3 +9,11 @@ export function ex(object: Object): void {
 export function isNthTick(mod: number): boolean {
   return Game.time % mod === 0;
 }
+
+export function isSim(): boolean {
+  return !!Game.rooms.sim;
+}
+
+export function isPserver(): boolean {
+  return !isSim() && Game.cpu.generatePixel === undefined;
+}

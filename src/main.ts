@@ -6,6 +6,8 @@ import 'prototypes/Room';
 import 'prototypes/RoomPosition';
 import 'prototypes/RoomVisual';
 
+import 'utils/Traveler';
+
 declare global {
   namespace NodeJS {
     interface Global {
@@ -23,10 +25,16 @@ const kernel = (global.kernel = new Kernel());
 
 export const loop = ErrorMapper.wrapLoop(() => {
   console.log(`Current game tick is ${Game.time}`);
+  const start = Game.cpu.getUsed();
 
   while (kernel.underLimit() && kernel.needsToRun()) {
     kernel.runProcess();
   }
 
   kernel.cleanup();
+
+  kernel.logger.debug(
+    'Main loop CPU:',
+    (Game.cpu.getUsed() - start).toFixed(2)
+  );
 });

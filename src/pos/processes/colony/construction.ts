@@ -1,9 +1,17 @@
 import { config } from 'config';
-import { BuildingPlans } from 'classes/RoomPlanner';
+import { BuildingPlans, parsePlansRcl } from 'classes/RoomPlanner';
 import { ProcessType } from '..';
-import { ColonySubProcess, ColonySubProcessData } from '../colony/colony';
+import { ColonySubProcess, ColonySubProcessData } from './colony';
 import { LifetimeBuilderProcessData } from '../lifetime/builder';
 import { packPos } from 'utils/packrat';
+import {
+  BUDGET_PRIORITY_HIGH,
+  BUDGET_PRIORITY_LOW,
+  BUDGET_PRIORITY_NONE,
+  BUDGET_PRIORITY_NORMAL,
+  ColonyBudgetPriority,
+} from 'classes/Budget';
+import { isSim } from 'utils';
 
 export interface ConstructionManagementProcessData
   extends ColonySubProcessData {
@@ -12,9 +20,6 @@ export interface ConstructionManagementProcessData
 
   /** Packed tower IDs */
   towers: string[];
-
-  /** Name of a creep we have in the spawn queue */
-  nextName?: string;
 }
 
 /** Handles base planning, construction, and repairs */
@@ -39,17 +44,52 @@ export class ConstructionManagementProcess extends ColonySubProcess {
       return;
     }
 
+    // Plan rooms
+    this.colony.roomPlanner.run();
+
+    const shouldVisualize = !!_.find(
+      Game.flags,
+      flag =>
+        flag.color === COLOR_GREY && flag.pos.roomName === this.colony!.roomName
+    );
+
+    // Visualize plans if flag set
+    if (shouldVisualize) {
+      this.visualizePlans(this.colony.roomPlanner.plans ?? {});
+      this.suspend = false;
+    }
+
+    // Set budget priority, return early if 0
+    const rcl = this.room()?.controller?.level ?? 0;
+    let priority: ColonyBudgetPriority;
+
+    if (rcl < 2) {
+      // Nothing to build at RCL 1
+      priority = BUDGET_PRIORITY_NONE;
+    } else if (this.colony.constructionSites.length) {
+      priority = BUDGET_PRIORITY_HIGH;
+    } else {
+      priority = BUDGET_PRIORITY_NORMAL;
+    }
+
+    this.setBudgetPriority('CONSTRUCTION', priority);
+    if (priority === BUDGET_PRIORITY_NONE) return;
+
     // Remove dead creeps
     this.data.builders = this.data.builders.filter(name => Game.creeps[name]);
 
+    const buildPartsRemaining = this.builderPartsNeeded();
+    global.ex({ buildPartsRemaining });
+
     // Spawn builders if needed
-    if (this.shouldSpawnBuilder()) {
+    if (buildPartsRemaining > 0) {
       const creepName = this.spawnCreep(
         this.name,
         'builder',
         'builder',
         config.priority.BUILDER - this.data.builders.length,
-        this.name
+        this.name,
+        [WORK, buildPartsRemaining]
       );
 
       if (creepName) {
@@ -67,37 +107,36 @@ export class ConstructionManagementProcess extends ColonySubProcess {
       }
     } else {
       this.colony.removeFromSpawnQueue(this.name);
-      this.suspend = config.ticks.CONSTRUCTION_MGMT;
-    }
-
-    // Plan rooms
-    this.colony.roomPlanner.run();
-
-    // Visualize plans if flag set
-    if (
-      _.find(
-        Game.flags,
-        flag =>
-          flag.color === COLOR_GREY &&
-          flag.pos.roomName === this.colony!.roomName
-      )
-    ) {
-      this.visualizePlans(this.colony.roomPlanner.plans ?? {});
-      this.suspend = false;
+      if (!shouldVisualize && !isSim()) {
+        this.suspend = config.ticks.CONSTRUCTION_MGMT;
+      }
     }
 
     // Place construction sites
     this.placeConstructionSites();
   }
 
-  private shouldSpawnBuilder(): boolean {
-    const rcl = this.room()?.controller?.level ?? 0;
-    if (rcl < 2) return false;
+  private constructionPerTick(): number {
+    const isBuilding = !!this.colony!.constructionSites.length;
 
-    return (
-      Math.min(2, this.room()!.findConstructionSites().length) -
-        this.data!.builders.length >
+    const workParts = this.data!.builders.reduce(
+      (energyPerTick, name) =>
+        energyPerTick + Game.creeps[name].getActiveBodyparts(WORK),
       0
+    );
+
+    // 5 energy per part when building
+    // 1 energy per part when repairing
+    // Assume 40% time is spent walking
+    return (isBuilding ? workParts * 5 : workParts) * 0.6;
+  }
+
+  /** Remaining WORK parts to use full budget (repairs) */
+  private builderPartsNeeded(): number {
+    return Math.ceil(
+      (this.getBudget('CONSTRUCTION', this.data!.builders) -
+        this.constructionPerTick()) /
+        (!!this.colony!.constructionSites.length ? 5 : 1)
     );
   }
 
@@ -119,11 +158,12 @@ export class ConstructionManagementProcess extends ColonySubProcess {
         case structureType === STRUCTURE_TOWER && this.colony!.rcl < 3:
         case structureType === STRUCTURE_ROAD && this.colony!.rcl < 3:
         case structureType === STRUCTURE_STORAGE && this.colony!.rcl < 4:
+        case structureType === STRUCTURE_RAMPART && this.colony!.rcl < 4:
+        case structureType === STRUCTURE_WALL && this.colony!.rcl < 4:
         case structureType === STRUCTURE_LINK && this.colony!.rcl < 5:
         case structureType === STRUCTURE_EXTRACTOR && this.colony!.rcl < 6:
         case structureType === STRUCTURE_TERMINAL && this.colony!.rcl < 6:
         case structureType === STRUCTURE_LAB && this.colony!.rcl < 6:
-        case structureType === STRUCTURE_RAMPART && this.colony!.rcl < 6:
         case structureType === STRUCTURE_OBSERVER && this.colony!.rcl < 8:
           continue;
       }
@@ -139,10 +179,17 @@ export class ConstructionManagementProcess extends ColonySubProcess {
         if (numSitesTotal >= this.MAX_CONSTRUCTION_SITES) return;
         if (numOfType >= maxAtThisRcl) break;
 
-        // Make sure we're above RCL if this plan has entry in plansRcl
+        // Make sure within RCL range if this plan has entry in plansRcl
         const plansRclKey = structureType + '_' + packPos(pos);
-        if (plansRcl[plansRclKey] && this.colony!.rcl < plansRcl[plansRclKey]) {
-          continue;
+        if (plansRcl[plansRclKey]) {
+          const { min, max } = parsePlansRcl(plansRcl[plansRclKey]);
+
+          if (
+            (min && this.colony!.rcl < min) ||
+            (max && this.colony!.rcl > max)
+          ) {
+            continue;
+          }
         }
 
         if (
@@ -153,8 +200,7 @@ export class ConstructionManagementProcess extends ColonySubProcess {
           continue;
         }
 
-        // Check existing structures at location, destroy if wrong type
-        // If right type, plan is already constructed
+        // Check existing structures at location, skip if already built
         if (
           room
             .lookForAt(LOOK_STRUCTURES, pos)

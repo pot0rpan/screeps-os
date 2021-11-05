@@ -1,4 +1,5 @@
 import { isMyRoom } from 'utils/room';
+import { BUDGET_PRIORITY_NORMAL } from './Budget';
 import { Colony } from './Colony';
 
 export class Empire {
@@ -24,6 +25,11 @@ export class Empire {
       spawnQueue: [],
       plans: {},
       plansRcl: {},
+      budget: {
+        CONSTRUCTION: BUDGET_PRIORITY_NORMAL,
+        CONTROLLER: BUDGET_PRIORITY_NORMAL,
+      },
+      rooms: [],
     };
   }
 

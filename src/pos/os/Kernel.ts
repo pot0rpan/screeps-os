@@ -4,7 +4,7 @@ import { CreepBuilder } from 'classes/CreepBuilder';
 import { Process, SerializedProcess } from './Process';
 import { processClasses, ProcessData, ProcessType } from '../processes';
 import { Logger } from 'utils/Logger';
-import { isSim } from 'utils/room';
+import { isSim } from 'utils';
 import { config } from 'config';
 
 declare global {
@@ -232,9 +232,10 @@ export class Kernel {
       visual.text(proc.priority + ' - ' + proc.cpu + ' - ' + proc.name, 1, y, {
         align: 'left',
         color: proc.suspend ? '#4488ff' : undefined,
-        font: 0.5,
+        font: 0.4,
+        opacity: 0.3,
       });
-      y += 0.6;
+      y += 0.5;
     }
   }
 }

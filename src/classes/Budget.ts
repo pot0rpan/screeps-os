@@ -1,0 +1,78 @@
+import { Colony } from './Colony';
+
+export type ColonyBudgetKey = 'CONTROLLER' | 'CONSTRUCTION';
+
+export type ColonyBudgetPriorities = {
+  [key in ColonyBudgetKey]: ColonyBudgetPriority;
+};
+
+type ColonyBudgets = {
+  [key in ColonyBudgetKey]: number;
+};
+
+export type ColonyBudgetPriority =
+  | typeof BUDGET_PRIORITY_NONE
+  | typeof BUDGET_PRIORITY_LOW
+  | typeof BUDGET_PRIORITY_NORMAL
+  | typeof BUDGET_PRIORITY_HIGH;
+
+export const BUDGET_PRIORITY_NONE = 0;
+export const BUDGET_PRIORITY_LOW = 0.5;
+export const BUDGET_PRIORITY_NORMAL = 1;
+export const BUDGET_PRIORITY_HIGH = 2;
+
+export class Budget {
+  colony: Colony;
+
+  constructor(colony: Colony) {
+    this.colony = colony;
+  }
+
+  /** Get total energy available per tick */
+  private getTotalEnergy(): number {
+    return (
+      this.colony.sources.reduce(
+        (total, source) =>
+          total + (source instanceof Source ? source.energyCapacity : 0),
+        0
+      ) / ENERGY_REGEN_TIME
+    );
+  }
+
+  /** Get budget priorities */
+  private getBudgetPriorities(): ColonyBudgetPriorities {
+    return Memory.POS.colonies[this.colony.roomName].budget;
+  }
+
+  /** Get actual calculated budgets */
+  public getBudgets(): ColonyBudgets {
+    const energyPerTick = this.getTotalEnergy();
+    const priorities = this.getBudgetPriorities();
+
+    const numParts = _.sum(Object.values(priorities));
+    const energyPerPart = Math.floor(energyPerTick / numParts);
+
+    const budgets: Partial<ColonyBudgets> = {};
+
+    // Calculate actual budget amounts
+    for (const key in priorities) {
+      budgets[key as ColonyBudgetKey] =
+        energyPerPart * priorities[key as ColonyBudgetKey];
+    }
+
+    return budgets as ColonyBudgets;
+  }
+
+  /** Get actual calculated budget of energy/tick for the manager type */
+  public getBudget(key: ColonyBudgetKey) {
+    return this.getBudgets()[key];
+  }
+
+  /** Set priority level for a manager type */
+  public setBudgetPriority(
+    key: ColonyBudgetKey,
+    priority: ColonyBudgetPriority
+  ): void {
+    Memory.POS.colonies[this.colony.roomName].budget[key] = priority;
+  }
+}

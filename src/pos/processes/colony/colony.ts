@@ -7,11 +7,14 @@ import { Process, SerializedProcess } from 'pos/os/Process';
 import { ProcessData, ProcessType } from '..';
 import { SpawnQueueProcessData } from './spawnQueue';
 import { Kernel } from 'pos/os/Kernel';
-import { EnergyManagementProcessData } from '../management/energy';
-import { ControllerManagementProcessData } from '../management/controller';
-import { CreepType } from 'classes/CreepBuilder';
-import { ConstructionManagementProcessData } from '../management/construction';
+import { EnergyManagementProcessData } from './energy';
+import { BodyPartLimit, CreepType } from 'classes/CreepBuilder';
 import { config } from 'config';
+import { ColonyBudgetKey, ColonyBudgetPriority } from 'classes/Budget';
+import { cacheInHeap, cacheInTick } from 'utils/cache';
+import { carryPartsNeeded } from 'utils/calculations/transportation';
+import { normalizePos } from 'utils/roomPosition';
+import { bodyCostPerTick } from 'utils/calculations/energy';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -59,24 +62,30 @@ export class ColonyProcess extends Process {
       { colonyProcess: this.name, transporters: [] }
     );
 
-    this.kernel.spawnProcessIfNotExists<ConstructionManagementProcessData>(
-      'CONSTRUCTION_MGMT',
-      this.name + '-CONSTRUCTION_MGMT',
-      config.priority.CONSTRUCTION_MGMT,
-      { colonyProcess: this.name, builders: [], towers: [] }
-    );
+    this.stats();
+  }
 
-    this.kernel.spawnProcessIfNotExists<ControllerManagementProcessData>(
-      'CONTROLLER_MGMT',
-      this.name + '-CONTROLLER_MGMT',
-      config.priority.CONTROLLER_MGMT,
-      { colonyProcess: this.name, upgraders: [] }
-    );
+  stats(): void {
+    const visual = new RoomVisual(this.colony.roomName);
+    const x = 25;
+    let y = 1;
+
+    visual.text('Budgets', x, y++);
+
+    const budgets = this.colony.budget.getBudgets();
+
+    for (const key in budgets) {
+      visual.text(
+        key + ': ' + budgets[key as ColonyBudgetKey].toFixed(1),
+        x,
+        y++
+      );
+    }
   }
 }
 
 export interface ColonySubProcessData extends ProcessData {
-  /** Parent colony process */
+  /** Parent colony process name */
   colonyProcess: string;
 
   /** Map of creep names currently in spawn queue for this process */
@@ -117,7 +126,8 @@ export class ColonySubProcess extends Process {
     baseName: string,
     type: CreepType,
     priority: number,
-    suspendProc: string
+    suspendProc: string,
+    limit?: BodyPartLimit
   ): string | false {
     if (!this.colony || !this.data) return false;
 
@@ -135,7 +145,14 @@ export class ColonySubProcess extends Process {
 
       const creepName = this.colony.roomName + baseName + (Game.time % 10000);
 
-      this.colony.addToSpawnQueue(key, type, creepName, priority, suspendProc);
+      this.colony.addToSpawnQueue(
+        key,
+        type,
+        creepName,
+        priority,
+        suspendProc,
+        limit
+      );
 
       if (!this.data._spawning) this.data._spawning = {};
       this.data._spawning[key] = creepName;
@@ -159,5 +176,53 @@ export class ColonySubProcess extends Process {
 
     // SPAWN_STATE_WAIT: in queue, not spawning yet
     return false;
+  }
+
+  /**
+   * Returns _remaining_ CARRY parts needed to transport resources between 2 points.
+   * Intended for use by Manager processes which need to spawn transport creeps
+   *
+   * Cached for tick, keyed by this process name
+   */
+  protected carryPartsNeeded(
+    resourcePerTick: number,
+    transporters: string[],
+    from?: RoomPosition | _HasRoomPosition,
+    to?: RoomPosition | _HasRoomPosition
+  ): number {
+    return cacheInTick(this.name + '_carryPartsNeeded', () => {
+      if (!from || !to) return -Infinity;
+
+      const partsNeeded = carryPartsNeeded(resourcePerTick, from, to);
+
+      const partsCurrent = _.sum(
+        transporters,
+        name => Game.creeps[name]?.getActiveBodyparts(CARRY) ?? 0
+      );
+
+      return partsNeeded - partsCurrent;
+    });
+  }
+
+  protected setBudgetPriority(
+    key: ColonyBudgetKey,
+    priority: ColonyBudgetPriority
+  ): void {
+    this.colony?.budget.setBudgetPriority(key, priority);
+  }
+
+  /**
+   * Get remaining budget after subtracting current creeps' spawn cost.
+   * Intended for use by manager processes which actually have a budget
+   */
+  protected getBudget(key: ColonyBudgetKey, creeps: (Creep | string)[]) {
+    return cacheInTick(
+      this.name + '_getBudget_' + key + creeps.toString(),
+      () => {
+        const budget = this.colony?.budget.getBudget(key);
+        if (!budget) return 0;
+        return budget - _.sum(creeps, bodyCostPerTick);
+      }
+    );
   }
 }
