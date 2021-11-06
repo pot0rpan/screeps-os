@@ -20,7 +20,6 @@ declare global {
 export interface ColonyMemory {
   spawnQueue: SpawnQueueItem[];
 
-  // TODO: Only RCL 1 is currently saved
   /** Game.time when each rcl is first achieved */
   rcls: number[];
 

@@ -42,6 +42,14 @@ export class ColonyProcess extends Process<ColonyProcessData> {
       this.colony = colony;
     }
 
+    // Update colony memory if we reached a new RCL
+    if (
+      this.colony.controller.level >
+      Memory.POS.colonies[this.data.roomName].rcls.length
+    ) {
+      Memory.POS.colonies[this.data.roomName].rcls.push(Game.time);
+    }
+
     // Spawn other processes
     this.kernel.spawnProcessIfNotExists(
       'SPAWN_QUEUE',
