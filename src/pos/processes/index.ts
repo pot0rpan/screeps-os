@@ -53,7 +53,9 @@ export type ProcessType =
 
 export interface ProcessData {}
 
-export const processClasses: Record<ProcessType, typeof Process> = {
+// Can't figure out what the type needs to be, so settling for `any`
+// It still errors if the keys are missing, so just don't be dumb and assign a Process class
+export const processClasses: Record<ProcessType, typeof Process | any> = {
   // System
   INIT: InitProcess,
 

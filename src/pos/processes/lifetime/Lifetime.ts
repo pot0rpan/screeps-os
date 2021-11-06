@@ -5,12 +5,11 @@ export interface LifetimeProcessData extends ColonySubProcessData {
   creep: string;
 }
 
-export abstract class LifetimeProcess extends ColonySubProcess {
-  data: LifetimeProcessData | undefined;
-
+export abstract class LifetimeProcess<
+  T extends LifetimeProcessData = LifetimeProcessData
+> extends ColonySubProcess<T> {
   /** Get the creep for this lifetime process */
   creep(): Creep | undefined {
-    if (!this.data) return;
     return Game.creeps[this.data.creep];
   }
 

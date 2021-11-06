@@ -14,18 +14,11 @@ export interface MoveProcessData extends ProcessData {
   range: number;
 }
 
-export class MoveProcess extends Process {
+export class MoveProcess extends Process<MoveProcessData> {
   type: ProcessType = 'MOVE';
-  data: MoveProcessData | undefined;
   parent!: LifetimeProcess;
 
   run() {
-    if (!this.data) {
-      this.complete = true;
-      this.resumeParent();
-      return;
-    }
-
     const creep = Game.creeps[this.data.creep];
 
     if (!creep) {

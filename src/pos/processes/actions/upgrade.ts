@@ -10,16 +10,10 @@ export interface UpgradeProcessData extends ProcessData {
   target: string;
 }
 
-export class UpgradeProcess extends Process {
+export class UpgradeProcess extends Process<UpgradeProcessData> {
   type: ProcessType = 'UPGRADE';
-  data?: UpgradeProcessData;
 
   run() {
-    if (!this.data) {
-      this.complete = true;
-      return;
-    }
-
     const creep = Game.creeps[this.data.creep];
     const target = Game.getObjectById(
       unpackId<StructureController>(this.data.target)

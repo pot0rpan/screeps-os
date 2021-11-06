@@ -23,9 +23,8 @@ export interface ConstructionManagementProcessData
 }
 
 /** Handles base planning, construction, and repairs */
-export class ConstructionManagementProcess extends ColonySubProcess {
+export class ConstructionManagementProcess extends ColonySubProcess<ConstructionManagementProcessData> {
   type: ProcessType = 'CONSTRUCTION_MGMT';
-  data: ConstructionManagementProcessData | undefined;
 
   private MAX_CONSTRUCTION_SITES = config.MAX_CONSTRUCTION_SITES;
 
@@ -37,7 +36,6 @@ export class ConstructionManagementProcess extends ColonySubProcess {
       !colonyProcess ||
       colonyProcess!.complete ||
       !this.colony ||
-      !this.data ||
       !this.room()
     ) {
       this.complete = true;
@@ -119,7 +117,7 @@ export class ConstructionManagementProcess extends ColonySubProcess {
   private constructionPerTick(): number {
     const isBuilding = !!this.colony!.constructionSites.length;
 
-    const workParts = this.data!.builders.reduce(
+    const workParts = this.data.builders.reduce(
       (energyPerTick, name) =>
         energyPerTick + Game.creeps[name].getActiveBodyparts(WORK),
       0
@@ -134,7 +132,7 @@ export class ConstructionManagementProcess extends ColonySubProcess {
   /** Remaining WORK parts to use full budget (repairs) */
   private builderPartsNeeded(): number {
     return Math.ceil(
-      (this.getBudget('CONSTRUCTION', this.data!.builders) -
+      (this.getBudget('CONSTRUCTION', this.data.builders) -
         this.constructionPerTick()) /
         (!!this.colony!.constructionSites.length ? 5 : 1)
     );

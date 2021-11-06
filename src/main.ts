@@ -27,6 +27,8 @@ export const loop = ErrorMapper.wrapLoop(() => {
   console.log(`Current game tick is ${Game.time}`);
   const start = Game.cpu.getUsed();
 
+  kernel.setCpuLimit();
+
   while (kernel.underLimit() && kernel.needsToRun()) {
     kernel.runProcess();
   }

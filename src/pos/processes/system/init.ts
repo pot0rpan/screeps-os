@@ -26,7 +26,8 @@ export class InitProcess extends Process {
     this.kernel.spawnProcessIfNotExists(
       'CREEP_MGMT',
       'CREEP_MGMT',
-      config.priority.CREEP_MGMT
+      config.priority.CREEP_MGMT,
+      {}
     );
 
     this.complete = true;

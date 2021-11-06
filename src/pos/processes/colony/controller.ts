@@ -15,20 +15,14 @@ export interface ControllerManagementProcessData extends ColonySubProcessData {
 }
 
 /** Handles base planning, construction, and repairs */
-export class ControllerManagementProcess extends ColonySubProcess {
+export class ControllerManagementProcess extends ColonySubProcess<ControllerManagementProcessData> {
   type: ProcessType = 'CONTROLLER_MGMT';
-  data: ControllerManagementProcessData | undefined;
 
   run() {
     // Stop process if colony ended
     const colonyProcess = this.getColonyProcess();
 
-    if (
-      !colonyProcess ||
-      colonyProcess!.complete ||
-      !this.colony ||
-      !this.data
-    ) {
+    if (!colonyProcess || colonyProcess!.complete || !this.colony) {
       this.complete = true;
       return;
     }
@@ -115,8 +109,8 @@ export class ControllerManagementProcess extends ColonySubProcess {
 
   /** Returns total energy / tick for all upgraders */
   private upgradesPerTick(): number {
-    return cacheInHeap(this.name + this.data!.upgraders.toString(), () =>
-      _.sum(this.data!.upgraders, name =>
+    return cacheInHeap(this.name + this.data.upgraders.toString(), () =>
+      _.sum(this.data.upgraders, name =>
         Game.creeps[name].getActiveBodyparts(WORK)
       )
     );
@@ -127,7 +121,7 @@ export class ControllerManagementProcess extends ColonySubProcess {
     return Math.ceil(
       this.getBudget(
         'CONTROLLER',
-        this.data!.upgraders.concat(this.data!.transporters)
+        this.data.upgraders.concat(this.data.transporters)
       ) - this.upgradesPerTick()
     );
   }

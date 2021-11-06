@@ -10,16 +10,10 @@ export interface BuildProcessData extends ProcessData {
   target: string;
 }
 
-export class BuildProcess extends Process {
+export class BuildProcess extends Process<BuildProcessData> {
   type: ProcessType = 'BUILD';
-  data?: BuildProcessData;
 
   run() {
-    if (!this.data) {
-      this.complete = true;
-      return;
-    }
-
     const creep = Game.creeps[this.data.creep];
     const target = Game.getObjectById(
       unpackId<ConstructionSite>(this.data.target)

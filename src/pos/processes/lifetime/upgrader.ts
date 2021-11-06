@@ -24,12 +24,11 @@ export interface LifetimeUpgraderProcessData extends LifetimeProcessData {
   target?: string;
 }
 
-export class LifetimeUpgraderProcess extends LifetimeProcess {
+export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderProcessData> {
   type: ProcessType = 'UPGRADER';
-  data: LifetimeUpgraderProcessData | undefined;
 
   run() {
-    if (!this.data || !this.colony) {
+    if (!this.colony) {
       this.complete = true;
       return;
     }

@@ -10,18 +10,15 @@ export interface PickupProcessData extends ProcessData {
   id: string;
 }
 
-export class PickupProcess extends Process {
+export class PickupProcess extends Process<PickupProcessData> {
   type: ProcessType = 'PICKUP';
-  data?: PickupProcessData;
 
   run() {
-    if (this.data) {
-      const creep = Game.creeps[this.data.creep];
-      const resource = Game.getObjectById(unpackId<Resource>(this.data.id));
+    const creep = Game.creeps[this.data.creep];
+    const resource = Game.getObjectById(unpackId<Resource>(this.data.id));
 
-      if (creep && resource) {
-        creep.pickup(resource);
-      }
+    if (creep && resource) {
+      creep.pickup(resource);
     }
 
     this.complete = true;

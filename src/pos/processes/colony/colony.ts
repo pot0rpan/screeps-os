@@ -5,7 +5,6 @@ import {
 } from 'classes/Colony';
 import { Process, SerializedProcess } from 'pos/os/Process';
 import { ProcessData, ProcessType } from '..';
-import { SpawnQueueProcessData } from './spawnQueue';
 import { Kernel } from 'pos/os/Kernel';
 import { EnergyManagementProcessData } from './energy';
 import { BodyPartLimit, CreepType } from 'classes/CreepBuilder';
@@ -20,20 +19,18 @@ export interface ColonyProcessData extends ProcessData {
   roomName: string;
 }
 
-export class ColonyProcess extends Process {
+export class ColonyProcess extends Process<ColonyProcessData> {
   type: ProcessType = 'COLONY';
-  data: ColonyProcessData | undefined;
   colony: Colony = null!;
 
   private abandon(): void {
-    if (this.data) {
-      this.kernel.data.empire.removeColony(this.data.roomName);
-    }
+    this.kernel.data.empire.removeColony(this.data.roomName);
+
     this.complete = true;
   }
 
   run() {
-    if (!this.data || !Game.rooms[this.data!.roomName]) {
+    if (!Game.rooms[this.data.roomName]) {
       return this.abandon();
     }
 
@@ -46,7 +43,7 @@ export class ColonyProcess extends Process {
     }
 
     // Spawn other processes
-    this.kernel.spawnProcessIfNotExists<SpawnQueueProcessData>(
+    this.kernel.spawnProcessIfNotExists(
       'SPAWN_QUEUE',
       'SPAWN_QUEUE-' + this.name,
       config.priority.SPAWN_QUEUE,
@@ -92,8 +89,9 @@ export interface ColonySubProcessData extends ProcessData {
   _spawning?: { [key: string]: string };
 }
 
-export class ColonySubProcess extends Process {
-  data: ColonySubProcessData | undefined;
+export class ColonySubProcess<
+  T extends ColonySubProcessData = ColonySubProcessData
+> extends Process<T> {
   type: ProcessType = 'COLONY';
 
   _colony?: Colony;
@@ -110,7 +108,6 @@ export class ColonySubProcess extends Process {
   }
 
   getColonyProcess(): ColonyProcess | undefined {
-    if (!this.data) return;
     return this.kernel.getProcess(this.data.colonyProcess) as ColonyProcess;
   }
 
@@ -129,7 +126,7 @@ export class ColonySubProcess extends Process {
     suspendProc: string,
     limit?: BodyPartLimit
   ): string | false {
-    if (!this.colony || !this.data) return false;
+    if (!this.colony) return false;
 
     const spawnState = this.colony.checkSpawnQueue(key);
 

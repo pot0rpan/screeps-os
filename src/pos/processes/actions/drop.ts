@@ -9,17 +9,14 @@ export interface DropProcessData extends ProcessData {
   type: ResourceConstant;
 }
 
-export class DropProcess extends Process {
+export class DropProcess extends Process<DropProcessData> {
   type: ProcessType = 'DROP';
-  data?: DropProcessData;
 
   run() {
-    if (this.data) {
-      const creep = Game.creeps[this.data.creep];
+    const creep = Game.creeps[this.data.creep];
 
-      if (creep) {
-        creep.drop(this.data.type);
-      }
+    if (creep) {
+      creep.drop(this.data.type);
     }
 
     this.complete = true;

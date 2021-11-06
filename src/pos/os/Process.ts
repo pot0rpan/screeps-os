@@ -7,11 +7,12 @@ export interface SerializedProcess {
   name: string;
   priority: number;
   suspend: boolean | string | number;
-  data?: ProcessData;
+  ticked: number;
+  data: ProcessData;
   parent?: string;
 }
 
-export class Process {
+export class Process<T extends ProcessData = ProcessData> {
   /** Must be unique to the class, used for re-inflating with this class from memory */
   type: ProcessType;
 
@@ -30,13 +31,13 @@ export class Process {
   suspend: boolean | string | number = false;
 
   /** Any data the process needs to store between ticks, must serialize to JSON */
-  data?: ProcessData;
+  data: T;
 
   /** The parent kernel */
   kernel: Kernel;
 
-  /** Did the process already run this tick? */
-  ticked = false;
+  /** Last tick this process ran */
+  ticked = 0;
 
   /** Process parent */
   parent: Process | undefined;
@@ -53,8 +54,9 @@ export class Process {
     this.name = proc.name;
     this.priority = proc.priority;
     this.suspend = proc.suspend;
-    this.data = proc.data;
+    this.data = proc.data as T;
     this.type = proc.type;
+    this.ticked = Game.time - 1;
 
     if (proc.parent) {
       this.parent = kernel.getProcess(proc.parent);
@@ -75,23 +77,18 @@ export class Process {
       suspend: this.suspend,
       data: this.data,
       parent: this.parent?.name,
+      ticked: this.ticked,
     };
   }
 
   /** Create a new process with this as its parent, suspend this until child is complete */
-  fork<Data extends ProcessData>(
+  fork<T extends ProcessData>(
     processType: ProcessType,
     name: string,
     priority: number,
-    data?: Data
+    data: T
   ) {
-    this.kernel.spawnProcess<Data>(
-      processType,
-      name,
-      priority,
-      data,
-      this.name
-    );
+    this.kernel.spawnProcess<T>(processType, name, priority, data, this.name);
     this.suspend = name;
   }
 

@@ -23,12 +23,11 @@ export interface LifetimeBuilderProcessData extends LifetimeProcessData {
   target?: string;
 }
 
-export class LifetimeBuilderProcess extends LifetimeProcess {
+export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProcessData> {
   type: ProcessType = 'BUILDER';
-  data: LifetimeBuilderProcessData | undefined;
 
   run() {
-    if (!this.data || !this.colony) {
+    if (!this.colony) {
       this.complete = true;
       return;
     }
@@ -139,9 +138,9 @@ export class LifetimeBuilderProcess extends LifetimeProcess {
   }
 
   validateTask() {
-    if (this.data!.state === 'fillup') {
+    if (this.data.state === 'fillup') {
       const target = Game.getObjectById(
-        unpackId<FillupTarget>(this.data!.target!)
+        unpackId<FillupTarget>(this.data.target!)
       );
 
       if (!target) return false;
@@ -155,7 +154,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess {
       }
     } else {
       const target = Game.getObjectById(
-        unpackId<WorkTarget>(this.data!.target!)
+        unpackId<WorkTarget>(this.data.target!)
       );
       if (!target) return false;
       if (target instanceof Structure && !isDamaged(target)) {

@@ -33,13 +33,11 @@ export interface LifetimeTransporterProcessData extends LifetimeProcessData {
   toType?: 'id' | 'pos';
 }
 
-export class LifetimeTransporterProcess extends LifetimeProcess {
+export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTransporterProcessData> {
   type: ProcessType = 'TRANSPORTER';
-  data: LifetimeTransporterProcessData | undefined;
 
   run() {
     if (
-      !this.data ||
       !this.colony ||
       (this.data.targetType === 'source' && !this.data.sourceId)
     ) {
@@ -209,9 +207,9 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
   }
 
   validateTask() {
-    if (this.data!.state === 'pickup') {
+    if (this.data.state === 'pickup') {
       const target = Game.getObjectById<Id<PickupTarget>>(
-        unpackId(this.data!.from!)
+        unpackId(this.data.from!)
       );
       if (!target) return false;
       if (
@@ -220,9 +218,9 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
       ) {
         return false;
       }
-    } else if (this.data!.toType === 'id') {
+    } else if (this.data.toType === 'id') {
       const target = Game.getObjectById<Id<DropoffTarget>>(
-        unpackId(this.data!.to!)
+        unpackId(this.data.to!)
       );
       if (!target) return false;
       if (target.store.getFreeCapacity(RESOURCE_ENERGY) === 0) {
@@ -234,7 +232,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
   }
 
   private findFrom(): PickupTarget | undefined {
-    switch (this.data!.targetType) {
+    switch (this.data.targetType) {
       case 'source':
         return this.findSourceFrom();
       case 'controller':
@@ -243,7 +241,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
   }
 
   private findSourceFrom(): StructureContainer | Resource | undefined {
-    const source = Game.getObjectById(unpackId<Source>(this.data!.sourceId!));
+    const source = Game.getObjectById(unpackId<Source>(this.data.sourceId!));
     if (!source) return;
 
     const container = this.colony!.sourceContainer(source.id);
@@ -278,7 +276,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess {
   }
 
   private findTo(): DropoffTarget | RoomPosition | undefined {
-    switch (this.data!.targetType) {
+    switch (this.data.targetType) {
       case 'source':
         return this.findSourceTo();
       case 'controller':

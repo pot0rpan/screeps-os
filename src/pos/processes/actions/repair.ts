@@ -10,16 +10,10 @@ export interface RepairProcessData extends ProcessData {
   target: string;
 }
 
-export class RepairProcess extends Process {
+export class RepairProcess extends Process<RepairProcessData> {
   type: ProcessType = 'REPAIR';
-  data?: RepairProcessData;
 
   run() {
-    if (!this.data) {
-      this.complete = true;
-      return;
-    }
-
     const creep = Game.creeps[this.data.creep];
     const target = Game.getObjectById(unpackId<Structure>(this.data.target));
 

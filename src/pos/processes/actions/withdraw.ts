@@ -13,20 +13,17 @@ export interface WithdrawProcessData extends ProcessData {
   type: ResourceConstant;
 }
 
-export class WithdrawProcess extends Process {
+export class WithdrawProcess extends Process<WithdrawProcessData> {
   type: ProcessType = 'WITHDRAW';
-  data?: WithdrawProcessData;
 
   run() {
-    if (this.data) {
-      const creep = Game.creeps[this.data.creep];
-      const target = Game.getObjectById(
-        unpackId<AnyStoreStructure>(this.data.target)
-      );
+    const creep = Game.creeps[this.data.creep];
+    const target = Game.getObjectById(
+      unpackId<AnyStoreStructure>(this.data.target)
+    );
 
-      if (creep && target) {
-        creep.withdraw(target, this.data.type);
-      }
+    if (creep && target) {
+      creep.withdraw(target, this.data.type);
     }
 
     this.complete = true;

@@ -10,17 +10,10 @@ export interface HarvestProcessData extends ProcessData {
   source: string;
 }
 
-export class HarvestProcess extends Process {
+export class HarvestProcess extends Process<HarvestProcessData> {
   type: ProcessType = 'HARVEST';
-  data?: HarvestProcessData;
 
   run() {
-    if (!this.data) {
-      this.complete = true;
-      this.resumeParent();
-      return;
-    }
-
     const creep = Game.creeps[this.data.creep];
 
     if (!creep) {

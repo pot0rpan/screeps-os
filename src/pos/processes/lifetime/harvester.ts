@@ -21,16 +21,10 @@ export interface LifetimeHarvesterProcessData extends LifetimeProcessData {
   link?: string | false;
 }
 
-export class LifetimeHarvesterProcess extends LifetimeProcess {
+export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterProcessData> {
   type: ProcessType = 'HARVESTER';
-  data: LifetimeHarvesterProcessData | undefined;
 
   run() {
-    if (!this.data) {
-      this.complete = true;
-      return;
-    }
-
     const creep = this.creep();
 
     if (!creep) {

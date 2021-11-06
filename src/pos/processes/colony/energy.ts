@@ -12,20 +12,14 @@ export interface EnergyManagementProcessData extends ColonySubProcessData {
 }
 
 /** Handles spawning just enough transporters to empty sources */
-export class EnergyManagementProcess extends ColonySubProcess {
+export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementProcessData> {
   type: ProcessType = 'ENERGY_MGMT';
-  data: EnergyManagementProcessData | undefined;
 
   run() {
     // Stop process if colony ended
     const colonyProcess = this.getColonyProcess();
 
-    if (
-      !colonyProcess ||
-      colonyProcess!.complete ||
-      !this.colony ||
-      !this.data
-    ) {
+    if (!colonyProcess || colonyProcess!.complete || !this.colony) {
       this.complete = true;
       return;
     }

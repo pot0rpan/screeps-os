@@ -7,8 +7,6 @@ declare global {
   }
 }
 
-export interface SpawnQueueProcessData extends ColonySubProcessData {}
-
 export class SpawnQueueProcess extends ColonySubProcess {
   type: ProcessType = 'SPAWN_QUEUE';
 

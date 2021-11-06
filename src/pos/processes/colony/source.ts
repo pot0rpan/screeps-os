@@ -18,21 +18,14 @@ export interface SourceProcessData extends ColonySubProcessData {
   transporters: string[];
 }
 
-export class SourceProcess extends ColonySubProcess {
+export class SourceProcess extends ColonySubProcess<SourceProcessData> {
   type: ProcessType = 'SOURCE';
-  data: SourceProcessData | undefined;
 
   run() {
     // Stop process if colony ended
     const colonyProcess = this.getColonyProcess();
 
     if (!colonyProcess || colonyProcess!.complete || !colonyProcess.colony) {
-      this.complete = true;
-      return;
-    }
-
-    // End process if no data
-    if (!this.data) {
       this.complete = true;
       return;
     }
@@ -127,7 +120,7 @@ export class SourceProcess extends ColonySubProcess {
   private harvestRate(): number {
     return cacheInTick(this.name + '_sourceHarvestRate', () =>
       _.sum(
-        this.data!.harvesters,
+        this.data.harvesters,
         name => Game.creeps[name].getActiveBodyparts(WORK) * HARVEST_POWER
       )
     );

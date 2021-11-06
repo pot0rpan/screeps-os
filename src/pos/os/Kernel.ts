@@ -51,14 +51,12 @@ export class Kernel {
 
     this.logger = new Logger('Kernel');
 
-    this.setCpuLimit();
-
     this.loadProcessTable();
 
-    this.spawnProcess('INIT', 'INIT', config.priority.INIT);
+    this.spawnProcess('INIT', 'INIT', config.priority.INIT, {});
   }
 
-  private setCpuLimit(): void {
+  public setCpuLimit(): void {
     // TODO: Vary limit based on bucket
     this.limit = Game.cpu.limit ?? 20; // Undefined in sim
   }
@@ -74,17 +72,25 @@ export class Kernel {
   }
 
   /** Start a process */
-  public spawnProcess<Data extends ProcessData>(
+  public spawnProcess<T extends ProcessData>(
     type: ProcessType,
     name: string,
     priority: number,
-    data?: Data,
+    data: T,
     parent?: string
   ): void {
     this.logger.debug('Spawning process:', name);
 
     const process = new processClasses[type](
-      { type, name, priority, data, parent, suspend: false },
+      {
+        type,
+        name,
+        priority,
+        data,
+        parent,
+        suspend: false,
+        ticked: Game.time - 1,
+      },
       this
     );
 
@@ -92,11 +98,11 @@ export class Kernel {
     this.toRunProcesses = [];
   }
 
-  public spawnProcessIfNotExists<Data extends ProcessData>(
+  public spawnProcessIfNotExists<T extends ProcessData>(
     type: ProcessType,
     name: string,
     priority: number,
-    data?: Data,
+    data: T,
     parent?: string
   ): void {
     if (!this.hasProcess(name)) {
@@ -129,19 +135,24 @@ export class Kernel {
   private getProcessesToRun(): Process[] {
     return _.filter(
       this.processTable,
-      proc => !proc.ticked && proc.suspend === false
+      proc => proc.ticked !== Game.time && proc.suspend === false
     );
   }
 
-  /** Returns the highest priority process and removes it from this.toRunProcesses */
+  /**
+   * Returns the highest priority process and removes it from this.toRunProcesses.
+   * Adds 1 to priority for each tick the proc hasn't been able to run due to CPU limit
+   */
   private getHighestProcess(): Process {
-    // // Rebuild sorted process list if needed (global reset or new process spawned)
-    // if (!this.toRunProcesses || this.toRunProcesses.length === 0) {
     const toRunProcesses = this.getProcessesToRun();
 
-    const sorted = toRunProcesses.sort((a, b) => b.priority - a.priority);
+    const sorted = toRunProcesses.sort(
+      (a, b) =>
+        b.priority +
+        (Game.time - b.ticked) -
+        (a.priority + (Game.time - a.ticked))
+    );
     this.toRunProcesses = sorted.map(proc => proc.name);
-    // }
 
     const name = this.toRunProcesses.shift()!;
 
@@ -164,7 +175,7 @@ export class Kernel {
     }
 
     this.cpuTable[process.name] = Game.cpu.getUsed() - cpu;
-    process.ticked = true;
+    process.ticked = Game.time;
     return process.name;
   }
 
@@ -206,7 +217,6 @@ export class Kernel {
         }
 
         serializedProcs.push(proc.serialize());
-        proc.ticked = false;
       }
     }
 
@@ -223,6 +233,7 @@ export class Kernel {
         suspend: proc.suspend,
         priority: proc.priority,
         cpu: (this.cpuTable[proc.name] ?? 0).toFixed(2),
+        ticked: proc.ticked,
       }));
 
     const visual = new RoomVisual();
@@ -231,7 +242,11 @@ export class Kernel {
     for (const proc of procs) {
       visual.text(proc.priority + ' - ' + proc.cpu + ' - ' + proc.name, 1, y, {
         align: 'left',
-        color: proc.suspend ? '#4488ff' : undefined,
+        color: proc.suspend
+          ? '#4488ff'
+          : proc.ticked < Game.time
+          ? '#ff4488'
+          : undefined,
         font: 0.4,
         opacity: 0.3,
       });

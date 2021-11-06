@@ -13,20 +13,17 @@ export interface TransferProcessData extends ProcessData {
   type: ResourceConstant;
 }
 
-export class TransferProcess extends Process {
+export class TransferProcess extends Process<TransferProcessData> {
   type: ProcessType = 'TRANSFER';
-  data?: TransferProcessData;
 
   run() {
-    if (this.data) {
-      const creep = Game.creeps[this.data.creep];
-      const target = Game.getObjectById(
-        unpackId<AnyStoreStructure>(this.data.target)
-      );
+    const creep = Game.creeps[this.data.creep];
+    const target = Game.getObjectById(
+      unpackId<AnyStoreStructure>(this.data.target)
+    );
 
-      if (creep && target) {
-        creep.transfer(target, this.data.type);
-      }
+    if (creep && target) {
+      creep.transfer(target, this.data.type);
     }
 
     this.complete = true;
