@@ -113,9 +113,15 @@ export class Colony {
     return this.roomPlanner.plans?.storage?.[0];
   }
 
-  /** Get container or planned position for this source */
+  public get terminal(): StructureTerminal | RoomPosition | undefined {
+    if (this.room.terminal) return this.room.terminal;
+
+    return this.roomPlanner.plans?.terminal?.[0];
+  }
+
+  /** Get container or planned position for this source or mineral */
   public sourceContainer(
-    sourceId: Id<Source>
+    sourceId: Id<Source | Mineral>
   ): StructureContainer | RoomPosition | undefined {
     const source = Game.getObjectById(sourceId);
     if (!source) return;

@@ -1,9 +1,10 @@
+const isActive = OwnedStructure.prototype.isActive;
+
 export default (() => {
   /**
    * Posted 24 February 2018 by @tigga
    * With some modifications to work with this memory structure
    */
-  const isActive = OwnedStructure.prototype.isActive;
   OwnedStructure.prototype.isActive = function () {
     if (
       Memory.POS.colonies[this.room.name] &&

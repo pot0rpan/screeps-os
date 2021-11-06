@@ -1,5 +1,6 @@
 import { config } from 'config';
 import { packId, packPos, unpackId, unpackPos } from 'utils/packrat';
+import { getAnyStoreResource } from 'utils/store';
 import { ProcessType } from '..';
 import { DropProcessData } from '../actions/drop';
 import { MoveProcessData } from '../actions/move';
@@ -14,7 +15,8 @@ type DropoffTarget =
   | StructureSpawn
   | StructureExtension
   | StructureContainer // Upgrade container only
-  | StructureStorage;
+  | StructureStorage
+  | StructureTerminal;
 
 export interface LifetimeTransporterProcessData extends LifetimeProcessData {
   state?: 'pickup' | 'dropoff';
@@ -22,7 +24,7 @@ export interface LifetimeTransporterProcessData extends LifetimeProcessData {
   /** What is this transporter servicing? */
   targetType: 'source' | 'controller';
 
-  /** Packed source ID if `targetType` is 'source */
+  /** Packed source or mineral ID if `targetType` is 'source */
   sourceId?: string;
 
   /** Packed `from` ID - Resource, Container, or Storage */
@@ -31,6 +33,9 @@ export interface LifetimeTransporterProcessData extends LifetimeProcessData {
   /** Packed `to` ID or pos (for dropping before storage) */
   to?: string;
   toType?: 'id' | 'pos';
+
+  /** Resource type we're working with */
+  resType?: ResourceConstant;
 }
 
 export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTransporterProcessData> {
@@ -68,6 +73,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       delete this.data.from;
       delete this.data.to;
       delete this.data.toType;
+      delete this.data.resType;
     } else if (
       this.data.state === 'pickup' &&
       creep.store.getFreeCapacity() < CARRY_CAPACITY
@@ -76,13 +82,17 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       delete this.data.from;
       delete this.data.to;
       delete this.data.toType;
+      delete this.data.resType;
     }
 
     // Handle states
     if (this.data.state === 'pickup') {
       if (!this.data.from) {
-        const fromId = this.findFrom()?.id;
-        this.data.from = fromId ? packId(fromId) : undefined;
+        const from = this.findFrom();
+        if (from) {
+          this.data.from = packId(from.obj.id);
+          this.data.resType = from.resType;
+        }
       }
 
       if (!this.data.from) {
@@ -128,7 +138,9 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
             {
               creep: creep.name,
               target: packId(from.id),
-              type: RESOURCE_ENERGY,
+              type: creep.isCarrying(RESOURCE_ENERGY)
+                ? RESOURCE_ENERGY
+                : creep.getAnyCarryingResource()!,
             }
           );
         }
@@ -137,11 +149,12 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       if (!this.data.to) {
         const to = this.findTo();
         if (to) {
-          if (to instanceof RoomPosition) {
-            this.data.to = packPos(to);
+          this.data.resType = to.resType;
+          if (to.obj instanceof RoomPosition) {
+            this.data.to = packPos(to.obj);
             this.data.toType = 'pos';
           } else {
-            this.data.to = packId(to.id);
+            this.data.to = packId(to.obj.id);
             this.data.toType = 'id';
           }
         }
@@ -231,7 +244,9 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     return true;
   }
 
-  private findFrom(): PickupTarget | undefined {
+  private findFrom():
+    | { obj: PickupTarget; resType: ResourceConstant }
+    | undefined {
     switch (this.data.targetType) {
       case 'source':
         return this.findSourceFrom();
@@ -240,8 +255,12 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     }
   }
 
-  private findSourceFrom(): StructureContainer | Resource | undefined {
-    const source = Game.getObjectById(unpackId<Source>(this.data.sourceId!));
+  private findSourceFrom():
+    | { obj: StructureContainer | Resource; resType: ResourceConstant }
+    | undefined {
+    const source = Game.getObjectById(
+      unpackId<Source | Mineral>(this.data.sourceId!)
+    );
     if (!source) return;
 
     const container = this.colony!.sourceContainer(source.id);
@@ -250,7 +269,13 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       container instanceof StructureContainer &&
       container.store.getUsedCapacity() > this.creep()!.store.getFreeCapacity()
     ) {
-      return container;
+      return {
+        obj: container,
+        resType:
+          source instanceof Source
+            ? RESOURCE_ENERGY
+            : getAnyStoreResource(container.store)!,
+      };
     }
 
     const dropped = source.pos.findInRange(FIND_DROPPED_RESOURCES, 1, {
@@ -258,24 +283,37 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     });
 
     if (dropped.length) {
-      return _.max(dropped, 'amount');
+      const res = _.max(dropped, 'amount');
+      return { obj: res, resType: res.resourceType };
     }
 
     return;
   }
 
   /** Storage or resource dropped on storage plan pos */
-  private findControllerFrom(): StructureStorage | Resource | undefined {
+  private findControllerFrom():
+    | { obj: StructureStorage | Resource; resType: ResourceConstant }
+    | undefined {
     const storage = this.colony?.storage;
 
-    if (storage instanceof StructureStorage) return storage;
+    if (storage instanceof StructureStorage)
+      return { obj: storage, resType: RESOURCE_ENERGY };
 
     if (!storage) return;
 
-    return storage.findInRange(FIND_DROPPED_RESOURCES, 1)[0];
+    const dropped = storage
+      .findInRange(FIND_DROPPED_RESOURCES, 1)
+      .find(res => res.resourceType === RESOURCE_ENERGY);
+
+    if (dropped) {
+      return { obj: dropped, resType: dropped.resourceType };
+    }
+    return;
   }
 
-  private findTo(): DropoffTarget | RoomPosition | undefined {
+  private findTo():
+    | { obj: DropoffTarget | RoomPosition; resType: ResourceConstant }
+    | undefined {
     switch (this.data.targetType) {
       case 'source':
         return this.findSourceTo();
@@ -285,18 +323,43 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
   }
 
   private findSourceTo():
-    | StructureStorage
-    | StructureExtension
-    | StructureSpawn
-    | RoomPosition
+    | {
+        obj:
+          | StructureStorage
+          | StructureTerminal
+          | StructureExtension
+          | StructureSpawn
+          | RoomPosition;
+        resType: ResourceConstant;
+      }
     | undefined {
     let target:
       | StructureStorage
+      | StructureTerminal
       | StructureExtension
       | StructureSpawn
       | RoomPosition
       | undefined;
 
+    // If not carrying energy then put it in terminal, or storage/pos if no terminal
+    if (!this.creep()!.isCarrying(RESOURCE_ENERGY)) {
+      if (this.colony!.terminal instanceof StructureTerminal) {
+        target = this.colony!.terminal;
+      } else {
+        target = this.colony!.storage;
+      }
+
+      if (target) {
+        return {
+          obj: target,
+          resType: getAnyStoreResource(this.creep()!.store)!,
+        };
+      }
+
+      return;
+    }
+
+    // At this point we do have energy, use it accordingly
     const storage = this.colony!.storage;
 
     if (storage instanceof StructureStorage) {
@@ -314,20 +377,33 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       }
     }
 
-    if (target) return target;
+    if (target) {
+      return { obj: target, resType: RESOURCE_ENERGY };
+    }
 
-    return storage;
+    if (storage) {
+      return { obj: storage, resType: RESOURCE_ENERGY };
+    }
+
+    return;
   }
 
-  private findControllerTo(): StructureContainer | RoomPosition | undefined {
+  private findControllerTo():
+    | { obj: StructureContainer | RoomPosition; resType: ResourceConstant }
+    | undefined {
     const container = this.colony?.controllerContainer;
     if (
       container instanceof StructureContainer &&
       container.store.getFreeCapacity(RESOURCE_ENERGY) <
         this.creep()!.store.getUsedCapacity(RESOURCE_ENERGY)
     ) {
-      return undefined;
+      return;
     }
-    return container;
+
+    if (container) {
+      return { obj: container, resType: RESOURCE_ENERGY };
+    }
+
+    return;
   }
 }
