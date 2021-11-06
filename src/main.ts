@@ -5,6 +5,7 @@ import { ErrorMapper } from 'utils/ErrorMapper';
 import 'prototypes/Room';
 import 'prototypes/RoomPosition';
 import 'prototypes/RoomVisual';
+import 'prototypes/Structure';
 
 import 'utils/Traveler';
 
