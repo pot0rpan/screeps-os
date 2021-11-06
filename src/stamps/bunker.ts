@@ -4,8 +4,8 @@ import { BuildingPlans } from 'classes/RoomPlanner';
 
 type BunkerPlan = { dx: number; dy: number };
 
-const storage: BunkerPlan[] = [{ dx: 1, dy: 0 }];
-const terminal: BunkerPlan[] = [{ dx: -1, dy: 0 }];
+const storage: BunkerPlan[] = [{ dx: -1, dy: 0 }];
+const terminal: BunkerPlan[] = [{ dx: 1, dy: 0 }];
 const link: BunkerPlan[] = [{ dx: -1, dy: 1 }];
 const nuker: BunkerPlan[] = [{ dx: 1, dy: 1 }];
 const observer: BunkerPlan[] = [{ dx: -1, dy: -1 }];
