@@ -182,13 +182,13 @@ export class RoomPlanner {
 
   private planControllerProtection(): void {
     this.plans![STRUCTURE_RAMPART]!.push(
-      ...this.colony.room.controller!.pos.getAdjacentPositions()
+      ...this.colony.controller.pos.getAdjacentPositions()
     );
   }
 
   private planMainRoomRoutes(): void {
     const bunkerCenter = this.bunkerCenter!;
-    const controller = this.colony.room.controller!;
+    const controller = this.colony.controller;
     const sources = this.colony.room.find(FIND_SOURCES);
     const mineral = this.colony.mineral;
 
@@ -376,7 +376,7 @@ export class RoomPlanner {
       // }
 
       // Skip duplicate controller protection
-      if (this.colony.room.controller!.pos.isNearTo(pos.x, pos.y)) {
+      if (this.colony.controller.pos.isNearTo(pos.x, pos.y)) {
         return;
       }
 

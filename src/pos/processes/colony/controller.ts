@@ -34,7 +34,7 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     );
 
     // Update energy priority
-    if ((this.room()?.controller?.ticksToDowngrade ?? Infinity) < 5000) {
+    if (this.colony.controller.ticksToDowngrade < 5000) {
       this.setBudgetPriority('CONTROLLER', BUDGET_PRIORITY_HIGH);
     } else {
       this.setBudgetPriority('CONTROLLER', BUDGET_PRIORITY_NORMAL);

@@ -628,7 +628,7 @@ export function testMinCut(colonyName: string, preferCloserBarriers = true) {
   rectArray.push({ x1, y1, x2, y2 });
 
   // Protect controller
-  const controller = colony.room.controller!;
+  const controller = colony.controller;
   x1 = Math.max(controller.pos.x - 1, 0);
   y1 = Math.max(controller.pos.y - 1, 0);
   x2 = Math.min(controller.pos.x + 1, 49);
@@ -690,7 +690,7 @@ export function testMinCutSubset(colonyName: string) {
   rectArray.push({ x1, y1, x2, y2 });
 
   // Protect controller
-  const controller = colony.room.controller!;
+  const controller = colony.controller;
   x1 = Math.max(controller.pos.x - 1, 0);
   y1 = Math.max(controller.pos.y - 1, 0);
   x2 = Math.min(controller.pos.x + 1, 49);

@@ -152,25 +152,29 @@ export class Colony {
       | undefined;
   }
 
+  public get controller(): StructureController {
+    return this.room.controller!;
+  }
+
   /** Get container or planned position for this controller */
   public get controllerContainer():
     | StructureContainer
     | RoomPosition
     | undefined {
-    const container = this.room
-      .controller!.pos.findInRange<StructureContainer>(FIND_STRUCTURES, 2)
+    const container = this.controller.pos
+      .findInRange<StructureContainer>(FIND_STRUCTURES, 2)
       .find(struct => struct.structureType === STRUCTURE_CONTAINER);
 
     if (container) return container;
 
     return this.roomPlanner.plans?.container?.find(
-      pos => pos.getRangeTo(this.room.controller!) <= 2
+      pos => pos.getRangeTo(this.controller) <= 2
     );
   }
 
   public get controllerLink(): StructureLink | undefined {
-    return this.room
-      .controller!.pos.findInRange<StructureLink>(FIND_STRUCTURES, 2)
+    return this.controller.pos
+      .findInRange<StructureLink>(FIND_STRUCTURES, 2)
       .find(struct => struct.structureType === STRUCTURE_LINK);
   }
 
@@ -179,7 +183,7 @@ export class Colony {
   }
 
   public get rcl(): number {
-    return this.room.controller?.level ?? 0;
+    return this.controller.level ?? 0;
   }
 
   public get room(): Room {
@@ -188,6 +192,13 @@ export class Colony {
 
   public get mineral(): Mineral | undefined {
     return this.room.find(FIND_MINERALS)[0];
+  }
+
+  public get towers(): StructureTower[] {
+    return this.room.find(FIND_MY_STRUCTURES, {
+      filter: struct =>
+        struct.structureType === STRUCTURE_TOWER && struct.isActive(),
+    });
   }
 
   public addToSpawnQueue(
