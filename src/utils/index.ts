@@ -17,3 +17,23 @@ export function isSim(): boolean {
 export function isPserver(): boolean {
   return !isSim() && Game.cpu.generatePixel === undefined;
 }
+
+export function getUsername(): string | undefined {
+  for (const id in Game.constructionSites) {
+    const site = Game.getObjectById(id as Id<ConstructionSite>);
+    if (site) return site.owner.username;
+  }
+
+  for (const name in Game.creeps) {
+    const creep = Game.creeps[name];
+    if (creep) return creep.owner.username;
+  }
+
+  for (const id in Game.structures) {
+    const struct = Game.getObjectById(id as Id<AnyOwnedStructure>);
+    // Should be owned, but just to be sure since docs just say Structure
+    if (struct?.owner) return struct.owner.username;
+  }
+
+  return;
+}
