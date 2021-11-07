@@ -1,3 +1,4 @@
+import { Colony } from 'classes/Colony';
 import { cacheInTick } from 'utils/cache';
 
 declare global {
@@ -7,6 +8,10 @@ declare global {
       ignoreCreeps?: boolean
     ): RoomPosition[];
     getLinearRangeTo(pos: RoomPosition | _HasRoomPosition): number;
+    findClosestWalkableRampart(
+      colony: Colony,
+      ignoreCreeps?: string[]
+    ): StructureRampart | undefined;
   }
 }
 
@@ -54,5 +59,16 @@ export default (() => {
     }
 
     return Math.sqrt(Math.pow(pos.x - this.x, 2) + Math.pow(pos.y - this.y, 2));
+  };
+
+  RoomPosition.prototype.findClosestWalkableRampart = function (
+    colony: Colony,
+    ignoreCreeps = []
+  ) {
+    for (const rampart of colony.ramparts) {
+      if (rampart.isWalkable(ignoreCreeps)) return rampart;
+    }
+
+    return;
   };
 })();

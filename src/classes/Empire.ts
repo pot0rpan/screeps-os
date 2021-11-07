@@ -28,6 +28,7 @@ export class Empire {
       budget: {
         CONSTRUCTION: BUDGET_PRIORITY_NORMAL,
         CONTROLLER: BUDGET_PRIORITY_NORMAL,
+        DEFENSE: BUDGET_PRIORITY_NORMAL,
       },
       rooms: [],
     };

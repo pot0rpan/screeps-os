@@ -1,6 +1,6 @@
 import { Colony } from './Colony';
 
-export type ColonyBudgetKey = 'CONTROLLER' | 'CONSTRUCTION';
+export type ColonyBudgetKey = 'CONTROLLER' | 'CONSTRUCTION' | 'DEFENSE';
 
 export type ColonyBudgetPriorities = {
   [key in ColonyBudgetKey]: ColonyBudgetPriority;
@@ -41,7 +41,21 @@ export class Budget {
 
   /** Get budget priorities */
   private getBudgetPriorities(): ColonyBudgetPriorities {
-    return Memory.POS.colonies[this.colony.roomName].budget;
+    const priorities = Memory.POS.colonies[this.colony.roomName].budget;
+
+    // If under attack override all non-essential budgets to max of LOW
+    if (priorities['DEFENSE'] === BUDGET_PRIORITY_HIGH) {
+      for (const key in priorities) {
+        if ((key as ColonyBudgetKey) !== 'DEFENSE') {
+          priorities[key as ColonyBudgetKey] = Math.min(
+            BUDGET_PRIORITY_LOW,
+            priorities[key as ColonyBudgetKey]
+          ) as ColonyBudgetPriority;
+        }
+      }
+    }
+
+    return priorities;
   }
 
   /** Get actual calculated budgets */

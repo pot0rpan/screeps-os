@@ -6,7 +6,6 @@ import { LifetimeBuilderProcessData } from '../lifetime/builder';
 import { packPos } from 'utils/packrat';
 import {
   BUDGET_PRIORITY_HIGH,
-  BUDGET_PRIORITY_LOW,
   BUDGET_PRIORITY_NONE,
   BUDGET_PRIORITY_NORMAL,
   ColonyBudgetPriority,

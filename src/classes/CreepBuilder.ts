@@ -1,6 +1,12 @@
 import { bodyCost } from 'utils/calculations/energy';
 
-export type CreepType = 'harvester' | 'transporter' | 'builder' | 'upgrader';
+export type CreepType =
+  | 'harvester'
+  | 'transporter'
+  | 'builder'
+  | 'upgrader'
+  | 'mason'
+  | 'defender';
 
 export type BodyType = {
   pattern: BodyPartConstant[];
@@ -17,6 +23,8 @@ const bodies: { [type in CreepType]: BodyType } = {
   transporter: { pattern: [CARRY, CARRY, MOVE] },
   builder: { pattern: [WORK, CARRY, MOVE], suffix: [MOVE], sizeLimit: 8 },
   upgrader: { pattern: [WORK], suffix: [CARRY, MOVE], sizeLimit: 15 },
+  mason: { pattern: [WORK, WORK, WORK, CARRY, MOVE, MOVE], ordered: true },
+  defender: { pattern: [ATTACK, MOVE], ordered: true },
 };
 
 export class CreepBuilder {

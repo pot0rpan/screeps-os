@@ -1,3 +1,4 @@
+import { config } from 'config';
 import { generateBunkerPlans } from 'stamps/bunker';
 import { getCutTiles, Rectangle } from 'utils/minCut';
 import {
@@ -176,7 +177,7 @@ export class RoomPlanner {
     // Delay bunker ramparts until later
     this.plans.rampart!.forEach(pos => {
       this.plansRcl![STRUCTURE_RAMPART + '_' + packPos(pos)] =
-        serializePlansRcl(6);
+        serializePlansRcl(config.BUNKER_RCL);
     });
   }
 
@@ -189,13 +190,16 @@ export class RoomPlanner {
   private planMainRoomRoutes(): void {
     const bunkerCenter = this.bunkerCenter!;
     const controller = this.colony.controller;
-    const sources = this.colony.room.find(FIND_SOURCES);
     const mineral = this.colony.mineral;
+    const sources = this.colony.sources.filter(
+      source =>
+        source.pos.roomName === this.colony.roomName && source instanceof Source
+    );
 
     /** Sources and controller sorted by farthest first */
     const targets: (StructureController | Source | Mineral)[] = [
       controller,
-      ...sources,
+      ...(sources as Source[]),
     ].sort(
       (a, b) => b.pos.getRangeTo(bunkerCenter) - a.pos.getRangeTo(bunkerCenter)
     );
@@ -301,8 +305,6 @@ export class RoomPlanner {
     target: StructureController | Source,
     path: RoomPosition[]
   ): void {
-    console.log(target instanceof StructureController);
-
     if (target instanceof StructureController) {
       this.plans!.link!.push(path[path.length - 1]);
       return;
@@ -343,14 +345,6 @@ export class RoomPlanner {
     let y2 = Math.min(center.y + 6 + padding, 49);
     rectArray.push({ x1, y1, x2, y2 });
 
-    // // Protect controller
-    // const controller = this.colony.room.controller!;
-    // x1 = Math.max(controller.pos.x - 1, 0);
-    // y1 = Math.max(controller.pos.y - 1, 0);
-    // x2 = Math.min(controller.pos.x + 1, 49);
-    // y2 = Math.min(controller.pos.y + 1, 49);
-    // rectArray.push({ x1, y1, x2, y2 });
-
     // Get Min cut
     // Positions is an array where to build walls/ramparts
     const positions = getCutTiles(
@@ -363,18 +357,6 @@ export class RoomPlanner {
 
     // Add plans
     positions.forEach(pos => {
-      // // Choose which to make ramparts
-      // let type: STRUCTURE_RAMPART | STRUCTURE_WALL = STRUCTURE_WALL;
-
-      // if (
-      //   this.plans!.road!.find(road => road.isNearTo(pos.x, pos.y)) ||
-      //   [...this.colony.sources, this.colony.room.controller!].find(source =>
-      //     source.pos.inRangeTo(pos.x, pos.y, 2)
-      //   )
-      // ) {
-      //   type = STRUCTURE_RAMPART;
-      // }
-
       // Skip duplicate controller protection
       if (this.colony.controller.pos.isNearTo(pos.x, pos.y)) {
         return;
@@ -385,8 +367,9 @@ export class RoomPlanner {
       // Add rampart to plans
       this.plans![STRUCTURE_RAMPART]!.push(rampartPos);
 
-      // Add min and max rcl for the rampart since we switch to bunker ramparts later
-      this.plansRcl![STRUCTURE_RAMPART + '_' + packPos(rampartPos)];
+      // Add max rcl for the rampart since we switch to bunker ramparts later
+      this.plansRcl![STRUCTURE_RAMPART + '_' + packPos(rampartPos)] =
+        serializePlansRcl(undefined, config.BUNKER_RCL - 1);
     });
   }
 

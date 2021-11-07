@@ -40,7 +40,7 @@ export class MoveProcess extends Process<MoveProcessData> {
     }
 
     // Call validator on parent LifetimeProcess
-    if (!this.parent.validateTask()) {
+    if (!this.parent.validateTask('MOVE')) {
       creep.say('abort!');
       this.complete = true;
       this.resumeParent();

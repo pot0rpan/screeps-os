@@ -3,17 +3,16 @@ import {
   SPAWN_STATE_NOT_FOUND,
   SPAWN_STATE_SPAWNING,
 } from 'classes/Colony';
-import { Process, SerializedProcess } from 'pos/os/Process';
+import { Process } from 'pos/os/Process';
 import { ProcessData, ProcessType } from '..';
-import { Kernel } from 'pos/os/Kernel';
 import { EnergyManagementProcessData } from './energy';
 import { BodyPartLimit, CreepType } from 'classes/CreepBuilder';
 import { config } from 'config';
 import { ColonyBudgetKey, ColonyBudgetPriority } from 'classes/Budget';
-import { cacheInHeap, cacheInTick } from 'utils/cache';
+import { cacheInTick } from 'utils/cache';
 import { carryPartsNeeded } from 'utils/calculations/transportation';
-import { normalizePos } from 'utils/roomPosition';
 import { bodyCostPerTick } from 'utils/calculations/energy';
+import { ColonyDefenseProcessData } from './defense';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -25,7 +24,6 @@ export class ColonyProcess extends Process<ColonyProcessData> {
 
   private abandon(): void {
     this.kernel.data.empire.removeColony(this.data.roomName);
-
     this.complete = true;
   }
 
@@ -67,6 +65,13 @@ export class ColonyProcess extends Process<ColonyProcessData> {
       { colonyProcess: this.name, transporters: [] }
     );
 
+    this.kernel.spawnProcessIfNotExists<ColonyDefenseProcessData>(
+      'DEFENSE_MGMT',
+      this.name + '-DEFENSE',
+      config.priority.DEFENSE_MGMT,
+      { colonyProcess: this.name, defenders: [], assassins: [], masons: [] }
+    );
+
     this.stats();
   }
 
@@ -86,6 +91,10 @@ export class ColonyProcess extends Process<ColonyProcessData> {
         y++
       );
     }
+
+    const defconLevel = Memory.rooms[this.colony.roomName].defcon?.level || 0;
+
+    visual.text('DEFCON Level: ' + defconLevel, 48, 2, { align: 'right' });
   }
 }
 
@@ -97,16 +106,10 @@ export interface ColonySubProcessData extends ProcessData {
   _spawning?: { [key: string]: string };
 }
 
-export class ColonySubProcess<
+export abstract class ColonySubProcess<
   T extends ColonySubProcessData = ColonySubProcessData
 > extends Process<T> {
-  type: ProcessType = 'COLONY';
-
   _colony?: Colony;
-
-  constructor(proc: SerializedProcess, kernel: Kernel) {
-    super(proc, kernel);
-  }
 
   get colony(): Colony | undefined {
     if (!this._colony) {

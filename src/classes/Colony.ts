@@ -9,6 +9,7 @@ import {
   RoomPlanner,
 } from './RoomPlanner';
 import { RoomIntel, SourceProto } from './RoomIntel';
+import { config } from 'config';
 
 declare global {
   interface RoomMemory {
@@ -195,6 +196,12 @@ export class Colony {
     return Game.rooms[this.roomName];
   }
 
+  public get outposts(): Room[] {
+    return Memory.POS.colonies[this.roomName].rooms
+      .map(roomName => Game.rooms[roomName])
+      .filter(room => !!room);
+  }
+
   public get mineral(): Mineral | undefined {
     return this.room.find(FIND_MINERALS)[0];
   }
@@ -204,6 +211,26 @@ export class Colony {
       filter: struct =>
         struct.structureType === STRUCTURE_TOWER && struct.isActive(),
     });
+  }
+
+  public get ramparts(): StructureRampart[] {
+    const ramparts = this.room.find<StructureRampart>(FIND_MY_STRUCTURES, {
+      filter: struct => struct.structureType === STRUCTURE_RAMPART,
+    });
+
+    // Filter out non-bunker ramparts if we've switched to bunker
+    if (this.rcl > config.BUNKER_RCL) {
+      const center =
+        this.roomPlanner.bunkerCenter ??
+        new RoomPosition(25, 25, this.roomName);
+
+      return ramparts.filter(
+        ramp =>
+          ramp.pos.getRangeTo(center) <= 6 || ramp.pos.isNearTo(this.controller)
+      );
+    }
+
+    return ramparts;
   }
 
   public addToSpawnQueue(

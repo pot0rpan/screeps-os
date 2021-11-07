@@ -20,6 +20,12 @@ import { RepairProcess } from './actions/repair';
 import { UpgradeProcess } from './actions/upgrade';
 import { ControllerManagementProcess } from './colony/controller';
 import { CreepManagementProcess } from './management/creep';
+import { ColonyDefenseProcess } from './colony/defense';
+import { LifetimeMasonProcess } from './lifetime/mason';
+import { AttackProcess } from './actions/attack';
+import { LifetimeDefenderProcess } from './lifetime/defender';
+import { RecycleProcess } from './actions/recycle';
+import { SuicideProcess } from './actions/suicide';
 
 type SystemProcessType = 'INIT';
 
@@ -27,7 +33,8 @@ type ManagementProcessType =
   | 'ENERGY_MGMT'
   | 'CONSTRUCTION_MGMT'
   | 'CONTROLLER_MGMT'
-  | 'CREEP_MGMT';
+  | 'CREEP_MGMT'
+  | 'DEFENSE_MGMT';
 
 type ColonyProcessType = 'COLONY' | 'SOURCE' | 'SPAWN_QUEUE';
 
@@ -40,9 +47,18 @@ type BasicProcessType =
   | 'WITHDRAW'
   | 'BUILD'
   | 'REPAIR'
-  | 'UPGRADE';
+  | 'UPGRADE'
+  | 'ATTACK'
+  | 'RECYCLE'
+  | 'SUICIDE';
 
-type LifetimeProcessType = 'HARVESTER' | 'TRANSPORTER' | 'BUILDER' | 'UPGRADER';
+type LifetimeProcessType =
+  | 'HARVESTER'
+  | 'TRANSPORTER'
+  | 'BUILDER'
+  | 'UPGRADER'
+  | 'MASON'
+  | 'DEFENDER';
 
 export type ProcessType =
   | SystemProcessType
@@ -69,6 +85,7 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   CONTROLLER_MGMT: ControllerManagementProcess,
   CONSTRUCTION_MGMT: ConstructionManagementProcess,
   CREEP_MGMT: CreepManagementProcess,
+  DEFENSE_MGMT: ColonyDefenseProcess,
 
   // Basic
   MOVE: MoveProcess,
@@ -80,10 +97,15 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   BUILD: BuildProcess,
   REPAIR: RepairProcess,
   UPGRADE: UpgradeProcess,
+  ATTACK: AttackProcess,
+  RECYCLE: RecycleProcess,
+  SUICIDE: SuicideProcess,
 
   // Lifetime
   HARVESTER: LifetimeHarvesterProcess,
   TRANSPORTER: LifetimeTransporterProcess,
   BUILDER: LifetimeBuilderProcess,
   UPGRADER: LifetimeUpgraderProcess,
+  MASON: LifetimeMasonProcess,
+  DEFENDER: LifetimeDefenderProcess,
 };

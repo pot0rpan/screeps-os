@@ -1,3 +1,4 @@
+import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from '../colony/colony';
 
 export interface LifetimeProcessData extends ColonySubProcessData {
@@ -14,7 +15,7 @@ export abstract class LifetimeProcess<
   }
 
   /** Creep action tasks (like MOVE) may call this to see if it should continue */
-  validateTask(): boolean {
+  validateTask(taskType: ProcessType): boolean {
     return true;
   }
 }

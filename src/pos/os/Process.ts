@@ -12,7 +12,7 @@ export interface SerializedProcess {
   parent?: string;
 }
 
-export class Process<T extends ProcessData = ProcessData> {
+export abstract class Process<T extends ProcessData = ProcessData> {
   /** Must be unique to the class, used for re-inflating with this class from memory */
   type: ProcessType;
 
@@ -66,7 +66,7 @@ export class Process<T extends ProcessData = ProcessData> {
   }
 
   run(): void {
-    console.log(`Process ${this.type} run() not implemented!`);
+    this.logger.error(`Process ${this.type} run() not implemented!`);
   }
 
   serialize(): SerializedProcess {

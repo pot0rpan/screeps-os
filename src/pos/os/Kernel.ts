@@ -202,7 +202,7 @@ export class Kernel {
         if (typeof proc.suspend === 'number') {
           proc.suspend--;
 
-          if (proc.suspend === 0) {
+          if (proc.suspend <= 0) {
             proc.suspend = false;
           }
         }
