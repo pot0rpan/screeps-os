@@ -192,8 +192,11 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
       return _.max(sites, 'progress');
     }
 
-    // TODO: Ignore min cut ramparts after bunker ramparts are in place
-    const repairs = this.room()!.find(FIND_STRUCTURES, { filter: isDamaged });
+    // Ignore ramparts, masons repair those separately
+    const repairs = this.room()!.find(FIND_STRUCTURES, {
+      filter: struct =>
+        isDamaged(struct) && struct.structureType !== STRUCTURE_RAMPART,
+    });
     if (repairs.length) {
       return _.min(repairs, 'hits');
     }

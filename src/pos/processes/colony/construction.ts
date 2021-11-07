@@ -6,8 +6,8 @@ import { LifetimeBuilderProcessData } from '../lifetime/builder';
 import { packPos } from 'utils/packrat';
 import {
   BUDGET_PRIORITY_HIGH,
+  BUDGET_PRIORITY_LOW,
   BUDGET_PRIORITY_NONE,
-  BUDGET_PRIORITY_NORMAL,
   ColonyBudgetPriority,
 } from 'classes/Budget';
 import { isSim } from 'utils';
@@ -66,7 +66,7 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     } else if (this.colony.constructionSites.length) {
       priority = BUDGET_PRIORITY_HIGH;
     } else {
-      priority = BUDGET_PRIORITY_NORMAL;
+      priority = BUDGET_PRIORITY_LOW;
     }
 
     this.setBudgetPriority('CONSTRUCTION', priority);
@@ -76,7 +76,6 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     this.data.builders = this.data.builders.filter(name => Game.creeps[name]);
 
     const buildPartsRemaining = this.builderPartsNeeded();
-    global.ex({ buildPartsRemaining });
 
     // Spawn builders if needed
     if (buildPartsRemaining > 0) {
