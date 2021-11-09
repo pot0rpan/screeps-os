@@ -6,6 +6,7 @@ import { config } from 'config';
 import { cacheInTick } from 'utils/cache';
 import { LifetimeTransporterProcessData } from '../lifetime/transporter';
 import { carryPartsNeeded } from 'utils/calculations/transportation';
+import { workRate } from 'utils/calculations/bodyParts';
 
 export interface SourceProcessData extends ColonySubProcessData {
   /** Packed source ID */
@@ -114,12 +115,7 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
 
   /** Calculates the energy/tick that our creeps are actually extracting from this source */
   private harvestRate(): number {
-    return cacheInTick(this.name + '_sourceHarvestRate', () =>
-      _.sum(
-        this.data.harvesters,
-        name => Game.creeps[name].getActiveBodyparts(WORK) * HARVEST_POWER
-      )
-    );
+    return workRate(this.data.harvesters, WORK, HARVEST_POWER);
   }
 
   /** Calculates max energy/tick we could potentially extract from this source */
