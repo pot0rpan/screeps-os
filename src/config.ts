@@ -1,37 +1,24 @@
-import { ProcessType } from 'pos/processes';
+import {
+  ColonyProcessType,
+  LifetimeProcessType,
+  ManagementProcessType,
+  ProcessType,
+  SystemProcessType,
+} from 'pos/processes';
 
-const ticks: { [procType in ProcessType]: number | false } = {
-  INIT: 90,
-  ENERGY_MGMT: false,
+const ticks: { [procType in ProcessType]?: number | false } = {
+  CREEP_MGMT: 20,
   CONSTRUCTION_MGMT: 50,
-  CONTROLLER_MGMT: false,
-  CREEP_MGMT: false, // 50
-  DEFENSE_MGMT: false,
-  COLONY: false,
-  SOURCE: false,
-  SPAWN_QUEUE: false,
-  MOVE: false,
-  HARVEST: false,
-  DROP: false,
-  PICKUP: false,
-  TRANSFER: false,
-  WITHDRAW: false,
-  BUILD: false,
-  REPAIR: false,
-  UPGRADE: false,
-  ATTACK: false,
-  RECYCLE: false,
-  SUICIDE: false,
-  HARVESTER: false,
   TRANSPORTER: 6,
-  BUILDER: false,
-  UPGRADER: false,
-  MASON: false,
-  DEFENDER: false,
-  FILLER: false,
 };
 
-const priority: { [procType in ProcessType]: number } = {
+const priority: {
+  [procType in
+    | SystemProcessType
+    | ManagementProcessType
+    | ColonyProcessType
+    | LifetimeProcessType]: number;
+} = {
   INIT: 99,
   COLONY: 90,
   CREEP_MGMT: 80,
@@ -50,19 +37,6 @@ const priority: { [procType in ProcessType]: number } = {
   TRANSPORTER: 63,
   BUILDER: 60,
   UPGRADER: 60,
-
-  ATTACK: 59,
-  MOVE: 50,
-  HARVEST: 50,
-  DROP: 50,
-  PICKUP: 50,
-  TRANSFER: 50,
-  WITHDRAW: 50,
-  BUILD: 50,
-  REPAIR: 50,
-  UPGRADE: 50,
-  RECYCLE: 50,
-  SUICIDE: 50,
 };
 
 export const config = {
@@ -72,7 +46,7 @@ export const config = {
   /** When to switch from min cut to bunker ramparts */
   BUNKER_RCL: 6,
 
-  /** Tick intervals to save CPU */
+  /** Tick intervals to suspend for to save CPU */
   ticks,
 
   /** Process run priority (and base spawn priority for lifetime processes) */

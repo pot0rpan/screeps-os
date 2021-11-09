@@ -91,7 +91,7 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
       this.fork<MoveProcessData>(
         'MOVE',
         this.name + '_MOVE',
-        config.priority.MOVE,
+        this.priority - 2,
         { creep: creep.name, pos: packPos(target.pos), range }
       );
       return;
@@ -112,7 +112,7 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
         this.fork<WithdrawProcessData>(
           'WITHDRAW',
           this.name + '_WITHDRAW',
-          config.priority.WITHDRAW,
+          this.priority - 2,
           {
             creep: creep.name,
             target: this.data.target,
@@ -124,7 +124,7 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
       this.fork<RepairProcessData>(
         'REPAIR',
         this.name + '_REPAIR',
-        config.priority.REPAIR,
+        this.priority - 2,
         { creep: creep.name, target: this.data.target }
       );
     }

@@ -90,7 +90,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
       this.fork<MoveProcessData>(
         'MOVE',
         this.name + '_MOVE',
-        config.priority.MOVE,
+        this.priority - 2,
         { creep: creep.name, pos: packPos(target.pos), range }
       );
       return;
@@ -101,14 +101,14 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
         this.fork<PickupProcessData>(
           'PICKUP',
           this.name + '_PICKUP',
-          config.priority.PICKUP,
+          this.priority - 2,
           { creep: creep.name, id: this.data.target }
         );
       } else {
         this.fork<WithdrawProcessData>(
           'WITHDRAW',
           this.name + '_WITHDRAW',
-          config.priority.WITHDRAW,
+          this.priority - 2,
           {
             creep: creep.name,
             target: packId(target.id),
@@ -120,7 +120,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
       this.fork<BuildProcessData>(
         'BUILD',
         this.name + '_BUILD',
-        config.priority.BUILD,
+        this.priority - 2,
         { creep: creep.name, target: this.data.target }
       );
     }

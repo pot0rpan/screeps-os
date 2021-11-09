@@ -69,7 +69,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
         this.fork<MoveProcessData>(
           'MOVE',
           this.name + '-MOVE',
-          config.priority.MOVE,
+          this.priority - 2,
           {
             creep: creep.name,
             pos: packPos(containerPos),
@@ -80,7 +80,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
         this.fork<MoveProcessData>(
           'MOVE',
           this.name + '-MOVE',
-          config.priority.MOVE,
+          this.priority - 2,
           { creep: creep.name, pos: packPos(sourcePos), range: 1 }
         );
       }
@@ -91,7 +91,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
       this.fork<HarvestProcessData>(
         'HARVEST',
         this.name + '-HARVEST',
-        config.priority.HARVEST,
+        this.priority - 2,
         { creep: this.data.creep, source: this.data.source }
       );
     } else if (creep.store.getFreeCapacity() === 0) {
@@ -99,7 +99,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
         this.fork<TransferProcessData>(
           'TRANSFER',
           this.name + '-TRANSFER',
-          config.priority.TRANSFER,
+          this.priority - 2,
           {
             creep: this.data.creep,
             target: this.data.link,
@@ -115,7 +115,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
         this.fork<TransferProcessData>(
           'TRANSFER',
           this.name + '-TRANSFER',
-          config.priority.TRANSFER,
+          this.priority - 2,
           {
             creep: this.data.creep,
             target: this.data.container,
@@ -126,7 +126,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
         this.fork<DropProcessData>(
           'DROP',
           this.name + '-DROP',
-          config.priority.DROP,
+          this.priority - 2,
           { creep: this.data.creep, type: RESOURCE_ENERGY }
         );
       }

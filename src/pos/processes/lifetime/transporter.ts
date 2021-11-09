@@ -98,7 +98,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
 
       if (!this.data.from) {
         creep.say('...');
-        this.suspend = config.ticks.TRANSPORTER;
+        this.suspend = config.ticks.TRANSPORTER || false;
         return;
       }
 
@@ -114,7 +114,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
         this.fork<MoveProcessData>(
           'MOVE',
           this.name + '-move',
-          config.priority.MOVE,
+          this.priority - 2,
           {
             creep: creep.name,
             pos: packPos(from.pos),
@@ -127,7 +127,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
           this.fork<PickupProcessData>(
             'PICKUP',
             this.name + '-pickup',
-            config.priority.PICKUP,
+            this.priority - 2,
             { creep: creep.name, id: packId(from.id) }
           );
         } else {
@@ -135,7 +135,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
           this.fork<WithdrawProcessData>(
             'WITHDRAW',
             this.name + '-withdraw',
-            config.priority.WITHDRAW,
+            this.priority - 2,
             {
               creep: creep.name,
               target: packId(from.id),
@@ -161,7 +161,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
 
       if (!this.data.to) {
         creep.say('...');
-        this.suspend = config.ticks.TRANSPORTER;
+        this.suspend = config.ticks.TRANSPORTER || false;
         return;
       }
 
@@ -185,7 +185,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
         this.fork<MoveProcessData>(
           'MOVE',
           this.name + '-move',
-          config.priority.MOVE,
+          this.priority - 2,
           {
             creep: creep.name,
             pos: packPos(to instanceof RoomPosition ? to : to.pos),
@@ -198,7 +198,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
           this.fork<DropProcessData>(
             'DROP',
             this.name + '-drop',
-            config.priority.DROP,
+            this.priority - 2,
             { creep: creep.name, type: RESOURCE_ENERGY }
           );
         } else {
@@ -206,7 +206,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
           this.fork<TransferProcessData>(
             'TRANSFER',
             this.name + '-transfer',
-            config.priority.TRANSFER,
+            this.priority - 2,
             {
               creep: creep.name,
               target: this.data.to,

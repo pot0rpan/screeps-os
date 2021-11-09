@@ -93,7 +93,7 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
       this.fork<MoveProcessData>(
         'MOVE',
         this.name + '_MOVE',
-        config.priority.MOVE,
+        this.priority - 2,
         { creep: creep.name, pos: packPos(target.pos), range }
       );
       return;
@@ -104,14 +104,14 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
         this.fork<PickupProcessData>(
           'PICKUP',
           this.name + '_PICKUP',
-          config.priority.PICKUP,
+          this.priority - 2,
           { creep: creep.name, id: this.data.target }
         );
       } else {
         this.fork<WithdrawProcessData>(
           'WITHDRAW',
           this.name + '_WITHDRAW',
-          config.priority.WITHDRAW,
+          this.priority - 2,
           {
             creep: creep.name,
             target: this.data.target,
@@ -123,7 +123,7 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
       this.fork<UpgradeProcessData>(
         'UPGRADE',
         this.name + '_UPGRADE',
-        config.priority.UPGRADE,
+        this.priority - 2,
         { creep: creep.name, target: this.data.target }
       );
     }

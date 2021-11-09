@@ -102,7 +102,7 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     } else {
       this.colony.removeFromSpawnQueue(this.name);
       if (!shouldVisualize && !isSim()) {
-        this.suspend = config.ticks.CONSTRUCTION_MGMT;
+        this.suspend = config.ticks.CONSTRUCTION_MGMT || false;
       }
     }
 

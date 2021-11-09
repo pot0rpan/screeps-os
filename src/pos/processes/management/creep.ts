@@ -5,6 +5,7 @@ import { ProcessType } from '..';
 import { RecycleProcessData } from '../actions/recycle';
 import { SuicideProcessData } from '../actions/suicide';
 
+/** Deletes dead creep memory and kills creeps with no lifetime process assigned */
 export class CreepManagementProcess extends Process {
   type: ProcessType = 'CREEP_MGMT';
 
@@ -26,20 +27,20 @@ export class CreepManagementProcess extends Process {
           this.kernel.spawnProcess<RecycleProcessData>(
             'RECYCLE',
             this.name + '-RECYCLE',
-            config.priority.RECYCLE,
+            this.priority - 2,
             { creep: name, spawn: packId(spawn.id) }
           );
         } else {
           this.kernel.spawnProcess<SuicideProcessData>(
             'SUICIDE',
             this.name + '-SUICIDE',
-            config.priority.SUICIDE,
+            this.priority - 2,
             { creep: name }
           );
         }
       }
     }
 
-    this.suspend = config.ticks.CREEP_MGMT;
+    this.suspend = config.ticks.CREEP_MGMT || false;
   }
 }

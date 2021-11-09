@@ -28,16 +28,16 @@ import { RecycleProcess } from './actions/recycle';
 import { SuicideProcess } from './actions/suicide';
 import { LifetimeFillerProcess } from './lifetime/filler';
 
-type SystemProcessType = 'INIT';
+export type SystemProcessType = 'INIT';
 
-type ManagementProcessType =
+export type ManagementProcessType =
   | 'ENERGY_MGMT'
   | 'CONSTRUCTION_MGMT'
   | 'CONTROLLER_MGMT'
   | 'CREEP_MGMT'
   | 'DEFENSE_MGMT';
 
-type ColonyProcessType = 'COLONY' | 'SOURCE' | 'SPAWN_QUEUE';
+export type ColonyProcessType = 'COLONY' | 'SOURCE' | 'SPAWN_QUEUE';
 
 type BasicProcessType =
   | 'MOVE'
@@ -53,7 +53,7 @@ type BasicProcessType =
   | 'RECYCLE'
   | 'SUICIDE';
 
-type LifetimeProcessType =
+export type LifetimeProcessType =
   | 'HARVESTER'
   | 'TRANSPORTER'
   | 'BUILDER'
