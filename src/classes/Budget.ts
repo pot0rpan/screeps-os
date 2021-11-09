@@ -40,7 +40,7 @@ export class Budget {
   }
 
   /** Get budget priorities */
-  private getBudgetPriorities(): ColonyBudgetPriorities {
+  public getBudgetPriorities(): ColonyBudgetPriorities {
     const priorities = Memory.POS.colonies[this.colony.roomName].budget;
 
     // If under attack override all non-essential budgets to max of LOW

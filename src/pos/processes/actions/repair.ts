@@ -1,6 +1,7 @@
 import { Process } from 'pos/os/Process';
 import { ProcessData, ProcessType } from '..';
 import { unpackId } from 'utils/packrat';
+import { isDamaged } from 'utils/structure';
 
 export interface RepairProcessData extends ProcessData {
   /** Creep name */
@@ -21,7 +22,8 @@ export class RepairProcess extends Process<RepairProcessData> {
       creep &&
       target &&
       creep.store.getUsedCapacity(RESOURCE_ENERGY) > 0 &&
-      creep.pos.inRangeTo(target, 3)
+      creep.pos.inRangeTo(target, 3) &&
+      isDamaged(target)
     ) {
       creep.repair(target);
     } else {

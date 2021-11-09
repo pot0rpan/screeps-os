@@ -28,6 +28,7 @@ const ticks: { [procType in ProcessType]: number | false } = {
   UPGRADER: false,
   MASON: false,
   DEFENDER: false,
+  FILLER: false,
 };
 
 const priority: { [procType in ProcessType]: number } = {
@@ -42,6 +43,7 @@ const priority: { [procType in ProcessType]: number } = {
   SOURCE: 74,
   CONTROLLER_MGMT: 72,
 
+  FILLER: 66,
   MASON: 65,
   DEFENDER: 65,
   HARVESTER: 64,

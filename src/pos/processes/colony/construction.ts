@@ -11,6 +11,7 @@ import {
   ColonyBudgetPriority,
 } from 'classes/Budget';
 import { isSim } from 'utils';
+import { isDamaged } from 'utils/structure';
 
 export interface ConstructionManagementProcessData
   extends ColonySubProcessData {
@@ -57,16 +58,13 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     }
 
     // Set budget priority, return early if 0
-    const rcl = this.room()?.controller?.level ?? 0;
     let priority: ColonyBudgetPriority;
 
-    if (rcl < 2) {
-      // Nothing to build at RCL 1
-      priority = BUDGET_PRIORITY_NONE;
-    } else if (this.colony.constructionSites.length) {
+    if (this.colony.constructionSites.length) {
+      // High priority to build quickly
       priority = BUDGET_PRIORITY_HIGH;
     } else {
-      priority = BUDGET_PRIORITY_LOW;
+      priority = BUDGET_PRIORITY_NONE;
     }
 
     this.setBudgetPriority('CONSTRUCTION', priority);
@@ -113,8 +111,6 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
   }
 
   private constructionPerTick(): number {
-    const isBuilding = !!this.colony!.constructionSites.length;
-
     const workParts = this.data.builders.reduce(
       (energyPerTick, name) =>
         energyPerTick + Game.creeps[name].getActiveBodyparts(WORK),
@@ -122,17 +118,16 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     );
 
     // 5 energy per part when building
-    // 1 energy per part when repairing
     // Assume 40% time is spent walking
-    return (isBuilding ? workParts * 5 : workParts) * 0.6;
+    return workParts * 5 * 0.6;
   }
 
-  /** Remaining WORK parts to use full budget (repairs) */
+  /** Remaining WORK parts to use full budget */
   private builderPartsNeeded(): number {
     return Math.ceil(
       (this.getBudget('CONSTRUCTION', this.data.builders) -
         this.constructionPerTick()) /
-        (!!this.colony!.constructionSites.length ? 5 : 1)
+        5
     );
   }
 

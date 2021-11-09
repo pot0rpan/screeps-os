@@ -2,6 +2,7 @@ import {
   BUDGET_PRIORITY_HIGH,
   BUDGET_PRIORITY_LOW,
   BUDGET_PRIORITY_NONE,
+  BUDGET_PRIORITY_NORMAL,
 } from 'classes/Budget';
 import { config } from 'config';
 import { isSim } from 'utils';
@@ -12,6 +13,7 @@ import {
   getMaxTowerDamage,
   getMaxTowerHeal,
 } from 'utils/combat';
+import { shouldRepair } from 'utils/structure';
 import { ProcessType } from '..';
 import { LifetimeDefenderProcessData } from '../lifetime/defender';
 import { LifetimeMasonProcessData } from '../lifetime/mason';
@@ -68,16 +70,19 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     // Update energy priority
     if (this.getDefconLevel(colony.room) === DEFCON_RED) {
-      // High if main room under attack
+      // Main room under attack
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
+    } else if (totalDefconLevel > 0) {
+      // We have Invaders to kill
+      this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NORMAL);
     } else if (
-      (colony.rcl >= 4 && colony.ramparts.length) ||
-      totalDefconLevel > 0
+      this.colony!.rcl >= 4 ||
+      this.room()!.find(FIND_STRUCTURES, { filter: shouldRepair }).length
     ) {
-      // Low if we have ramparts to repair or any Invaders to kill
+      // Repairs and building up ramparts
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_LOW);
     } else {
-      // None if no ramparts to repair and no defense needed
+      // Try to avoid repairing until we get storage
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NONE);
     }
   }
@@ -85,12 +90,15 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
   private updateDefconLevel(room: Room): number {
     // Ignore Source Keeper in sim room, it's not realistic
     const hostiles = isSim()
-      ? room.findDangerousHostiles().filter(creep => !creep.isSourceKeeper())
-      : room.findDangerousHostiles();
+      ? room.findHostiles().filter(creep => !creep.isSourceKeeper())
+      : room.findHostiles();
 
     if (hostiles.length) {
-      if (!hostiles.filter(creep => !creep.isInvader()).length) {
-        // Only invaders, set yellow
+      if (
+        !hostiles.filter(creep => !creep.isInvader() && creep.isDangerous())
+          .length
+      ) {
+        // Only invaders or non-violent creeps like looters, set yellow
         room.memory.defcon = { level: DEFCON_YELLOW, lastTick: Game.time };
       } else {
         // Actual hostiles, set red
@@ -123,16 +131,11 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
   }
 
   private handleMainRoom(room: Room, defconLevel: DefconLevel): void {
-    const rampartsBuilt =
-      this.colony?.storage instanceof StructureStorage &&
-      !!this.colony.ramparts.length;
-
-    // Spawn masons to build up ramparts if we have the budget
+    // Spawn masons to build up ramparts and do other repairs if we have the budget
     // Can be overridden later by higher defcon level needs
     this.handleMasonSpawning(
       room,
-      rampartsBuilt &&
-        this.repairRate() < this.getBudget('DEFENSE', this.data.masons)
+      this.repairRate() < this.getBudget('DEFENSE', this.data.masons)
     );
 
     // Handle WHITE
@@ -178,16 +181,11 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       maxDamage + maxTowerDamage < maxHostileHeal + maxHostileDamage
     );
 
-    // Spawn mason if needed
-    if (rampartsBuilt) {
-      const masons = this.inflateCreeps(this.data.masons);
-      const maxHostileDamage = getMaxDamage(hostiles);
-      const maxRepair = getMaxRepair(masons);
+    // Spawn extra masons if needed
+    const masons = this.inflateCreeps(this.data.masons);
+    const maxRepair = getMaxRepair(masons);
 
-      this.handleMasonSpawning(room, maxRepair < maxHostileDamage);
-    } else {
-      this.handleMasonSpawning(room, false);
-    }
+    this.handleMasonSpawning(room, maxRepair < maxHostileDamage);
   }
 
   private handleOutpostRoom(room: Room, defconLevel: DefconLevel): void {
@@ -212,7 +210,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     const towers = this.colony!.towers.filter(
       tower => tower.store.getUsedCapacity(RESOURCE_ENERGY) > 10
     );
-    const hostiles = this.colony!.room.findDangerousHostiles();
+    const hostiles = this.colony!.room.findHostiles();
 
     if (!hostiles.length) return; // Probably waiting for delay after no hostiles left
 

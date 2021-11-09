@@ -45,12 +45,10 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
       name => Game.creeps[name]
     );
 
-    const harvestPartsRemaining = this.harvestPartsNeeded(source);
-
     // Spawn more harvesters if needed,
     // but make sure there are enough open spots around it
     if (
-      harvestPartsRemaining > 0 &&
+      this.harvestRate() < this.maxHarvestRate(source) &&
       this.data.harvesters.length < source.pos.getAdjacentPositions(1).length
     ) {
       const creepName = this.spawnCreep(
@@ -58,8 +56,7 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
         'harvester-' + this.data.source,
         'harvester',
         config.priority.HARVESTER - this.data.harvesters.length * 2,
-        this.name,
-        [WORK, harvestPartsRemaining]
+        this.name
       );
 
       if (creepName) {
@@ -79,7 +76,7 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
       }
     }
 
-    const carryPartsRemaining = this.carryPartsNeeded(
+    const shouldSpawn = this.carryPartsNeeded(
       Math.min(this.harvestRate(), this.maxHarvestRate(source)),
       this.data.transporters,
       this.colony!.roomPlanner.bunkerCenter ||
@@ -88,14 +85,13 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     );
 
     // Spawn more transporters if needed
-    if (carryPartsRemaining > 0) {
+    if (shouldSpawn) {
       const creepName = this.spawnCreep(
         this.name + 'transporter',
         'transporter-' + this.data.source,
         'transporter',
         config.priority.TRANSPORTER - this.data.transporters.length * 2,
-        this.name,
-        [CARRY, carryPartsRemaining]
+        this.name
       );
 
       if (creepName) {

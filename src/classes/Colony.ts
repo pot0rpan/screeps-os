@@ -185,6 +185,7 @@ export class Colony {
   }
 
   public get constructionSites(): ConstructionSite[] {
+    if (this.rcl < 2) return [];
     return this.room.findConstructionSites();
   }
 
@@ -203,7 +204,9 @@ export class Colony {
   }
 
   public get mineral(): Mineral | undefined {
-    return this.room.find(FIND_MINERALS)[0];
+    const mineral = new RoomIntel(this.roomName).mineral;
+    if (mineral instanceof Mineral) return mineral;
+    return;
   }
 
   public get towers(): StructureTower[] {

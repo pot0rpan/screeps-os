@@ -1,5 +1,6 @@
 import {
   Colony,
+  ColonyMemory,
   SPAWN_STATE_NOT_FOUND,
   SPAWN_STATE_SPAWNING,
 } from 'classes/Colony';
@@ -62,7 +63,7 @@ export class ColonyProcess extends Process<ColonyProcessData> {
       'ENERGY_MGMT',
       this.name + '-ENERGY_MGMT',
       config.priority.ENERGY_MGMT,
-      { colonyProcess: this.name, transporters: [] }
+      { colonyProcess: this.name, fillers: [] }
     );
 
     this.kernel.spawnProcessIfNotExists<ColonyDefenseProcessData>(
@@ -82,11 +83,16 @@ export class ColonyProcess extends Process<ColonyProcessData> {
 
     visual.text('Budgets', x, y++);
 
+    const priorities = this.colony.budget.getBudgetPriorities();
     const budgets = this.colony.budget.getBudgets();
 
     for (const key in budgets) {
       visual.text(
-        key + ': ' + budgets[key as ColonyBudgetKey].toFixed(1),
+        key +
+          ': ' +
+          priorities[key as ColonyBudgetKey] +
+          ' = ' +
+          budgets[key as ColonyBudgetKey].toFixed(1),
         x,
         y++
       );
@@ -187,7 +193,8 @@ export abstract class ColonySubProcess<
   }
 
   /**
-   * Returns _remaining_ CARRY parts needed to transport resources between 2 points.
+   * ~Returns _remaining_ CARRY parts needed to transport resources between 2 points.~
+   * Returns whether we still need more CARRY parts.
    * Intended for use by Manager processes which need to spawn transport creeps
    *
    * Cached for tick, keyed by this process name
@@ -197,9 +204,9 @@ export abstract class ColonySubProcess<
     transporters: string[],
     from?: RoomPosition | _HasRoomPosition,
     to?: RoomPosition | _HasRoomPosition
-  ): number {
+  ): boolean {
     return cacheInTick(this.name + '_carryPartsNeeded', () => {
-      if (!from || !to) return -Infinity;
+      if (!from || !to) return false; // -Infinity;
 
       const partsNeeded = carryPartsNeeded(resourcePerTick, from, to);
 
@@ -208,7 +215,8 @@ export abstract class ColonySubProcess<
         name => Game.creeps[name]?.getActiveBodyparts(CARRY) ?? 0
       );
 
-      return partsNeeded - partsCurrent;
+      // return partsNeeded - partsCurrent; // Actual calculation
+      return partsCurrent < partsNeeded;
     });
   }
 

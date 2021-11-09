@@ -16,7 +16,8 @@ type DropoffTarget =
   | StructureExtension
   | StructureContainer // Upgrade container only
   | StructureStorage
-  | StructureTerminal;
+  | StructureTerminal
+  | StructureTower;
 
 export interface LifetimeTransporterProcessData extends LifetimeProcessData {
   state?: 'pickup' | 'dropoff';
@@ -138,9 +139,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
             {
               creep: creep.name,
               target: packId(from.id),
-              type: creep.isCarrying(RESOURCE_ENERGY)
-                ? RESOURCE_ENERGY
-                : creep.getAnyCarryingResource()!,
+              type: this.data.resType || RESOURCE_ENERGY,
             }
           );
         }
@@ -279,7 +278,10 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     }
 
     const dropped = source.pos.findInRange(FIND_DROPPED_RESOURCES, 1, {
-      filter: res => res.amount > this.creep()!.store.getFreeCapacity(),
+      filter: res =>
+        res.amount > this.creep()!.store.getFreeCapacity() &&
+        (this.data.targetType === 'source' ||
+          res.resourceType === RESOURCE_ENERGY),
     });
 
     if (dropped.length) {
@@ -290,9 +292,9 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     return;
   }
 
-  /** Storage or resource dropped on storage plan pos */
+  /** Storage or resource dropped near storage plan pos */
   private findControllerFrom():
-    | { obj: StructureStorage | Resource; resType: ResourceConstant }
+    | { obj: StructureStorage | Resource; resType: RESOURCE_ENERGY }
     | undefined {
     const storage = this.colony?.storage;
 
@@ -306,7 +308,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       .find(res => res.resourceType === RESOURCE_ENERGY);
 
     if (dropped) {
-      return { obj: dropped, resType: dropped.resourceType };
+      return { obj: dropped, resType: RESOURCE_ENERGY };
     }
     return;
   }
@@ -329,6 +331,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
           | StructureTerminal
           | StructureExtension
           | StructureSpawn
+          | StructureTower
           | RoomPosition;
         resType: ResourceConstant;
       }
@@ -338,6 +341,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       | StructureTerminal
       | StructureExtension
       | StructureSpawn
+      | StructureTower
       | RoomPosition
       | undefined;
 
@@ -365,14 +369,24 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     if (storage instanceof StructureStorage) {
       target = storage;
     } else {
-      // If we don't have storage, we don't have other creeps to fill spawn/extensions either
-      target = this.colony!.extensions.find(
-        ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) > 0
-      );
+      // If we don't have storage, we don't have other creeps to fill spawn/extensions/towers either
+      target =
+        this.creep()!.pos.findClosestByRange(
+          this.colony!.extensions.filter(
+            ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) > 0
+          )
+        ) ?? undefined;
 
       if (!target) {
         target = this.colony!.spawns.find(
           spawn => spawn.store.getFreeCapacity(RESOURCE_ENERGY) > 0
+        );
+      }
+
+      if (!target) {
+        target = this.colony!.towers.find(
+          tower =>
+            tower.store.getUsedCapacity(RESOURCE_ENERGY) < TOWER_CAPACITY * 0.8
         );
       }
     }

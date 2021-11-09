@@ -26,6 +26,7 @@ import { AttackProcess } from './actions/attack';
 import { LifetimeDefenderProcess } from './lifetime/defender';
 import { RecycleProcess } from './actions/recycle';
 import { SuicideProcess } from './actions/suicide';
+import { LifetimeFillerProcess } from './lifetime/filler';
 
 type SystemProcessType = 'INIT';
 
@@ -58,7 +59,8 @@ type LifetimeProcessType =
   | 'BUILDER'
   | 'UPGRADER'
   | 'MASON'
-  | 'DEFENDER';
+  | 'DEFENDER'
+  | 'FILLER';
 
 export type ProcessType =
   | SystemProcessType
@@ -108,4 +110,5 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   UPGRADER: LifetimeUpgraderProcess,
   MASON: LifetimeMasonProcess,
   DEFENDER: LifetimeDefenderProcess,
+  FILLER: LifetimeFillerProcess,
 };

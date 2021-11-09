@@ -2,7 +2,12 @@ import { config } from 'config';
 import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 import { LifetimeUpgraderProcessData } from '../lifetime/upgrader';
-import { BUDGET_PRIORITY_HIGH, BUDGET_PRIORITY_NORMAL } from 'classes/Budget';
+import {
+  BUDGET_PRIORITY_HIGH,
+  BUDGET_PRIORITY_LOW,
+  BUDGET_PRIORITY_NORMAL,
+  ColonyBudgetPriority,
+} from 'classes/Budget';
 import { LifetimeTransporterProcessData } from '../lifetime/transporter';
 import { cacheInHeap } from 'utils/cache';
 
@@ -34,11 +39,13 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     );
 
     // Update energy priority
+    let priority: ColonyBudgetPriority = BUDGET_PRIORITY_NORMAL;
     if (this.colony.controller.ticksToDowngrade < 5000) {
-      this.setBudgetPriority('CONTROLLER', BUDGET_PRIORITY_HIGH);
-    } else {
-      this.setBudgetPriority('CONTROLLER', BUDGET_PRIORITY_NORMAL);
+      priority = BUDGET_PRIORITY_HIGH;
+    } else if (this.colony.rcl === 8) {
+      priority = BUDGET_PRIORITY_LOW;
     }
+    this.setBudgetPriority('CONTROLLER', priority);
 
     const upgradePartsRemaining = this.upgradePartsNeeded();
 
@@ -70,7 +77,7 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
       this.colony.removeFromSpawnQueue(this.name + 'upgrader');
     }
 
-    const carryPartsRemaining = this.carryPartsNeeded(
+    const shouldSpawn = this.carryPartsNeeded(
       this.upgradesPerTick(),
       this.data.transporters,
       this.colony.storage,
@@ -78,14 +85,13 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     );
 
     // Spawn transporter if needed
-    if (carryPartsRemaining > 0) {
+    if (shouldSpawn) {
       const creepName = this.spawnCreep(
         this.name + 'transporter',
         'transporter-controller',
         'transporter',
         config.priority.TRANSPORTER - this.data.transporters.length * 3,
-        this.name,
-        [CARRY, carryPartsRemaining]
+        this.name
       );
 
       if (creepName) {

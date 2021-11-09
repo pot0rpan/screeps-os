@@ -1,24 +1,22 @@
 import { config } from 'config';
 import { packId, packPos, unpackId } from 'utils/packrat';
-import { isDamaged } from 'utils/structure';
 import { ProcessType } from '..';
 import { BuildProcessData } from '../actions/build';
 import { MoveProcessData } from '../actions/move';
 import { PickupProcessData } from '../actions/pickup';
-import { RepairProcessData } from '../actions/repair';
 import { WithdrawProcessData } from '../actions/withdraw';
 import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
 type FillupTarget = Resource<RESOURCE_ENERGY> | StructureStorage;
 
-type WorkTarget = ConstructionSite | AnyStructure;
+type WorkTarget = ConstructionSite; // | AnyStructure;
 
 export interface LifetimeBuilderProcessData extends LifetimeProcessData {
   state?: 'fillup' | 'work';
 
   /** Packed ID of target depending on state
    * - `fillup`: dropped resource or storage
-   * - `work`: construction site or repairable structure
+   * - `work`: construction site ~or repairable structure~
    */
   target?: string;
 }
@@ -62,7 +60,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
     }
 
     // Find new targets
-    if (!this.data.target) {
+    if (!this.data.target || !this.validateTask()) {
       const target =
         this.data.state === 'fillup'
           ? this.findFillupTarget()
@@ -119,21 +117,12 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
         );
       }
     } else {
-      if (target instanceof ConstructionSite) {
-        this.fork<BuildProcessData>(
-          'BUILD',
-          this.name + '_BUILD',
-          config.priority.BUILD,
-          { creep: creep.name, target: this.data.target }
-        );
-      } else {
-        this.fork<RepairProcessData>(
-          'REPAIR',
-          this.name + '_REPAIR',
-          config.priority.REPAIR,
-          { creep: creep.name, target: this.data.target }
-        );
-      }
+      this.fork<BuildProcessData>(
+        'BUILD',
+        this.name + '_BUILD',
+        config.priority.BUILD,
+        { creep: creep.name, target: this.data.target }
+      );
     }
   }
 
@@ -157,9 +146,6 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
         unpackId<WorkTarget>(this.data.target!)
       );
       if (!target) return false;
-      if (target instanceof Structure && !isDamaged(target)) {
-        return false;
-      }
     }
 
     return true;
@@ -190,15 +176,6 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
     const sites = this.colony!.constructionSites;
     if (sites.length) {
       return _.max(sites, 'progress');
-    }
-
-    // Ignore ramparts, masons repair those separately
-    const repairs = this.room()!.find(FIND_STRUCTURES, {
-      filter: struct =>
-        isDamaged(struct) && struct.structureType !== STRUCTURE_RAMPART,
-    });
-    if (repairs.length) {
-      return _.min(repairs, 'hits');
     }
 
     return;

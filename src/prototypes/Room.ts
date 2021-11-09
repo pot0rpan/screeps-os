@@ -35,7 +35,7 @@ export default (() => {
   Room.prototype.findHostiles = function () {
     return cacheInTick(this.name + '_findHostiles', () =>
       this.find(FIND_HOSTILE_CREEPS, {
-        filter: creep => creep.isHostileOwned(),
+        filter: creep => creep.isHostileOwned() && creep.body.length > 1, // Filter out scouts
       })
     );
   };

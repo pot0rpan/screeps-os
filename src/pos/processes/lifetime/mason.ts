@@ -3,20 +3,21 @@ import { packId, packPos, unpackId } from 'utils/packrat';
 import { isDamaged } from 'utils/structure';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
+import { PickupProcessData } from '../actions/pickup';
 import { RepairProcessData } from '../actions/repair';
 import { WithdrawProcessData } from '../actions/withdraw';
 import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
-type FillupTarget = StructureStorage;
+type FillupTarget = StructureStorage | Resource<RESOURCE_ENERGY>;
 
-type WorkTarget = StructureRampart;
+type WorkTarget = Structure;
 
 export interface LifetimeMasonProcessData extends LifetimeProcessData {
   state?: 'fillup' | 'work';
 
   /** Packed ID of target depending on state
    * - `fillup`: storage
-   * - `work`: rampart
+   * - `work`: repair target
    */
   target?: string;
 }
@@ -60,7 +61,7 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
     }
 
     // Find new targets
-    if (!this.data.target) {
+    if (!this.data.target || !this.validateTask()) {
       const target =
         this.data.state === 'fillup'
           ? this.findFillupTarget()
@@ -97,16 +98,28 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
     }
 
     if (this.data.state === 'fillup') {
-      this.fork<WithdrawProcessData>(
-        'WITHDRAW',
-        this.name + '_WITHDRAW',
-        config.priority.WITHDRAW,
-        {
-          creep: creep.name,
-          target: this.data.target,
-          type: RESOURCE_ENERGY,
-        }
-      );
+      if (target instanceof Resource) {
+        this.fork<PickupProcessData>(
+          'PICKUP',
+          this.name + '_PICKUP',
+          this.priority - 2,
+          {
+            creep: creep.name,
+            id: this.data.target,
+          }
+        );
+      } else {
+        this.fork<WithdrawProcessData>(
+          'WITHDRAW',
+          this.name + '_WITHDRAW',
+          config.priority.WITHDRAW,
+          {
+            creep: creep.name,
+            target: this.data.target,
+            type: RESOURCE_ENERGY,
+          }
+        );
+      }
     } else {
       this.fork<RepairProcessData>(
         'REPAIR',
@@ -125,7 +138,10 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
 
       if (!target) return false;
 
-      if (target.store.getUsedCapacity(RESOURCE_ENERGY) < CARRY_CAPACITY) {
+      if (
+        target instanceof StructureStorage &&
+        target.store.getUsedCapacity(RESOURCE_ENERGY) < CARRY_CAPACITY
+      ) {
         return false;
       }
     } else {
@@ -144,18 +160,28 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
   findFillupTarget(): FillupTarget | undefined {
     const storage = this.colony!.storage;
     if (storage instanceof StructureStorage) return storage;
+
+    const dropped = storage?.findInRange(FIND_DROPPED_RESOURCES, 1, {
+      filter: res => res.resourceType === RESOURCE_ENERGY,
+    }) as Resource<RESOURCE_ENERGY>[] | undefined;
+
+    if (dropped?.length) {
+      return _.max(dropped, 'amount');
+    }
+
     return;
   }
 
   findWorkTarget(): WorkTarget | undefined {
-    // TODO: Ignore min cut ramparts after bunker ramparts are in place
-    const ramparts = this.room()!.find<StructureRampart>(FIND_STRUCTURES, {
-      filter: struct =>
-        struct.structureType === STRUCTURE_RAMPART && isDamaged(struct),
+    const damagedStructures = this.room()!.find(FIND_STRUCTURES, {
+      filter: this.room()?.memory.defcon?.level
+        ? struct =>
+            isDamaged(struct) && struct.structureType === STRUCTURE_RAMPART
+        : isDamaged,
     });
 
-    if (ramparts.length) {
-      return _.min(ramparts, 'hits');
+    if (damagedStructures.length) {
+      return _.min(damagedStructures, 'hits');
     }
 
     return;
