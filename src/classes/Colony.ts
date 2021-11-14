@@ -11,6 +11,8 @@ import {
 import { RoomIntel, SourceProto } from './RoomIntel';
 import { config } from 'config';
 import { shouldStillAbandon } from 'utils/calculations/expansion';
+import { Census } from './Census';
+import { Kernel } from 'pos/os/Kernel';
 
 declare global {
   interface RoomMemory {
@@ -65,15 +67,19 @@ export type SpawnState =
 
 export class Colony {
   roomName: string;
+  kernel: Kernel;
   empire: Empire;
   roomPlanner: RoomPlanner;
   budget: Budget;
+  census: Census;
 
-  constructor(roomName: string, empire: Empire) {
+  constructor(roomName: string, empire: Empire, kernel: Kernel) {
     this.roomName = roomName;
+    this.kernel = kernel;
     this.empire = empire;
     this.roomPlanner = new RoomPlanner(this);
     this.budget = new Budget(this);
+    this.census = new Census(this, kernel);
   }
 
   /** Get all sources in main room and outposts */

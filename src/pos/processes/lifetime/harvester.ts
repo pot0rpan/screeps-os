@@ -29,6 +29,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
 
     if (!creep) {
       this.complete = true;
+      this.handleCreepDeath();
       return;
     }
 

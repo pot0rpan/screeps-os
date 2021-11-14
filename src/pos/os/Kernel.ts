@@ -47,7 +47,7 @@ export class Kernel {
     }
 
     // Initialize shared data
-    this.data = { empire: new Empire(), creepBuilder: new CreepBuilder() };
+    this.data = { empire: new Empire(this), creepBuilder: new CreepBuilder() };
 
     this.logger = new Logger('Kernel');
 
@@ -110,8 +110,10 @@ export class Kernel {
     }
   }
 
-  public getProcess(name: string): Process | undefined {
-    return this.processTable[name];
+  public getProcess<T extends ProcessData = ProcessData>(
+    name: string
+  ): Process<T> | undefined {
+    return this.processTable[name] as Process<T> | undefined;
   }
 
   public hasProcess(name: string): boolean {

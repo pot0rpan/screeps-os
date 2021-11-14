@@ -5,7 +5,7 @@ import {
   SPAWN_STATE_SPAWNING,
 } from 'classes/Colony';
 import { Process } from 'pos/os/Process';
-import { ProcessData, ProcessType } from '..';
+import { LifetimeProcessType, ProcessData, ProcessType } from '..';
 import { EnergyManagementProcessData } from './energy';
 import { BodyPartLimit, CreepType } from 'classes/CreepBuilder';
 import { config } from 'config';
@@ -88,8 +88,32 @@ export class ColonyProcess extends Process<ColonyProcessData> {
 
   stats(): void {
     const visual = new RoomVisual(this.colony.roomName);
-    const x = 25;
+    let x = 20;
     let y = 1;
+
+    // Census
+    visual.text('Census', x, y++);
+    const census = this.colony.census.get();
+    for (const type in census) {
+      visual.text(
+        type + ': ' + census[type as LifetimeProcessType]!.length,
+        x,
+        y,
+        { color: '#bbb', font: 0.5 }
+      );
+      y += 0.7;
+    }
+
+    // Tick
+    visual.text('' + Game.time, 48, 1, { align: 'right', color: '#44ff88' });
+
+    // DEFCON level
+    const defconLevel = Memory.rooms[this.colony.roomName].defcon?.level || 0;
+    visual.text('DEFCON Level: ' + defconLevel, 48, 2, { align: 'right' });
+
+    // Budgets
+    x = 30;
+    y = 1;
 
     visual.text('Budgets', x, y++);
 
@@ -104,13 +128,11 @@ export class ColonyProcess extends Process<ColonyProcessData> {
           ' = ' +
           budgets[key as ColonyBudgetKey].toFixed(1),
         x,
-        y++
+        y,
+        { color: '#bbb', font: 0.5 }
       );
+      y += 0.7;
     }
-
-    const defconLevel = Memory.rooms[this.colony.roomName].defcon?.level || 0;
-
-    visual.text('DEFCON Level: ' + defconLevel, 48, 2, { align: 'right' });
   }
 }
 

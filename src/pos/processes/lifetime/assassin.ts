@@ -23,6 +23,7 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
 
     if (!creep || !this.colony) {
       this.complete = true;
+      this.handleCreepDeath();
       return;
     }
 

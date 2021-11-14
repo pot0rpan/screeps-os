@@ -43,18 +43,15 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
   type: ProcessType = 'TRANSPORTER';
 
   run() {
+    const creep = this.creep();
+
     if (
       !this.colony ||
+      !creep ||
       (this.data.targetType === 'source' && !this.data.sourceId)
     ) {
       this.complete = true;
-      return;
-    }
-
-    const creep = this.creep();
-
-    if (!creep) {
-      this.complete = true;
+      this.handleCreepDeath();
       return;
     }
 

@@ -28,15 +28,11 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
   type: ProcessType = 'UPGRADER';
 
   run() {
-    if (!this.colony) {
-      this.complete = true;
-      return;
-    }
-
     const creep = this.creep();
 
-    if (!creep) {
+    if (!this.colony || !creep) {
       this.complete = true;
+      this.handleCreepDeath();
       return;
     }
 

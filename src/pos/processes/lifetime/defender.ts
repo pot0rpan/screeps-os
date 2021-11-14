@@ -23,6 +23,7 @@ export class LifetimeDefenderProcess extends LifetimeProcess<LifetimeDefenderPro
 
     if (!creep || !this.colony) {
       this.complete = true;
+      this.handleCreepDeath();
       return;
     }
 

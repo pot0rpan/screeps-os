@@ -13,15 +13,11 @@ export class LifetimeReserverProcess extends LifetimeProcess<LifetimeReserverPro
   type: ProcessType = 'RESERVER';
 
   run() {
-    if (!this.colony) {
-      this.complete = true;
-      return;
-    }
-
     const creep = this.creep();
 
-    if (!creep) {
+    if (!this.colony || !creep) {
       this.complete = true;
+      this.handleCreepDeath();
       return;
     }
 

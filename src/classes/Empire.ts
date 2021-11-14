@@ -1,11 +1,15 @@
+import { Kernel } from 'pos/os/Kernel';
 import { isMyRoom } from 'utils/room';
 import { BUDGET_PRIORITY_NORMAL } from './Budget';
 import { Colony } from './Colony';
 
 export class Empire {
+  private kernel: Kernel;
   private _colonies: { [roomName: string]: Colony } = {};
 
-  constructor() {
+  constructor(kernel: Kernel) {
+    this.kernel = kernel;
+
     // Create new Colony objects from colony room names in memory
     if (!Object.keys(Memory.POS.colonies ?? {}).length) {
       // First tick of new game
@@ -39,7 +43,7 @@ export class Empire {
   }
 
   public addColony(roomName: string): void {
-    this._colonies[roomName] = new Colony(roomName, this);
+    this._colonies[roomName] = new Colony(roomName, this, this.kernel);
     if (!Memory.POS.colonies[roomName]) {
       this.initializeColonyMemory(roomName);
     }
