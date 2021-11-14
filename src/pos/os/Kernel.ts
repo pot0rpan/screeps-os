@@ -58,7 +58,7 @@ export class Kernel {
 
   public setCpuLimit(): void {
     // TODO: Vary limit based on bucket
-    this.limit = 15; // Game.cpu.limit ?? 20; // Undefined in sim
+    this.limit = Game.cpu.limit ?? 20; // Undefined in sim
   }
 
   /** Load and initialize processes from memory upon global reset */
