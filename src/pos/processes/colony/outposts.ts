@@ -1,0 +1,181 @@
+import { config } from 'config';
+import { scoreRoomAsOutpost } from 'utils/calculations/expansion';
+import { ProcessType } from '..';
+import { LifetimeScoutProcessData } from '../lifetime/scout';
+import { ColonySubProcess, ColonySubProcessData } from './colony';
+
+declare global {
+  interface RoomMemory {
+    score?: { [colonyName: string]: number };
+  }
+}
+
+export interface OutpostsManagementProcessData extends ColonySubProcessData {
+  /** Names of scout creeps */
+  scouts: string[];
+
+  /** Names of all rooms within 2 of main colony room */
+  candidates?: string[];
+}
+
+/** Handles claiming and abandoning all outposts for a single colony */
+export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManagementProcessData> {
+  type: ProcessType = 'OUTPOSTS_MGMT';
+
+  run() {
+    // Stop process if colony ended
+    const colonyProcess = this.getColonyProcess();
+
+    if (
+      !colonyProcess ||
+      colonyProcess!.complete ||
+      !this.colony ||
+      !config.USE_OUTPOSTS
+    ) {
+      this.complete = true;
+      return;
+    }
+
+    // Initialize possible outpost rooms
+    if (!this.data.candidates) {
+      this.data.candidates = this.getCandidateRooms();
+    }
+
+    // Remove dead creeps
+    this.data.scouts = this.data.scouts.filter(name => Game.creeps[name]);
+
+    // Spawn scouts if needed
+    this.spawnScouts();
+
+    // Handle expansion
+    this.handleExpansion();
+  }
+
+  private spawnScouts(): void {
+    if (this.colony!.rcl > 2 && this.data.scouts.length < 2) {
+      const creepName = this.spawnCreep(
+        this.name + 'scout',
+        'scout',
+        'scout',
+        config.priority.SCOUT,
+        this.name
+      );
+
+      if (creepName) {
+        this.data.scouts.push(creepName);
+
+        this.kernel.spawnProcess<LifetimeScoutProcessData>(
+          'SCOUT',
+          'lifetime-' + creepName,
+          config.priority.SCOUT,
+          {
+            colonyProcess: this.data.colonyProcess,
+            creep: creepName,
+          },
+          this.name
+        );
+      }
+    }
+  }
+
+  /** Get all rooms accessible from rooms adjacent to the main colony room, so max distance of 2 */
+  private getCandidateRooms(): string[] {
+    const exits = Object.values(Game.map.describeExits(this.colony!.roomName));
+
+    const rooms = new Set(exits);
+
+    for (const adjacentRoom of exits) {
+      for (const roomName of Object.values(
+        Game.map.describeExits(adjacentRoom)
+      )) {
+        if (roomName !== this.colony!.roomName) {
+          rooms.add(roomName);
+        }
+      }
+    }
+
+    return [...rooms];
+  }
+
+  private handleExpansion(): void {
+    if (
+      Memory.POS.colonies[this.colony!.roomName].outposts.length >=
+      this.targetOutpostAmount()
+    ) {
+      return;
+    }
+
+    const possibleRooms: string[] = [];
+
+    for (const roomName of this.data.candidates!) {
+      // Skip if not scouted
+      if (!Memory.rooms[roomName]?.tick) {
+        continue;
+      }
+
+      // Skip if already colonized either by us or another colony
+      const colony = Memory.rooms[roomName].colony;
+      if (colony) continue;
+
+      possibleRooms.push(roomName);
+    }
+
+    const bestRoom = this.getBestRoom(possibleRooms);
+
+    if (bestRoom) {
+      this.colony!.addOutpost(bestRoom);
+    }
+    return;
+  }
+
+  private getBestRoom(rooms: string[]): string | undefined {
+    const bunkerCenter = this.colony!.roomPlanner.bunkerCenter;
+    if (!bunkerCenter || !rooms.length) return;
+
+    // If room not scored by this colony, score it, then return all scores
+    const scored = rooms.map(roomName => {
+      const roomMem = Memory.rooms[roomName];
+
+      if (!roomMem.score) {
+        roomMem.score = {};
+      }
+
+      if (!roomMem.score[this.colony!.roomName]) {
+        roomMem.score[this.colony!.roomName] = scoreRoomAsOutpost(
+          roomName,
+          bunkerCenter
+        );
+      }
+
+      return { roomName, score: roomMem.score[this.colony!.roomName] };
+    });
+
+    this.logger.debug(
+      this.colony!.roomName,
+      'outposts manager',
+      JSON.stringify(scored, null, 2)
+    );
+
+    const max = _.max(scored, 'score');
+
+    if (max.score < 0) return;
+    return max.roomName;
+  }
+
+  private targetOutpostAmount(): number {
+    switch (this.colony!.rcl) {
+      case 3:
+        return 1;
+      case 4:
+        return 2;
+      case 5:
+        return 3;
+      case 6:
+        return 4;
+      case 7:
+        return 5;
+    }
+
+    return 0;
+  }
+}

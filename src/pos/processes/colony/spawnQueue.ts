@@ -5,6 +5,10 @@ declare global {
   interface SpawnMemory {
     key?: string;
   }
+
+  interface CreepMemory {
+    homeRoom: string;
+  }
 }
 
 export class SpawnQueueProcess extends ColonySubProcess {
@@ -42,7 +46,11 @@ export class SpawnQueueProcess extends ColonySubProcess {
         );
 
         if (body.length) {
-          if (spawn.spawnCreep(body, nextToSpawn.name) === OK) {
+          if (
+            spawn.spawnCreep(body, nextToSpawn.name, {
+              memory: { homeRoom: this.colony.roomName },
+            }) === OK
+          ) {
             this.logger.info('spawning', nextToSpawn.type, nextToSpawn.name);
 
             spawn.memory.key = nextToSpawn.key;

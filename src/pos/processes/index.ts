@@ -27,6 +27,12 @@ import { LifetimeDefenderProcess } from './lifetime/defender';
 import { RecycleProcess } from './actions/recycle';
 import { SuicideProcess } from './actions/suicide';
 import { LifetimeFillerProcess } from './lifetime/filler';
+import { OutpostsManagementProcess } from './colony/outposts';
+import { LifetimeScoutProcess } from './lifetime/scout';
+import { ReservationManagementProcess } from './colony/reservation';
+import { ReserveProcess } from './actions/reserve';
+import { LifetimeReserverProcess } from './lifetime/reserver';
+import { LifetimeAssassinProcess } from './lifetime/assassin';
 
 export type SystemProcessType = 'INIT';
 
@@ -35,7 +41,9 @@ export type ManagementProcessType =
   | 'CONSTRUCTION_MGMT'
   | 'CONTROLLER_MGMT'
   | 'CREEP_MGMT'
-  | 'DEFENSE_MGMT';
+  | 'DEFENSE_MGMT'
+  | 'OUTPOSTS_MGMT'
+  | 'RESERVATION_MGMT';
 
 export type ColonyProcessType = 'COLONY' | 'SOURCE' | 'SPAWN_QUEUE';
 
@@ -51,7 +59,8 @@ type BasicProcessType =
   | 'UPGRADE'
   | 'ATTACK'
   | 'RECYCLE'
-  | 'SUICIDE';
+  | 'SUICIDE'
+  | 'RESERVE';
 
 export type LifetimeProcessType =
   | 'HARVESTER'
@@ -60,7 +69,10 @@ export type LifetimeProcessType =
   | 'UPGRADER'
   | 'MASON'
   | 'DEFENDER'
-  | 'FILLER';
+  | 'FILLER'
+  | 'SCOUT'
+  | 'RESERVER'
+  | 'ASSASSIN';
 
 export type ProcessType =
   | SystemProcessType
@@ -88,6 +100,8 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   CONSTRUCTION_MGMT: ConstructionManagementProcess,
   CREEP_MGMT: CreepManagementProcess,
   DEFENSE_MGMT: ColonyDefenseProcess,
+  OUTPOSTS_MGMT: OutpostsManagementProcess,
+  RESERVATION_MGMT: ReservationManagementProcess,
 
   // Basic
   MOVE: MoveProcess,
@@ -102,6 +116,7 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   ATTACK: AttackProcess,
   RECYCLE: RecycleProcess,
   SUICIDE: SuicideProcess,
+  RESERVE: ReserveProcess,
 
   // Lifetime
   HARVESTER: LifetimeHarvesterProcess,
@@ -111,4 +126,7 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   MASON: LifetimeMasonProcess,
   DEFENDER: LifetimeDefenderProcess,
   FILLER: LifetimeFillerProcess,
+  SCOUT: LifetimeScoutProcess,
+  RESERVER: LifetimeReserverProcess,
+  ASSASSIN: LifetimeAssassinProcess,
 };

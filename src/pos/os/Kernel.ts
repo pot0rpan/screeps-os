@@ -4,7 +4,6 @@ import { CreepBuilder } from 'classes/CreepBuilder';
 import { Process, SerializedProcess } from './Process';
 import { processClasses, ProcessData, ProcessType } from '../processes';
 import { Logger } from 'utils/Logger';
-import { isSim } from 'utils';
 import { config } from 'config';
 
 declare global {
@@ -12,6 +11,7 @@ declare global {
     POS: {
       processTable: SerializedProcess[];
       colonies: { [roomName: string]: ColonyMemory };
+      throw?: boolean;
     };
   }
 }
@@ -171,7 +171,11 @@ export class Kernel {
       process.run();
     } catch (e) {
       this.logger.error('PROCESS CRASHED:', process);
-      if (isSim()) throw e;
+      if (Memory.POS.throw) {
+        throw e;
+      } else {
+        this.logger.error(e);
+      }
     }
 
     this.cpuTable[process.name] = Game.cpu.getUsed() - cpu;

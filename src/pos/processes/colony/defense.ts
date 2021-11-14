@@ -15,6 +15,7 @@ import {
 } from 'utils/combat';
 import { shouldRepair } from 'utils/structure';
 import { ProcessType } from '..';
+import { LifetimeAssassinProcessData } from '../lifetime/assassin';
 import { LifetimeDefenderProcessData } from '../lifetime/defender';
 import { LifetimeMasonProcessData } from '../lifetime/mason';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
@@ -59,7 +60,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     // Remove dead creeps
     this.data.masons = this.data.masons.filter(name => Game.creeps[name]);
     this.data.defenders = this.data.defenders.filter(name => Game.creeps[name]);
-    // this.data.assassins = this.data.assassins.filter(name => Game.creeps[name]);
+    this.data.assassins = this.data.assassins.filter(name => Game.creeps[name]);
 
     let totalDefconLevel = 0;
 
@@ -95,14 +96,14 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     if (hostiles.length) {
       if (
-        !hostiles.filter(creep => !creep.isInvader() && creep.isDangerous())
+        hostiles.filter(creep => !creep.isInvader() && creep.isDangerous())
           .length
       ) {
-        // Only invaders or non-violent creeps like looters, set yellow
-        room.memory.defcon = { level: DEFCON_YELLOW, lastTick: Game.time };
-      } else {
         // Actual hostiles, set red
         room.memory.defcon = { level: DEFCON_RED, lastTick: Game.time };
+      } else {
+        // Only invaders or non-violent creeps like looters, set yellow
+        room.memory.defcon = { level: DEFCON_YELLOW, lastTick: Game.time };
       }
     } else {
       if (
@@ -189,17 +190,24 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
   }
 
   private handleOutpostRoom(room: Room, defconLevel: DefconLevel): void {
-    if (defconLevel === DEFCON_WHITE) {
-      // TODO: Cancel requests to spawn assassins
-    }
-
-    // Handle YELLOW
-    if (defconLevel === DEFCON_YELLOW) {
-      // TODO: Spawn a single assassin
+    // Just abandon if RED (for now?)
+    if (defconLevel === DEFCON_RED) {
+      this.colony!.removeOutpost(room.name);
+      this.handleAssassinSpawning(room, false);
       return;
     }
 
-    // Just abandon if RED
+    // Cancel requests to spawn assassins if no Invaders left
+    if (defconLevel === DEFCON_WHITE) {
+      this.handleAssassinSpawning(room, false);
+      return;
+    }
+
+    // Spawn assassins if this outpost has Invaders
+    // Limited at max of 2 for entire colony
+    if (defconLevel === DEFCON_YELLOW) {
+      this.handleAssassinSpawning(room, this.data.assassins.length < 2);
+    }
   }
 
   private inflateCreeps(names: string[]): Creep[] {
@@ -313,6 +321,38 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
         {
           creep: creepName,
           colonyProcess: this.data.colonyProcess,
+        },
+        this.name
+      );
+    }
+  }
+
+  private handleAssassinSpawning(room: Room, shouldSpawn: boolean): void {
+    const key = this.name + room.name + 'assassin';
+
+    if (!shouldSpawn) {
+      delete this.data._spawning?.[key];
+      return this.colony!.removeFromSpawnQueue(key);
+    }
+
+    const creepName = this.spawnCreep(
+      key,
+      'assassin',
+      'assassin',
+      config.priority.ASSASSIN - this.data.assassins.length,
+      this.name
+    );
+
+    if (creepName) {
+      this.data.assassins.push(creepName);
+      this.kernel.spawnProcess<LifetimeAssassinProcessData>(
+        'ASSASSIN',
+        'lifetime-' + creepName,
+        config.priority.ASSASSIN,
+        {
+          creep: creepName,
+          colonyProcess: this.data.colonyProcess,
+          roomName: room.name,
         },
         this.name
       );

@@ -5,6 +5,7 @@ import {
   ProcessType,
   SystemProcessType,
 } from 'pos/processes';
+import { isSim } from 'utils';
 
 const ticks: { [procType in ProcessType]?: number | false } = {
   CREEP_MGMT: 20,
@@ -29,14 +30,19 @@ const priority: {
   ENERGY_MGMT: 76,
   SOURCE: 74,
   CONTROLLER_MGMT: 72,
+  OUTPOSTS_MGMT: 71,
+  RESERVATION_MGMT: 70,
 
   FILLER: 66,
   MASON: 65,
   DEFENDER: 65,
+  ASSASSIN: 64,
   HARVESTER: 64,
   TRANSPORTER: 63,
+  RESERVER: 63,
   BUILDER: 60,
   UPGRADER: 60,
+  SCOUT: 50,
 };
 
 export const config = {
@@ -54,4 +60,10 @@ export const config = {
 
   /** Ally usernames */
   ALLIES: ['iiF', 'Xephael'],
+
+  /** Should colonies reserve outposts for mining? */
+  USE_OUTPOSTS: !isSim(),
+
+  /** Number of ticks to abandon an outpost after hostiles detected (not Invaders) */
+  ABANDON_OUTPOSTS_TICKS: 50000,
 };

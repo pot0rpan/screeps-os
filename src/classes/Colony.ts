@@ -10,6 +10,7 @@ import {
 } from './RoomPlanner';
 import { RoomIntel, SourceProto } from './RoomIntel';
 import { config } from 'config';
+import { shouldStillAbandon } from 'utils/calculations/expansion';
 
 declare global {
   interface RoomMemory {
@@ -37,7 +38,7 @@ export interface ColonyMemory {
   budget: ColonyBudgetPriorities;
 
   /** Names of outposts, not main colony room */
-  rooms: string[];
+  outposts: string[];
 }
 
 export interface SpawnQueueItem {
@@ -75,11 +76,10 @@ export class Colony {
     this.budget = new Budget(this);
   }
 
+  /** Get all sources in main room and outposts */
   public get sources(): (Source | SourceProto)[] {
     return cacheInTick(this.roomName + '_colonySources', () => {
-      const roomNames = Memory.POS.colonies[this.roomName].rooms.concat(
-        this.roomName
-      );
+      const roomNames = this.outpostNames.concat(this.roomName);
 
       let sources: (Source | SourceProto)[] = [];
 
@@ -184,9 +184,16 @@ export class Colony {
       .find(struct => struct.structureType === STRUCTURE_LINK);
   }
 
+  /** Returns all construction sites in main room and outposts, main room sites first */
   public get constructionSites(): ConstructionSite[] {
     if (this.rcl < 2) return [];
-    return this.room.findConstructionSites();
+    const sites: ConstructionSite[] = [];
+
+    for (const room of [this.room].concat(this.outposts)) {
+      sites.push(...room.findConstructionSites());
+    }
+
+    return sites;
   }
 
   public get rcl(): number {
@@ -197,10 +204,19 @@ export class Colony {
     return Game.rooms[this.roomName];
   }
 
+  /** Get visible outpost Room objects */
   public get outposts(): Room[] {
-    return Memory.POS.colonies[this.roomName].rooms
+    return this.outpostNames
       .map(roomName => Game.rooms[roomName])
       .filter(room => !!room);
+  }
+
+  /** Get all outpost names for this colony */
+  public get outpostNames(): string[] {
+    // Filter out recently abandoned rooms
+    return Memory.POS.colonies[this.roomName].outposts.filter(
+      roomName => !shouldStillAbandon(roomName)
+    );
   }
 
   public get mineral(): Mineral | undefined {
@@ -288,7 +304,7 @@ export class Colony {
   }
 
   /** Add a new room to this colony, returns `true` if successful */
-  public addRoom(roomName: string): boolean {
+  public addOutpost(roomName: string): boolean {
     // Make sure memory exists
     if (!Memory.rooms[roomName]) {
       Memory.rooms[roomName] = {};
@@ -305,20 +321,26 @@ export class Colony {
     // Add this colony name to room memory so no other colonies take it
     Memory.rooms[roomName].colony = this.roomName;
 
+    // Remove abandon tick to free up memory
+    // Since this doesn't check the timer, whatever calls this function should verify it's safe
+    delete Memory.rooms[roomName].abandoned;
+
     // Add it to colony memory so we start using it
-    if (!Memory.POS.colonies[this.roomName].rooms.includes(this.roomName)) {
-      Memory.POS.colonies[this.roomName].rooms.push(this.roomName);
+    if (!Memory.POS.colonies[this.roomName].outposts.includes(roomName)) {
+      Memory.POS.colonies[this.roomName].outposts.push(roomName);
     }
+
+    this.roomPlanner.planOutpostRoutes(roomName, this.rcl);
 
     return true;
   }
 
   /** Stop using this room as an outpost */
-  public removeRoom(roomName: string): void {
+  public removeOutpost(roomName: string): void {
     // Remove it from this colony's memory no matter what just in case
-    Memory.POS.colonies[this.roomName].rooms = Memory.POS.colonies[
+    Memory.POS.colonies[this.roomName].outposts = Memory.POS.colonies[
       this.roomName
-    ].rooms.filter(room => room !== roomName);
+    ].outposts.filter(room => room !== roomName);
 
     // Leave room memory entry alone if owned by a different colony
     if (
@@ -330,5 +352,8 @@ export class Colony {
 
     // Remove room memory entry so other colonies see it's available
     delete Memory.rooms[roomName].colony;
+
+    // Add tick it was abandoned so all colonies avoid it for a while
+    Memory.rooms[roomName].abandoned = Game.time;
   }
 }

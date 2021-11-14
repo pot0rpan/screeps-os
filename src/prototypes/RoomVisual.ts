@@ -12,6 +12,7 @@ declare global {
       type: BuildableStructureConstant,
       opts?: { opacity?: number }
     ): void;
+    costMatrix(cm: CostMatrix): void;
   }
 }
 
@@ -229,6 +230,14 @@ export default (() => {
           stroke: colors.dark,
           opacity: opts.opacity,
         });
+    }
+  };
+
+  RoomVisual.prototype.costMatrix = function (cm): void {
+    for (let x = 0; x < 50; x++) {
+      for (let y = 0; y < 50; y++) {
+        this.text('' + cm.get(x, y), x, y, { font: 0.25 });
+      }
     }
   };
 })();

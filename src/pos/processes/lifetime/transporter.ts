@@ -119,6 +119,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
             creep: creep.name,
             pos: packPos(from.pos),
             range: 1,
+            offRoad: creep.store.getUsedCapacity() === 0,
           }
         );
       } else {
@@ -370,12 +371,9 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       target = storage;
     } else {
       // If we don't have storage, we don't have other creeps to fill spawn/extensions/towers either
-      target =
-        this.creep()!.pos.findClosestByRange(
-          this.colony!.extensions.filter(
-            ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) > 0
-          )
-        ) ?? undefined;
+      target = this.colony!.extensions.find(
+        ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) > 0
+      );
 
       if (!target) {
         target = this.colony!.spawns.find(

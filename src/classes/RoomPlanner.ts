@@ -9,6 +9,7 @@ import {
   unpackPosList,
 } from 'utils/packrat';
 import { Colony } from './Colony';
+import { SourceProto } from './RoomIntel';
 
 export type BuildingPlans = {
   /** RoomPosition list for each structure type */
@@ -96,16 +97,18 @@ export class RoomPlanner {
   }
 
   /** For CLI usage mostly */
-  public replan(): void {
+  public replan(bunkerCenter = false): void {
     // Delete memory
     Memory.POS.colonies[this.colony.roomName].plans = {};
     Memory.POS.colonies[this.colony.roomName].plansRcl = {};
-    delete Memory.POS.colonies[this.colony.roomName].bunkerCenter;
+    if (bunkerCenter) {
+      delete Memory.POS.colonies[this.colony.roomName].bunkerCenter;
+    }
 
     // Delete cache
     delete this.plans;
     delete this.plansRcl;
-    delete this.bunkerCenter;
+    if (bunkerCenter) delete this.bunkerCenter;
 
     // Replan everything
     this.run();
@@ -152,6 +155,18 @@ export class RoomPlanner {
       this.planMainRoomRoutes();
       this.planControllerProtection();
       this.planWallsRamparts();
+
+      for (const roomName of this.colony.outpostNames) {
+        this.planOutpostRoutes(roomName, this.colony.rcl);
+      }
+
+      new RoomVisual(this.colony.roomName).text(
+        'saving plans to memory',
+        25,
+        25
+      );
+
+      global.ex(this.plans);
 
       // Save to memory
       Memory.POS.colonies[this.colony.roomName].plans = {};
@@ -283,7 +298,7 @@ export class RoomPlanner {
    *  or second to last if controller
    */
   private planContainerPos(
-    target: StructureController | Source | Mineral,
+    target: StructureController | Source | Mineral | SourceProto,
     path: RoomPosition[]
   ): void {
     this.plans!.container!.push(
@@ -373,8 +388,72 @@ export class RoomPlanner {
     });
   }
 
+  /** Plan routes, called by Colony.addRoom() */
+  public planOutpostRoutes(roomName: string, minRcl: number): void {
+    const bunkerCenter = this.bunkerCenter!;
+
+    const sources = this.colony.sources
+      .filter(source => source.pos.roomName === roomName)
+      .sort(
+        (a, b) =>
+          b.pos.getRangeTo(bunkerCenter) - a.pos.getRangeTo(bunkerCenter)
+      );
+
+    /** Base center only pathable by spawning, so start above center spawn */
+    const startPos = new RoomPosition(
+      bunkerCenter.x + 1,
+      bunkerCenter.y - 2,
+      bunkerCenter.roomName
+    );
+
+    for (const source of sources) {
+      const goal = { pos: source.pos, range: 1 };
+
+      const ret = PathFinder.search(startPos, goal, {
+        plainCost: 2,
+        swampCost: 10,
+        roomCallback: _roomName => {
+          const cm = this.getPlanCostMatrix(undefined, _roomName);
+
+          // Avoid getting too close to other sources
+          if (roomName === _roomName) {
+            for (const _source of sources) {
+              if (source === _source) continue;
+              for (const pos of _source.pos.getAdjacentPositions(2)) {
+                // If not already marked unwalkable, make it swamp cost
+                if (cm.get(pos.x, pos.y) !== 0xff) {
+                  cm.set(pos.x, pos.y, 10);
+                }
+              }
+            }
+          }
+
+          return cm;
+        },
+      });
+
+      // This should never really happen
+      if (ret.incomplete || !ret.path.length) {
+        global.kernel.logger.warn(
+          roomName,
+          'RoomPlanner: no path found to',
+          source,
+          ret.ops,
+          ret.cost
+        );
+        return;
+      }
+
+      this.planContainerPos(source, ret.path);
+      this.addRoadsToPlans(ret.path.slice(0, -1), minRcl);
+    }
+  }
+
   /** Adds road plans as cost of 1, all other non-walkable plans as 0xff */
-  public getPlanCostMatrix(cm?: CostMatrix): CostMatrix {
+  public getPlanCostMatrix(
+    cm?: CostMatrix,
+    roomName = this.colony.roomName
+  ): CostMatrix {
     if (cm) {
       cm = cm.clone();
     } else {
@@ -396,7 +475,9 @@ export class RoomPlanner {
       for (const pos of this.plans[
         structureType as BuildableStructureConstant
       ] ?? []) {
-        cm.set(pos.x, pos.y, cost);
+        if (pos.roomName === roomName) {
+          cm.set(pos.x, pos.y, cost);
+        }
       }
     }
 

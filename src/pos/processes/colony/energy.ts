@@ -1,11 +1,12 @@
 import { config } from 'config';
-import { packId } from 'utils/packrat';
+import { packId, packPos } from 'utils/packrat';
 import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 import { SourceProcessData } from './source';
 import { ControllerManagementProcessData } from './controller';
 import { ConstructionManagementProcessData } from './construction';
 import { LifetimeFillerProcessData } from '../lifetime/filler';
+import { ReservationManagementProcessData } from './reservation';
 
 export interface EnergyManagementProcessData extends ColonySubProcessData {
   /** Names of filler creeps */
@@ -35,6 +36,7 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
           harvesters: [],
           transporters: [],
           source: packId(source.id),
+          sourcePos: packPos(source.pos),
         }
       );
     }
@@ -56,6 +58,20 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
         transporters: [],
       }
     );
+
+    // Spawn remote controller processes for each outpost
+    for (const roomName of this.colony.outpostNames) {
+      this.kernel.spawnProcessIfNotExists<ReservationManagementProcessData>(
+        'RESERVATION_MGMT',
+        this.name + '-' + roomName + '-RESERVATION_MGMT',
+        config.priority.RESERVATION_MGMT,
+        {
+          colonyProcess: this.data.colonyProcess,
+          reservers: [],
+          roomName,
+        }
+      );
+    }
 
     // Spawn fillers if needed
     this.handleSpawningFillers();

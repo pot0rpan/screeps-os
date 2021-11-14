@@ -6,12 +6,11 @@ import { LifetimeBuilderProcessData } from '../lifetime/builder';
 import { packPos } from 'utils/packrat';
 import {
   BUDGET_PRIORITY_HIGH,
-  BUDGET_PRIORITY_LOW,
   BUDGET_PRIORITY_NONE,
   ColonyBudgetPriority,
 } from 'classes/Budget';
 import { isSim } from 'utils';
-import { isDamaged } from 'utils/structure';
+import { shouldStillAbandon } from 'utils/calculations/expansion';
 
 export interface ConstructionManagementProcessData
   extends ColonySubProcessData {
@@ -57,7 +56,7 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
       this.suspend = false;
     }
 
-    // Set budget priority, return early if 0
+    // Set budget priority
     let priority: ColonyBudgetPriority;
 
     if (this.colony.constructionSites.length) {
@@ -68,7 +67,6 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     }
 
     this.setBudgetPriority('CONSTRUCTION', priority);
-    if (priority === BUDGET_PRIORITY_NONE) return;
 
     // Remove dead creeps
     this.data.builders = this.data.builders.filter(name => Game.creeps[name]);
@@ -111,21 +109,18 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
   }
 
   private constructionPerTick(): number {
-    const workParts = this.data.builders.reduce(
-      (energyPerTick, name) =>
-        energyPerTick + Game.creeps[name].getActiveBodyparts(WORK),
-      0
+    // Parts * 5 energy per part when building
+    return (
+      _.sum(this.data.builders, name =>
+        Game.creeps[name].getActiveBodyparts(WORK)
+      ) * 5
     );
-
-    // 5 energy per part when building
-    // Assume 40% time is spent walking
-    return workParts * 5 * 0.6;
   }
 
   /** Remaining WORK parts to use full budget */
   private builderPartsNeeded(): number {
     return Math.ceil(
-      (this.getBudget('CONSTRUCTION', this.data.builders) -
+      (Math.min(20, this.getBudget('CONSTRUCTION', this.data.builders)) -
         this.constructionPerTick()) /
         5
     );
@@ -134,7 +129,6 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
   private placeConstructionSites(): void {
     const plans = this.colony!.roomPlanner.plans;
     const plansRcl = this.colony!.roomPlanner.plansRcl;
-    const room = Game.rooms[this.colony!.roomName];
     const terrain = new Room.Terrain(this.colony!.roomName);
 
     if (!plans || !plansRcl) return;
@@ -170,6 +164,10 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
         if (numSitesTotal >= this.MAX_CONSTRUCTION_SITES) return;
         if (numOfType >= maxAtThisRcl) break;
 
+        // Skip old plans from abandoned outposts, but don't remove them
+        // That way it's already planned if we decide to use the outpost again
+        if (shouldStillAbandon(pos.roomName)) continue;
+
         // Make sure within RCL range if this plan has entry in plansRcl
         const plansRclKey = structureType + '_' + packPos(pos);
         if (plansRcl[plansRclKey]) {
@@ -190,6 +188,9 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
         ) {
           continue;
         }
+
+        const room = Game.rooms[pos.roomName] as Room | undefined;
+        if (!room) continue;
 
         // Check existing structures at location, skip if already built
         if (
@@ -223,12 +224,10 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
   }
 
   private visualizePlans(plans: BuildingPlans): void {
-    const visual = new RoomVisual(this.colony!.roomName);
-
     for (const structureType in plans) {
       for (const pos of plans[structureType as BuildableStructureConstant] ??
         []) {
-        visual.structure(
+        new RoomVisual(pos.roomName).structure(
           pos.x,
           pos.y,
           structureType as BuildableStructureConstant

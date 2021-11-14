@@ -44,8 +44,8 @@ export type MineralProto = {
 export type ControllerProto = {
   id: Id<StructureController>;
   pos: RoomPosition;
-  owner?: { name: string; level: number };
-  reserver?: { name: string; ticks: number };
+  owner?: { username: string; level: number };
+  reservation?: { username: string; ticksToEnd: number };
 };
 
 type ControllerMemoryList =
@@ -53,26 +53,29 @@ type ControllerMemoryList =
   | [string, string, 'owner' | 'reserver', string, number];
 
 export class RoomIntel {
-  private roomName: string;
+  protected roomName: string;
 
   constructor(roomName: string) {
     this.roomName = roomName;
 
     // Initialize memory
+    if (!Memory.rooms) {
+      Memory.rooms = {};
+    }
     if (!Memory.rooms[roomName]) {
       Memory.rooms[roomName] = {};
     }
   }
 
-  private get room(): Room | undefined {
+  protected get room(): Room | undefined {
     return Game.rooms[this.roomName];
   }
 
-  private get memory(): RoomMemory {
+  protected get memory(): RoomMemory {
     return Memory.rooms[this.roomName];
   }
 
-  private updateMemoryTick(): void {
+  protected updateMemoryTick(): void {
     this.memory.tick = Game.time;
   }
 
@@ -86,9 +89,9 @@ export class RoomIntel {
   }
 
   public get controller(): StructureController | ControllerProto | undefined {
-    this.updateMemoryTick();
-
     return cacheInTick(this.roomName + '_intel_controller', () => {
+      this.updateMemoryTick();
+
       // If we have visibility, add new entry or update owner/reserver
       if (this.room) {
         if (this.memory.controller !== false) {
@@ -140,13 +143,13 @@ export class RoomIntel {
       if (this.memory.controller.length === 5) {
         if (this.memory.controller[2] === 'owner') {
           proto.owner = {
-            name: this.memory.controller[3],
+            username: this.memory.controller[3],
             level: this.memory.controller[4],
           };
         } else {
-          proto.reserver = {
-            name: this.memory.controller[3],
-            ticks: this.memory.controller[4],
+          proto.reservation = {
+            username: this.memory.controller[3],
+            ticksToEnd: this.memory.controller[4],
           };
         }
       }
@@ -157,10 +160,9 @@ export class RoomIntel {
 
   /** Returns Source[] if we have vision, RoomPosition[] if no vision but we did in the past */
   public get sources(): (Source | SourceProto)[] {
-    this.updateMemoryTick();
-
     return cacheInTick(this.roomName + '_intel_sources', () => {
       const room = this.room;
+      this.updateMemoryTick();
 
       // Populate memory if not defined, or return if no vision
       if (!this.memory.sources) {
@@ -198,9 +200,9 @@ export class RoomIntel {
 
   /** Get mineral in this room if available */
   public get mineral(): Mineral | MineralProto | undefined {
-    this.updateMemoryTick();
-
     return cacheInTick(this.roomName + '_intel_mineral', () => {
+      this.updateMemoryTick();
+
       const room = this.room;
 
       // Populate memory if not defined, or return if no vision
@@ -230,7 +232,7 @@ export class RoomIntel {
       }
 
       // Return proto object if we don't have vision
-      return <MineralProto>{
+      return {
         id: unpackId<Mineral>(this.memory.mineral[0]),
         pos: unpackCoordAsPos(this.memory.mineral[1], this.roomName),
         type: this.memory.mineral[2],

@@ -1,16 +1,18 @@
 import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 import { LifetimeHarvesterProcessData } from '../lifetime/harvester';
-import { packPos, unpackId } from 'utils/packrat';
+import { unpackId } from 'utils/packrat';
 import { config } from 'config';
-import { cacheInTick } from 'utils/cache';
 import { LifetimeTransporterProcessData } from '../lifetime/transporter';
-import { carryPartsNeeded } from 'utils/calculations/transportation';
 import { workRate } from 'utils/calculations/bodyParts';
+import { shouldStillAbandon } from 'utils/calculations/expansion';
 
 export interface SourceProcessData extends ColonySubProcessData {
   /** Packed source ID */
   source: string;
+
+  /** Packed source pos */
+  sourcePos: string;
 
   /** Harvester creep names */
   harvesters: string[];
@@ -26,17 +28,19 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     // Stop process if colony ended
     const colonyProcess = this.getColonyProcess();
 
-    if (!colonyProcess || colonyProcess!.complete || !colonyProcess.colony) {
+    if (
+      !colonyProcess ||
+      colonyProcess!.complete ||
+      !this.colony ||
+      shouldStillAbandon(this.colony.roomName) ||
+      !this.data.source ||
+      !this.data.sourcePos
+    ) {
       this.complete = true;
       return;
     }
 
     const source = Game.getObjectById(unpackId<Source>(this.data.source));
-
-    // Probably just lost room vision, wait
-    if (!source) {
-      return;
-    }
 
     // Remove dead creeps
     this.data.harvesters = this.data.harvesters.filter(
@@ -48,9 +52,11 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
 
     // Spawn more harvesters if needed,
     // but make sure there are enough open spots around it
+    // Unless no vision of a remote, then spawn 1 to gain vision
     if (
-      this.harvestRate() < this.maxHarvestRate(source) &&
-      this.data.harvesters.length < source.pos.getAdjacentPositions(1).length
+      (!source || this.harvestRate() < this.maxHarvestRate(source)) &&
+      this.data.harvesters.length <
+        (source?.pos.getAdjacentPositions(1).length ?? 1)
     ) {
       const creepName = this.spawnCreep(
         this.name + 'harvester',
@@ -70,14 +76,19 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
             colonyProcess: this.data.colonyProcess,
             creep: creepName,
             source: this.data.source,
-            sourcePos: packPos(source.pos),
+            sourcePos: this.data.sourcePos,
           },
           this.name
         );
       }
     }
 
-    const shouldSpawn = this.carryPartsNeeded(
+    // If we don't have vision, we dont' have harvesters there harvesting yet, so wait
+    if (!source) {
+      return;
+    }
+
+    const shouldSpawnTransporter = this.carryPartsNeeded(
       Math.min(this.harvestRate(), this.maxHarvestRate(source)),
       this.data.transporters,
       this.colony!.roomPlanner.bunkerCenter ||
@@ -86,7 +97,7 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     );
 
     // Spawn more transporters if needed
-    if (shouldSpawn) {
+    if (shouldSpawnTransporter) {
       const creepName = this.spawnCreep(
         this.name + 'transporter',
         'transporter-' + this.data.source,

@@ -12,6 +12,9 @@ export interface MoveProcessData extends ProcessData {
 
   /** Range to pos */
   range: number;
+
+  /** Ignore roads/swamps? */
+  offRoad?: boolean;
 }
 
 export class MoveProcess extends Process<MoveProcessData> {
@@ -47,12 +50,17 @@ export class MoveProcess extends Process<MoveProcessData> {
       return;
     }
 
-    this.move(creep, targetPos);
+    this.move(creep, targetPos, {
+      range: this.data.range,
+      offRoad: this.data.offRoad,
+    });
   }
 
-  move(creep: Creep, target: RoomPosition): void {
-    creep.travelTo(target, {
-      range: this.data!.range,
-    });
+  move(
+    creep: Creep,
+    target: RoomPosition,
+    opts: { range: number; offRoad?: boolean }
+  ): void {
+    creep.travelTo(target, opts);
   }
 }

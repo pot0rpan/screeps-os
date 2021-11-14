@@ -1,0 +1,80 @@
+import { config } from 'config';
+import { ProcessType } from '..';
+import { LifetimeReserverProcessData } from '../lifetime/reserver';
+import { ColonySubProcess, ColonySubProcessData } from './colony';
+
+export interface ReservationManagementProcessData extends ColonySubProcessData {
+  /** Names of reserver creeps */
+  reservers: string[];
+
+  /** Outpost room name */
+  roomName: string;
+}
+
+/** Handles base planning, construction, and repairs */
+export class ReservationManagementProcess extends ColonySubProcess<ReservationManagementProcessData> {
+  type: ProcessType = 'RESERVATION_MGMT';
+
+  private MIN_RESERVE_THRESHOLD = 2500;
+
+  run() {
+    // Stop process if colony ended
+    const colonyProcess = this.getColonyProcess();
+
+    if (
+      !colonyProcess ||
+      colonyProcess!.complete ||
+      !this.colony ||
+      !this.colony.outpostNames.includes(this.data.roomName)
+    ) {
+      this.complete = true;
+      return;
+    }
+
+    // Remove dead creeps
+    this.data.reservers = this.data.reservers.filter(name => Game.creeps[name]);
+
+    // Spawn reserver if needed
+    if (this.shouldSpawnReserver()) {
+      const creepName = this.spawnCreep(
+        this.name + 'reserver',
+        'reserver',
+        'reserver',
+        config.priority.RESERVER,
+        this.name
+      );
+
+      if (creepName) {
+        this.data.reservers.push(creepName);
+        this.kernel.spawnProcess<LifetimeReserverProcessData>(
+          'RESERVER',
+          'lifetime-' + creepName,
+          config.priority.RESERVER,
+          {
+            creep: creepName,
+            colonyProcess: this.data.colonyProcess,
+            roomName: this.data.roomName,
+          },
+          this.name
+        );
+      }
+    } else {
+      this.colony.removeFromSpawnQueue(this.name + 'reserver');
+    }
+  }
+
+  private shouldSpawnReserver(): boolean {
+    // Max of 1 reserver for now
+    if (this.data.reservers.length) return false;
+
+    const controller = Game.rooms[this.data.roomName]?.controller;
+
+    // If we don't have visibility, go ahead and spawn a reserver
+    // It may not be needed, or it may be the only way to get vision again
+    if (!controller) return true;
+
+    return (
+      (controller.reservation?.ticksToEnd || 0) < this.MIN_RESERVE_THRESHOLD
+    );
+  }
+}

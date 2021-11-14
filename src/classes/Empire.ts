@@ -30,7 +30,7 @@ export class Empire {
         CONTROLLER: BUDGET_PRIORITY_NORMAL,
         DEFENSE: BUDGET_PRIORITY_NORMAL,
       },
-      rooms: [],
+      outposts: [],
     };
   }
 

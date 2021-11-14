@@ -14,6 +14,7 @@ import { cacheInTick } from 'utils/cache';
 import { carryPartsNeeded } from 'utils/calculations/transportation';
 import { bodyCostPerTick } from 'utils/calculations/energy';
 import { ColonyDefenseProcessData } from './defense';
+import { OutpostsManagementProcessData } from './outposts';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -72,6 +73,15 @@ export class ColonyProcess extends Process<ColonyProcessData> {
       config.priority.DEFENSE_MGMT,
       { colonyProcess: this.name, defenders: [], assassins: [], masons: [] }
     );
+
+    if (config.USE_OUTPOSTS) {
+      this.kernel.spawnProcessIfNotExists<OutpostsManagementProcessData>(
+        'OUTPOSTS_MGMT',
+        this.name + '-OUTPOSTS_MGMT',
+        config.priority.OUTPOSTS_MGMT,
+        { colonyProcess: this.name, scouts: [] }
+      );
+    }
 
     this.stats();
   }
