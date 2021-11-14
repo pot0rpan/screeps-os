@@ -58,7 +58,7 @@ export class Kernel {
 
   public setCpuLimit(): void {
     // TODO: Vary limit based on bucket
-    this.limit = Game.cpu.limit ?? 20; // Undefined in sim
+    this.limit = 15; // Game.cpu.limit ?? 20; // Undefined in sim
   }
 
   /** Load and initialize processes from memory upon global reset */
@@ -246,16 +246,27 @@ export class Kernel {
     let y = 1;
 
     for (const proc of procs) {
-      visual.text(proc.priority + ' - ' + proc.cpu + ' - ' + proc.name, 1, y, {
-        align: 'left',
-        color: proc.suspend
-          ? '#4488ff'
-          : proc.ticked < Game.time
-          ? '#ff4488'
-          : undefined,
-        font: 0.4,
-        opacity: 0.3,
-      });
+      visual.text(
+        proc.priority +
+          ' (' +
+          (proc.suspend ? 0 : '+' + (Game.time - proc.ticked)) +
+          ') - ' +
+          proc.cpu +
+          ' - ' +
+          proc.name,
+        1,
+        y,
+        {
+          align: 'left',
+          color: proc.suspend
+            ? '#4488ff'
+            : proc.ticked < Game.time
+            ? '#ff4488'
+            : undefined,
+          font: 0.4,
+          opacity: 0.3,
+        }
+      );
       y += 0.5;
     }
   }
