@@ -167,7 +167,27 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       return;
     }
 
-    // Spawn defenders
+    // Handle safemode activation if non-Invaders breached bunker
+    const bunkerCenter = this.colony!.roomPlanner.bunkerCenter;
+    if (
+      bunkerCenter &&
+      hostiles.find(
+        creep => !creep.isInvader() && creep.pos.getRangeTo(bunkerCenter) <= 3
+      )
+    ) {
+      const controller = room.controller;
+      if (
+        controller?.safeModeAvailable &&
+        !controller.safeMode &&
+        controller.activateSafeMode() === 0
+      ) {
+        Game.notify(room.name + ': Activated safe mode at tick ' + Game.time);
+      }
+    }
+
+    // Spawn defenders if no safe mode
+    if (room.controller?.safeMode) return;
+
     const maxHostileHeal = getMaxHeal(hostiles);
     const maxHostileDamage = getMaxDamage(hostiles);
     const maxDamage = getMaxDamage(defenders);
