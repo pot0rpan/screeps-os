@@ -49,10 +49,14 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
 
     // Handle expansion
     this.handleExpansion();
+
+    // Visualize scout data
+    this.mapVisuals();
   }
 
   private spawnScouts(): void {
-    if (this.colony!.rcl > 2 && this.data.scouts.length < 2) {
+    // Spawn scouts at RCL 2 so everything is scouted by 3
+    if (this.colony!.rcl > 1 && this.data.scouts.length < 2) {
       const creepName = this.spawnCreep(
         this.name + 'scout',
         'scout',
@@ -177,5 +181,23 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
     }
 
     return 0;
+  }
+
+  private mapVisuals(): void {
+    for (const roomName of this.data.candidates!) {
+      const mem = Memory.rooms[roomName];
+      if (!mem?.tick) continue;
+      Game.map.visual.text(
+        '' + (mem.tick - Game.time),
+        new RoomPosition(25, 25, roomName)
+      );
+    }
+
+    for (const creepName of this.data.scouts) {
+      Game.map.visual.circle(
+        new RoomPosition(8, 42, Game.creeps[creepName].room.name),
+        { fill: '#44ff88', radius: 4 }
+      );
+    }
   }
 }
