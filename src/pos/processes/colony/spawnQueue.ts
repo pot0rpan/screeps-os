@@ -52,13 +52,22 @@ export class SpawnQueueProcess extends ColonySubProcess {
         nextToSpawn.limit
       );
 
-      if (cost > spawn.room.energyAvailable || !body.length) {
+      if (!body.length) {
+        this.logger.debug(
+          this,
+          'waiting for more extensions to spawn',
+          nextToSpawn.type
+        );
+        continue;
+      }
+
+      if (cost > spawn.room.energyAvailable) {
         this.logger.debug(
           this,
           'waiting for energy to spawn',
           nextToSpawn.type
         );
-        continue;
+        break;
       }
 
       if (
