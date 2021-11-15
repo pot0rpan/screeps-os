@@ -31,56 +31,56 @@ export class SpawnQueueProcess extends ColonySubProcess {
       )
     );
 
-    const nextToSpawn = this.colony.getNextInSpawnQueue();
+    if (this.room()!.energyAvailable < 300) return;
 
-    if (nextToSpawn) {
+    let ignoreKeys: string[] = [];
+
+    const spawn = this.colony.spawns.find(spawn => !spawn.spawning);
+    if (!spawn) return;
+
+    while (true) {
+      const nextToSpawn = this.colony.getNextInSpawnQueue(ignoreKeys);
+
+      if (!nextToSpawn) break;
+      ignoreKeys.push(nextToSpawn.key);
+
       this.logger.debug('nextToSpawn:', JSON.stringify(nextToSpawn, null, 2));
 
-      const spawn = this.colony.spawns.find(spawn => !spawn.spawning);
+      const { body, cost } = this.kernel.data.creepBuilder.build(
+        nextToSpawn.type,
+        spawn.room.energyCapacityAvailable,
+        nextToSpawn.limit
+      );
 
-      if (spawn) {
-        const { body } = this.kernel.data.creepBuilder.build(
-          nextToSpawn.type,
-          spawn.room.energyCapacityAvailable,
-          nextToSpawn.limit
-        );
-
-        if (body.length) {
-          if (
-            spawn.spawnCreep(body, nextToSpawn.name, {
-              memory: { homeRoom: this.colony.roomName },
-            }) === OK
-          ) {
-            this.logger.info('spawning', nextToSpawn.type, nextToSpawn.name);
-
-            spawn.memory.key = nextToSpawn.key;
-            this.colony.removeFromSpawnQueue(nextToSpawn.key);
-
-            if (nextToSpawn.suspendProc) {
-              this.logger.debug(
-                this,
-                'suspending process',
-                nextToSpawn.suspendProc
-              );
-              const suspendProc = this.kernel.getProcess(
-                nextToSpawn.suspendProc
-              );
-              if (suspendProc) suspendProc.suspend = 1;
-            }
-          }
-        } else {
-          this.logger.debug(
-            this,
-            'waiting for energy to spawn',
-            nextToSpawn.type
-          );
-        }
-      } else {
+      if (cost > spawn.room.energyAvailable || !body.length) {
         this.logger.debug(
           this,
           'waiting for energy to spawn',
           nextToSpawn.type
         );
+        continue;
+      }
+
+      if (
+        spawn.spawnCreep(body, nextToSpawn.name, {
+          memory: { homeRoom: this.colony.roomName },
+        }) === OK
+      ) {
+        this.logger.info('spawning', nextToSpawn.type, nextToSpawn.name);
+
+        spawn.memory.key = nextToSpawn.key;
+        this.colony.removeFromSpawnQueue(nextToSpawn.key);
+
+        if (nextToSpawn.suspendProc) {
+          this.logger.debug(
+            this,
+            'suspending process',
+            nextToSpawn.suspendProc
+          );
+          const suspendProc = this.kernel.getProcess(nextToSpawn.suspendProc);
+          if (suspendProc) suspendProc.suspend = 1;
+        }
+        break;
       }
     }
   }

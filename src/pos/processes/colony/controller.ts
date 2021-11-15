@@ -124,6 +124,9 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
 
   /** Remaining upgrade parts to use full budget */
   private upgradePartsNeeded(): number {
+    // TODO: Count actual max based on positions around container
+    if (this.data.upgraders.length >= 4) return 0;
+
     return Math.ceil(
       this.getBudget(
         'CONTROLLER',

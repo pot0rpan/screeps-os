@@ -166,19 +166,21 @@ export class RoomPlanner {
         25
       );
 
-      global.ex(this.plans);
-
       // Save to memory
-      Memory.POS.colonies[this.colony.roomName].plans = {};
-      Memory.POS.colonies[this.colony.roomName].plansRcl = this.plansRcl;
+      this.savePlansToMemory();
+    }
+  }
 
-      for (const structureType in this.plans) {
-        const plans = this.plans[structureType as BuildableStructureConstant];
-        if (plans?.length) {
-          Memory.POS.colonies[this.colony.roomName].plans[
-            structureType as BuildableStructureConstant
-          ] = packPosList(plans);
-        }
+  private savePlansToMemory(): void {
+    Memory.POS.colonies[this.colony.roomName].plans = {};
+    Memory.POS.colonies[this.colony.roomName].plansRcl = this.plansRcl || {};
+
+    for (const structureType in this.plans) {
+      const plans = this.plans[structureType as BuildableStructureConstant];
+      if (plans?.length) {
+        Memory.POS.colonies[this.colony.roomName].plans[
+          structureType as BuildableStructureConstant
+        ] = packPosList(plans);
       }
     }
   }
@@ -447,6 +449,8 @@ export class RoomPlanner {
       this.planContainerPos(source, ret.path);
       this.addRoadsToPlans(ret.path.slice(0, -1), minRcl);
     }
+
+    this.savePlansToMemory();
   }
 
   /** Adds road plans as cost of 1, all other non-walkable plans as 0xff */

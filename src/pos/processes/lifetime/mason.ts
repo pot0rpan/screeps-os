@@ -169,12 +169,22 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
   }
 
   findWorkTarget(): WorkTarget | undefined {
-    const damagedStructures = this.room()!.find(FIND_STRUCTURES, {
-      filter: this.room()?.memory.defcon?.level
-        ? struct =>
-            isDamaged(struct) && struct.structureType === STRUCTURE_RAMPART
-        : isDamaged,
-    });
+    const rooms = this.room()!.memory.defcon?.level
+      ? [this.colony!.room]
+      : this.colony!.allRooms;
+
+    let damagedStructures: Structure[] = [];
+
+    for (const room of rooms) {
+      damagedStructures = damagedStructures.concat(
+        room.find(FIND_STRUCTURES, {
+          filter: room.memory.defcon?.level
+            ? struct =>
+                isDamaged(struct) && struct.structureType === STRUCTURE_RAMPART
+            : isDamaged,
+        })
+      );
+    }
 
     if (damagedStructures.length) {
       return _.min(damagedStructures, 'hits');

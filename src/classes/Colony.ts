@@ -195,7 +195,7 @@ export class Colony {
     if (this.rcl < 2) return [];
     const sites: ConstructionSite[] = [];
 
-    for (const room of [this.room].concat(this.outposts)) {
+    for (const room of this.allRooms) {
       sites.push(...room.findConstructionSites());
     }
 
@@ -204,6 +204,10 @@ export class Colony {
 
   public get rcl(): number {
     return this.controller.level ?? 0;
+  }
+
+  public get allRooms(): Room[] {
+    return [this.room].concat(this.outposts);
   }
 
   public get room(): Room {
@@ -304,9 +308,18 @@ export class Colony {
     ].spawnQueue.filter(item => item.key !== key);
   }
 
-  public getNextInSpawnQueue(): SpawnQueueItem | undefined {
-    if (!Memory.POS.colonies[this.roomName].spawnQueue.length) return;
-    return _.max(Memory.POS.colonies[this.roomName].spawnQueue, 'priority');
+  public getNextInSpawnQueue(
+    ignoreKeys: string[] = []
+  ): SpawnQueueItem | undefined {
+    let queue = Memory.POS.colonies[this.roomName].spawnQueue;
+
+    if (ignoreKeys.length) {
+      queue = queue.filter(({ key }) => !ignoreKeys.includes(key));
+    }
+
+    if (!queue.length) return;
+
+    return _.max(queue, 'priority');
   }
 
   /** Add a new room to this colony, returns `true` if successful */

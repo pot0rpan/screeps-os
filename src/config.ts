@@ -9,7 +9,7 @@ import { isSim } from 'utils';
 
 const ticks: { [procType in ProcessType]?: number | false } = {
   CREEP_MGMT: 20,
-  CONSTRUCTION_MGMT: 50,
+  CONSTRUCTION_MGMT: 30,
   TRANSPORTER: 6,
 };
 
