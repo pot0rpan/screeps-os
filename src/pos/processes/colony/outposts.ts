@@ -82,7 +82,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
     }
   }
 
-  /** Get all rooms accessible from rooms adjacent to the main colony room, so max distance of 2 */
+  /** Get all rooms accessible from rooms adjacent to the main colony room, max distance of 1 */
   private getCandidateRooms(): string[] {
     const exits = Object.values(Game.map.describeExits(this.colony!.roomName));
 
@@ -92,7 +92,10 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
       for (const roomName of Object.values(
         Game.map.describeExits(adjacentRoom)
       )) {
-        if (roomName !== this.colony!.roomName) {
+        if (
+          roomName !== this.colony!.roomName &&
+          Game.map.getRoomLinearDistance(this.colony!.roomName, roomName) === 1
+        ) {
           rooms.add(roomName);
         }
       }
