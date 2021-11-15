@@ -1,3 +1,4 @@
+import { cacheInTick } from 'utils/cache';
 import { Colony } from './Colony';
 
 export type ColonyBudgetKey = 'CONTROLLER' | 'CONSTRUCTION' | 'DEFENSE';
@@ -29,13 +30,15 @@ export class Budget {
   }
 
   /** Get total energy available per tick */
-  private getTotalEnergy(): number {
-    return (
-      this.colony.sources.reduce(
-        (total, source) =>
-          total + (source instanceof Source ? source.energyCapacity : 0),
-        0
-      ) / ENERGY_REGEN_TIME
+  public getTotalEnergy(): number {
+    return cacheInTick(
+      this.colony.roomName + '_budget_getTotalEnergy',
+      () =>
+        this.colony.sources.reduce(
+          (total, source) =>
+            total + (source instanceof Source ? source.energyCapacity : 0),
+          0
+        ) / ENERGY_REGEN_TIME
     );
   }
 

@@ -89,11 +89,11 @@ export class ColonyProcess extends Process<ColonyProcessData> {
   stats(): void {
     const visual = new RoomVisual(this.colony.roomName);
     let x = 20;
-    let y = 1;
+    let y = 1.8;
 
     // Census
-    visual.text('Census', x, y++);
     const census = this.colony.census.get();
+    let total = 0;
     for (const type in census) {
       visual.text(
         type + ': ' + census[type as LifetimeProcessType]!.length,
@@ -102,7 +102,9 @@ export class ColonyProcess extends Process<ColonyProcessData> {
         { color: '#bbb', font: 0.5 }
       );
       y += 0.7;
+      total += census[type as LifetimeProcessType]!.length;
     }
+    visual.text('Creeps: ' + total, x, 1);
 
     // Tick
     visual.text('' + Game.time, 48, 1, { align: 'right', color: '#44ff88' });
@@ -113,9 +115,7 @@ export class ColonyProcess extends Process<ColonyProcessData> {
 
     // Budgets
     x = 30;
-    y = 1;
-
-    visual.text('Budgets', x, y++);
+    y = 1.8;
 
     const priorities = this.colony.budget.getBudgetPriorities();
     const budgets = this.colony.budget.getBudgets();
@@ -133,6 +133,8 @@ export class ColonyProcess extends Process<ColonyProcessData> {
       );
       y += 0.7;
     }
+
+    visual.text('Budget: ' + this.colony.budget.getTotalEnergy(), x, 1);
   }
 }
 
