@@ -95,7 +95,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
         this.priority - 2,
         { creep: this.data.creep, source: this.data.source }
       );
-    } else if (creep.store.getFreeCapacity() === 0) {
+    } else {
       if (this.data.link) {
         this.fork<TransferProcessData>(
           'TRANSFER',
