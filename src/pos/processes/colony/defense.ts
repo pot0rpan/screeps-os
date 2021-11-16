@@ -169,12 +169,17 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       return;
     }
 
-    // Handle safemode activation if non-Invaders breached bunker
+    // Handle safemode activation if non-Invaders breached bunker,
+    // or are at the controller and have CLAIM parts to attack it with
     const bunkerCenter = this.colony!.roomPlanner.bunkerCenter;
     if (
       bunkerCenter &&
       hostiles.find(
-        creep => !creep.isInvader() && creep.pos.getRangeTo(bunkerCenter) <= 3
+        creep =>
+          !creep.isInvader() &&
+          (creep.pos.getRangeTo(bunkerCenter) <= 3 ||
+            (creep.getActiveBodyparts(CLAIM) &&
+              creep.pos.isNearTo(room.controller!)))
       )
     ) {
       const controller = room.controller;
