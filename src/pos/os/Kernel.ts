@@ -57,8 +57,20 @@ export class Kernel {
   }
 
   public setCpuLimit(): void {
-    // TODO: Vary limit based on bucket
-    this.limit = Game.cpu.limit ?? 20; // Undefined in sim
+    // Undefined in sim
+    if (Game.cpu.limit === undefined) {
+      this.limit = 20;
+      return;
+    }
+
+    const bucketMin = 100;
+    const consecutiveTicks = 20;
+
+    // Vary limit based on bucket
+    this.limit = Math.min(
+      Game.cpu.limit + (Game.cpu.bucket - bucketMin) / consecutiveTicks,
+      Game.cpu.tickLimit - 10
+    );
   }
 
   /** Load and initialize processes from memory upon global reset */
