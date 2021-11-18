@@ -215,22 +215,25 @@ export class Kernel {
         this.logger.debug('Process ended:', proc);
       } else {
         // Handle suspend
+        if (proc.suspend !== false) {
+          // Set to current tick every tick this process is suspended
+          // Otherwise this process gets an unnecessary priority boost next time it runs
+          proc.ticked = Game.time;
 
-        // Decrement if number, remove when reaches 0
-        if (typeof proc.suspend === 'number') {
-          proc.suspend--;
+          if (typeof proc.suspend === 'number') {
+            // Decrement if number, remove when reaches 0
+            proc.suspend--;
 
-          if (proc.suspend <= 0) {
-            proc.suspend = false;
-          }
-        }
+            if (proc.suspend <= 0) {
+              proc.suspend = false;
+            }
+          } else if (typeof proc.suspend === 'string') {
+            // If string and the process it's waiting for doesn't exist, remove
+            const suspendProc = this.getProcess(proc.suspend);
 
-        // If string and the process it's waiting for doesn't exist, remove
-        if (typeof proc.suspend === 'string') {
-          const suspendProc = this.getProcess(proc.suspend);
-
-          if (!suspendProc || suspendProc.complete) {
-            proc.suspend = false;
+            if (!suspendProc || suspendProc.complete) {
+              proc.suspend = false;
+            }
           }
         }
 
@@ -261,7 +264,7 @@ export class Kernel {
       visual.text(
         proc.priority +
           ' (' +
-          (proc.suspend ? 0 : '+' + (Game.time - proc.ticked)) +
+          (proc.suspend ? '+0' : '+' + (Game.time - proc.ticked)) +
           ') - ' +
           proc.cpu +
           ' - ' +
