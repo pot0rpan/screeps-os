@@ -343,17 +343,28 @@ export class RoomPlanner {
   private planWallsRamparts(): void {
     const bunkerRamparts = this.plans![STRUCTURE_RAMPART] || [];
 
-    // Rectangle Array, the Rectangles will be protected by the returned tiles
-    const rectArray: Rectangle[] = [];
-    const padding = 3;
-
     // Protect bunker
     const center = this.bunkerCenter!;
-    let x1 = Math.max(center.x - 6 - padding, 0);
-    let y1 = Math.max(center.y - 6 - padding, 0);
-    let x2 = Math.min(center.x + 6 + padding, 49);
-    let y2 = Math.min(center.y + 6 + padding, 49);
-    rectArray.push({ x1, y1, x2, y2 });
+    const padding = 3;
+    const rectArray: Rectangle[] = [
+      {
+        x1: Math.max(center.x - 6 - padding, 0),
+        y1: Math.max(center.y - 6 - padding, 0),
+        x2: Math.min(center.x + 6 + padding, 49),
+        y2: Math.min(center.y + 6 + padding, 49),
+      },
+    ];
+
+    rectArray.push();
+
+    // Limit max range to 15
+    const maxRange = 15;
+    const bounds: Rectangle = {
+      x1: Math.max(center.x - maxRange, 0),
+      y1: Math.max(center.y - maxRange, 0),
+      x2: Math.min(center.x + maxRange, 49),
+      y2: Math.min(center.y + maxRange, 49),
+    };
 
     // Get Min cut
     // Positions is an array where to build walls/ramparts
@@ -362,7 +373,8 @@ export class RoomPlanner {
       rectArray,
       true,
       2,
-      false
+      false,
+      bounds
     );
 
     // Remove bunker ramparts, and replace with min cut if they will be cheaper
