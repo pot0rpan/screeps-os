@@ -1,4 +1,3 @@
-import { config } from 'config';
 import { packId, packPos, unpackId } from 'utils/packrat';
 import { ProcessType } from '..';
 import { BuildProcessData } from '../actions/build';
@@ -7,7 +6,10 @@ import { PickupProcessData } from '../actions/pickup';
 import { WithdrawProcessData } from '../actions/withdraw';
 import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
-type FillupTarget = Resource<RESOURCE_ENERGY> | StructureStorage;
+type FillupTarget =
+  | Resource<RESOURCE_ENERGY>
+  | StructureStorage
+  | StructureContainer;
 
 type WorkTarget = ConstructionSite; // | AnyStructure;
 
@@ -148,6 +150,37 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
   }
 
   findFillupTarget(): FillupTarget | undefined {
+    if (this.creep()!.room.name !== this.colony!.roomName) {
+      // Containers and dropped
+      const container =
+        this.creep()!.pos.findClosestByRange<StructureContainer>(
+          FIND_STRUCTURES,
+          {
+            filter: struct =>
+              struct.structureType === STRUCTURE_CONTAINER &&
+              struct.store.getUsedCapacity(RESOURCE_ENERGY) >
+                this.creep()!.store.getFreeCapacity(RESOURCE_ENERGY),
+          }
+        );
+
+      if (container) {
+        return container;
+      }
+
+      const dropped = this.creep()!.pos.findClosestByRange(
+        FIND_DROPPED_RESOURCES,
+        {
+          filter: res =>
+            res.resourceType === RESOURCE_ENERGY &&
+            res.amount > this.creep()!.store.getFreeCapacity(RESOURCE_ENERGY),
+        }
+      );
+
+      if (dropped) {
+        return dropped as Resource<RESOURCE_ENERGY>;
+      }
+    }
+
     const storage = this.colony!.storage;
 
     if (storage instanceof StructureStorage) {
