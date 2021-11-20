@@ -1,7 +1,7 @@
 import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 import { LifetimeHarvesterProcessData } from '../lifetime/harvester';
-import { unpackId } from 'utils/packrat';
+import { unpackId, unpackPos } from 'utils/packrat';
 import { config } from 'config';
 import { LifetimeTransporterProcessData } from '../lifetime/transporter';
 import { workRate } from 'utils/calculations/bodyParts';
@@ -50,6 +50,9 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
       name => Game.creeps[name]
     );
 
+    const spawnPriorityBoost =
+      unpackPos(this.data.sourcePos).roomName === this.colony.roomName ? 0 : -2;
+
     // Spawn more harvesters if needed,
     // but make sure there are enough open spots around it
     // Unless no vision of a remote, then spawn 1 to gain vision
@@ -62,7 +65,9 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
         this.name + 'harvester',
         'harvester-' + this.data.source,
         'harvester',
-        config.priority.HARVESTER - this.data.harvesters.length * 2,
+        config.priority.HARVESTER +
+          spawnPriorityBoost -
+          this.data.harvesters.length * 2,
         this.name
       );
 
@@ -102,7 +107,9 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
         this.name + 'transporter',
         'transporter-' + this.data.source,
         'transporter',
-        config.priority.TRANSPORTER - this.data.transporters.length * 2,
+        config.priority.TRANSPORTER +
+          spawnPriorityBoost -
+          this.data.transporters.length * 2,
         this.name
       );
 
