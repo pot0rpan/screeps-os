@@ -122,7 +122,7 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
       this.colony!.storage instanceof StructureStorage &&
       !this.data.fillers.length
     ) {
-      return Infinity;
+      return Number.MAX_SAFE_INTEGER;
     }
 
     return 0;

@@ -45,7 +45,7 @@ export class CreepBuilder {
     limit?: BodyPartLimit
   ): { body: BodyPartConstant[]; cost: number } {
     const defaults: Partial<BodyType> = {
-      sizeLimit: Infinity,
+      sizeLimit: Number.MAX_SAFE_INTEGER,
       ordered: false,
       prefix: [],
       suffix: [],
@@ -70,7 +70,7 @@ export class CreepBuilder {
         ? Math.ceil(
             limit[1] / _.sum(opts.pattern, part => (part === limit[0] ? 1 : 0))
           )
-        : Infinity
+        : Number.MAX_SAFE_INTEGER
     );
 
     if (numRepeats === 0) return { body: [], cost: 0 };

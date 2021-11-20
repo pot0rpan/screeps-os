@@ -95,6 +95,9 @@ export class ColonyProcess extends Process<ColonyProcessData> {
     const census = this.colony.census.get();
     let total = 0;
     for (const type in census) {
+      // Skip 0
+      if (!census[type as LifetimeProcessType]!.length) continue;
+
       visual.text(
         type + ': ' + census[type as LifetimeProcessType]!.length,
         x,
@@ -240,7 +243,7 @@ export abstract class ColonySubProcess<
     to?: RoomPosition | _HasRoomPosition
   ): boolean {
     return cacheInTick(this.name + '_carryPartsNeeded', () => {
-      if (!from || !to) return false; // -Infinity;
+      if (!from || !to) return false;
 
       const partsNeeded = carryPartsNeeded(resourcePerTick, from, to);
 
