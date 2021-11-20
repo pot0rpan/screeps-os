@@ -23,18 +23,19 @@ export type BodyPartLimit = [BodyPartConstant, number];
 
 const bodies: { [type in CreepType]: BodyType } = {
   harvester: { pattern: [WORK], suffix: [CARRY, MOVE], sizeLimit: 6 },
-  transporter: { pattern: [CARRY, CARRY, MOVE] },
+  transporter: { pattern: [CARRY, CARRY, MOVE], ordered: true },
   builder: {
     pattern: [WORK, CARRY, CARRY, MOVE],
     suffix: [MOVE],
     sizeLimit: 8,
+    ordered: true,
   },
   upgrader: { pattern: [WORK], suffix: [CARRY, MOVE], sizeLimit: 15 },
   mason: { pattern: [WORK, WORK, WORK, CARRY, MOVE, MOVE], ordered: true },
   defender: { pattern: [ATTACK, MOVE], ordered: true },
   scout: { pattern: [MOVE], sizeLimit: 1 },
   reserver: { pattern: [MOVE, CLAIM], sizeLimit: 3, ordered: true },
-  assassin: { pattern: [ATTACK, MOVE], sizeLimit: 6 },
+  assassin: { pattern: [ATTACK, MOVE], sizeLimit: 6, ordered: true },
 };
 
 export class CreepBuilder {
