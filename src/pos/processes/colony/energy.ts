@@ -73,6 +73,9 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
       );
     }
 
+    // Remove dead creeps
+    this.data.fillers = this.data.fillers.filter(name => Game.creeps[name]);
+
     // Spawn fillers if needed
     this.handleSpawningFillers();
   }
