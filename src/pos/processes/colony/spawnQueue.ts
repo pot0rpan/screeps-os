@@ -38,7 +38,9 @@ export class SpawnQueueProcess extends ColonySubProcess {
     const spawn = this.colony.spawns.find(spawn => !spawn.spawning);
     if (!spawn) return;
 
-    const isEmergency = !this.colony?.room.find(FIND_MY_CREEPS).length;
+    const isEmergency =
+      !this.colony.census.get().FILLER?.length &&
+      !this.colony.census.get().TRANSPORTER?.length;
 
     while (true) {
       const nextToSpawn = this.colony.getNextInSpawnQueue(ignoreKeys);
