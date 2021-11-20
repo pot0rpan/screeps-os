@@ -150,8 +150,21 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
   }
 
   findFillupTarget(): FillupTarget | undefined {
+    // Containers and dropped
     if (this.creep()!.room.name !== this.colony!.roomName) {
-      // Containers and dropped
+      const dropped = this.creep()!.pos.findClosestByRange(
+        FIND_DROPPED_RESOURCES,
+        {
+          filter: res =>
+            res.resourceType === RESOURCE_ENERGY &&
+            res.amount > this.creep()!.store.getFreeCapacity(RESOURCE_ENERGY),
+        }
+      );
+
+      if (dropped) {
+        return dropped as Resource<RESOURCE_ENERGY>;
+      }
+
       const container =
         this.creep()!.pos.findClosestByRange<StructureContainer>(
           FIND_STRUCTURES,
@@ -165,19 +178,6 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
 
       if (container) {
         return container;
-      }
-
-      const dropped = this.creep()!.pos.findClosestByRange(
-        FIND_DROPPED_RESOURCES,
-        {
-          filter: res =>
-            res.resourceType === RESOURCE_ENERGY &&
-            res.amount > this.creep()!.store.getFreeCapacity(RESOURCE_ENERGY),
-        }
-      );
-
-      if (dropped) {
-        return dropped as Resource<RESOURCE_ENERGY>;
       }
     }
 
