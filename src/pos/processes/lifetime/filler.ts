@@ -143,12 +143,18 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
   }
 
   findWorkTarget(): WorkTarget | undefined {
-    let target: WorkTarget | undefined =
-      this.creep()!.pos.findClosestByRange(
-        this.colony!.extensions.filter(ext =>
-          ext.store.getFreeCapacity(RESOURCE_ENERGY)
-        )
-      ) ?? undefined;
+    const extensions = this.colony!.extensions.filter(ext =>
+      ext.store.getFreeCapacity(RESOURCE_ENERGY)
+    );
+
+    // Cheap adjacent look first before finding by path
+    let target: WorkTarget | undefined = extensions.find(ext =>
+      ext.pos.isNearTo(this.creep()!)
+    );
+
+    if (!target) {
+      target = this.creep()!.pos.findClosestByPath(extensions) ?? undefined;
+    }
 
     if (!target) {
       target = this.colony!.spawns.find(spawn =>
