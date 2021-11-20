@@ -361,8 +361,6 @@ export class RoomPlanner {
       },
     ];
 
-    rectArray.push();
-
     // Limit max range to 15
     const maxRange = 15;
     const bounds: Rectangle = {
