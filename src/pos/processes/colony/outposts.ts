@@ -22,6 +22,8 @@ export interface OutpostsManagementProcessData extends ColonySubProcessData {
 export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManagementProcessData> {
   type: ProcessType = 'OUTPOSTS_MGMT';
 
+  private NUM_SCOUTS = 1;
+
   run() {
     // Stop process if colony ended
     const colonyProcess = this.getColonyProcess();
@@ -56,7 +58,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
 
   private spawnScouts(): void {
     // Spawn scouts at RCL 2 so everything is scouted by 3
-    if (this.colony!.rcl > 1 && this.data.scouts.length < 2) {
+    if (this.colony!.rcl > 1 && this.data.scouts.length < this.NUM_SCOUTS) {
       const creepName = this.spawnCreep(
         this.name + 'scout',
         'scout',
