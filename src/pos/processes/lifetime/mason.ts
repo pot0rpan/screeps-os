@@ -1,6 +1,6 @@
 import { config } from 'config';
 import { packId, packPos, unpackId } from 'utils/packrat';
-import { isDamaged } from 'utils/structure';
+import { isDamaged, shouldRepair } from 'utils/structure';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
 import { PickupProcessData } from '../actions/pickup';
@@ -185,6 +185,8 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
             : // Otherwise repair everything except containers that got replaced with links
               struct =>
                 isDamaged(struct) &&
+                (struct.structureType !== STRUCTURE_ROAD ||
+                  shouldRepair(struct)) &&
                 (struct.structureType !== STRUCTURE_CONTAINER ||
                   !struct.pos
                     .findInRange(FIND_MY_STRUCTURES, 1)
