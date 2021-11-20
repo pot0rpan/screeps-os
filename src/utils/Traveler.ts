@@ -11,6 +11,8 @@ declare global {
 
   interface CreepMemory {
     _trav?: TravelData;
+    /** Set when a creep is forcefully moved out of the way, creep name and tick */
+    _movedFor?: [string, number];
   }
 
   interface RoomMemory {
@@ -143,24 +145,33 @@ export class Traveler {
       state.stuckCount++;
       Traveler.circle(creep.pos, 'magenta', state.stuckCount * 0.2);
 
-      // TODO: this is pretty broken
-      // // If we're stuck because of another creep, make them move
-      // if (state.stuckCount > 1 && travelData.path?.length) {
-      //   const nextPos = Traveler.positionAtDirection(
-      //     creep.pos,
-      //     +travelData.path[0]
-      //   );
-      //   if (nextPos) {
-      //     const blockingCreep = nextPos
-      //       .lookFor(LOOK_CREEPS)
-      //       .find(crp => crp.my);
-      //     if (blockingCreep && !blockingCreep.fatigue) {
-      //       creep.say('excuse me');
-      //       blockingCreep.move(blockingCreep.pos.getDirectionTo(creep));
-      //       delete blockingCreep.memory._trav; // make moved creep repath next tick
-      //     }
-      //   }
-      // }
+      // If we're stuck because of our own creep, make them move
+      if (state.stuckCount > 1 && travelData.path?.length) {
+        const nextPos = Traveler.positionAtDirection(
+          creep.pos,
+          +travelData.path[0]
+        );
+        if (nextPos) {
+          const blockingCreep = nextPos.lookFor(LOOK_CREEPS).find(
+            crp =>
+              crp.my &&
+              // Make sure the creep in our way is not also moving and is able to move for us
+              (crp.memory._trav?.path?.length || 0) <= 1 &&
+              !crp.fatigue &&
+              // Stop infinite bouncing with 2 creeps
+              // If we moved for this creep, don't ask it to move
+              (!creep.memory._movedFor ||
+                creep.memory._movedFor[0] !== crp.name ||
+                Game.time - creep.memory._movedFor[1] > 10)
+          );
+          if (blockingCreep) {
+            creep.say('excuse me');
+            blockingCreep.move(blockingCreep.pos.getDirectionTo(creep));
+            delete blockingCreep.memory._trav; // make moved creep repath next tick
+            blockingCreep.memory._movedFor = [creep.name, Game.time];
+          }
+        }
+      }
     } else {
       state.stuckCount = 0;
     }
