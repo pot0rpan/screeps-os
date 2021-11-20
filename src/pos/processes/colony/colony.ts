@@ -117,7 +117,7 @@ export class ColonyProcess extends Process<ColonyProcessData> {
     visual.text('DEFCON Level: ' + defconLevel, 48, 2, { align: 'right' });
 
     // Budgets
-    x = 30;
+    x = 28;
     y = 1.8;
 
     const priorities = this.colony.budget.getBudgetPriorities();
@@ -138,6 +138,24 @@ export class ColonyProcess extends Process<ColonyProcessData> {
     }
 
     visual.text('Budget: ' + this.colony.budget.getTotalEnergy(), x, 1);
+
+    // Spawn Queue
+    x = 36;
+    y = 1.8;
+
+    const spawnQueue = Memory.POS.colonies[
+      this.colony.roomName
+    ].spawnQueue.sort((a, b) => b.priority - a.priority);
+
+    for (const req of spawnQueue) {
+      visual.text(req.priority + ' - ' + req.name.substr(0, 20), x - 3, y, {
+        color: '#bbb',
+        font: 0.5,
+        align: 'left',
+      });
+      y += 0.7;
+    }
+    visual.text('Spawn Queue: ' + spawnQueue.length, x, 1);
   }
 }
 
