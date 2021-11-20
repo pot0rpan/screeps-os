@@ -164,6 +164,17 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
         if (numSitesTotal >= this.MAX_CONSTRUCTION_SITES) return;
         if (numOfType >= maxAtThisRcl) break;
 
+        // Skip containers if link is already built
+        if (
+          structureType === STRUCTURE_CONTAINER &&
+          pos.roomName === this.colony!.roomName &&
+          pos
+            .findInRange<StructureLink>(FIND_MY_STRUCTURES, 1)
+            .find(struct => struct.structureType === STRUCTURE_LINK)
+        ) {
+          continue;
+        }
+
         // Skip old plans from abandoned outposts, but don't remove them
         // That way it's already planned if we decide to use the outpost again
         if (shouldStillAbandon(pos.roomName)) continue;

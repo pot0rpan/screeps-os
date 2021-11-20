@@ -179,9 +179,16 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
       damagedStructures = damagedStructures.concat(
         room.find(FIND_STRUCTURES, {
           filter: room.memory.defcon?.level
-            ? struct =>
+            ? // Only repair ramparts if defcon
+              struct =>
                 isDamaged(struct) && struct.structureType === STRUCTURE_RAMPART
-            : isDamaged,
+            : // Otherwise repair everything except containers that got replaced with links
+              struct =>
+                isDamaged(struct) &&
+                (struct.structureType !== STRUCTURE_CONTAINER ||
+                  !struct.pos
+                    .findInRange(FIND_MY_STRUCTURES, 1)
+                    .find(s => s.structureType === STRUCTURE_LINK)),
         })
       );
     }
