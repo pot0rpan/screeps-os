@@ -272,8 +272,14 @@ export class RoomPlanner {
     // ignoring first 2 positions to clear bunker center
     for (const pos of path.slice(2)) {
       // Don't place road on bunker center
-      if (pos.x === this.bunkerCenter!.x && pos.y === this.bunkerCenter!.y)
+      if (pos.x === this.bunkerCenter!.x && pos.y === this.bunkerCenter!.y) {
         continue;
+      }
+
+      // Don't try to place roads on exits
+      if (pos.x === 0 || pos.y === 0 || pos.x === 49 || pos.y === 49) {
+        continue;
+      }
 
       if (!this.plans!.road!.find(plan => plan.isEqualTo(pos))) {
         this.plans!.road!.push(pos);
