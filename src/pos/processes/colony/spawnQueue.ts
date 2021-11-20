@@ -38,6 +38,8 @@ export class SpawnQueueProcess extends ColonySubProcess {
     const spawn = this.colony.spawns.find(spawn => !spawn.spawning);
     if (!spawn) return;
 
+    const isEmergency = !this.colony?.room.find(FIND_MY_CREEPS).length;
+
     while (true) {
       const nextToSpawn = this.colony.getNextInSpawnQueue(ignoreKeys);
 
@@ -48,7 +50,9 @@ export class SpawnQueueProcess extends ColonySubProcess {
 
       const { body, cost } = this.kernel.data.creepBuilder.build(
         nextToSpawn.type,
-        spawn.room.energyCapacityAvailable,
+        isEmergency
+          ? spawn.room.energyAvailable
+          : spawn.room.energyCapacityAvailable,
         nextToSpawn.limit
       );
 

@@ -58,7 +58,7 @@ export class CreepBuilder {
     const patternCost = bodyCost(opts.pattern);
     const numRepeats = Math.min(
       // Size limit
-      opts.sizeLimit!,
+      opts.sizeLimit || Infinity,
       // Energy limit
       Math.floor((energy - prefixCost - suffixCost) / patternCost),
       // 50 part max limit

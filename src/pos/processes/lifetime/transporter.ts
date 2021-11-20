@@ -364,7 +364,10 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     // At this point we do have energy, use it accordingly
     const storage = this.colony!.storage;
 
-    if (storage instanceof StructureStorage) {
+    if (
+      storage instanceof StructureStorage &&
+      this.colony?.census.get().FILLER?.length
+    ) {
       target = storage;
     } else {
       // If we don't have storage, we don't have other creeps to fill spawn/extensions/towers either
