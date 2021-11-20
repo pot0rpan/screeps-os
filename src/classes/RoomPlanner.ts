@@ -97,18 +97,14 @@ export class RoomPlanner {
   }
 
   /** For CLI usage mostly */
-  public replan(bunkerCenter = false): void {
+  public replan(): void {
     // Delete memory
     Memory.POS.colonies[this.colony.roomName].plans = {};
     Memory.POS.colonies[this.colony.roomName].plansRcl = {};
-    if (bunkerCenter) {
-      delete Memory.POS.colonies[this.colony.roomName].bunkerCenter;
-    }
 
     // Delete cache
     delete this.plans;
     delete this.plansRcl;
-    if (bunkerCenter) delete this.bunkerCenter;
 
     // Replan everything
     this.run();
@@ -153,8 +149,8 @@ export class RoomPlanner {
       // Plan
       this.planBunker();
       this.planMainRoomRoutes();
-      this.planControllerProtection();
       this.planWallsRamparts();
+      this.planControllerProtection();
 
       for (const roomName of this.colony.outpostNames) {
         this.planOutpostRoutes(roomName, this.colony.rcl);
@@ -190,12 +186,6 @@ export class RoomPlanner {
       this.plans,
       generateBunkerPlans(this.bunkerCenter!)
     );
-
-    // Delay bunker ramparts until later
-    this.plans.rampart!.forEach(pos => {
-      this.plansRcl![STRUCTURE_RAMPART + '_' + packPos(pos)] =
-        serializePlansRcl(config.BUNKER_RCL);
-    });
   }
 
   private planControllerProtection(): void {
@@ -349,7 +339,10 @@ export class RoomPlanner {
     );
   }
 
+  /** Plan min cut ramparts, overwrite rampart plans with this if cheaper than bunker ramparts */
   private planWallsRamparts(): void {
+    const bunkerRamparts = this.plans![STRUCTURE_RAMPART] || [];
+
     // Rectangle Array, the Rectangles will be protected by the returned tiles
     const rectArray: Rectangle[] = [];
     const padding = 3;
@@ -364,7 +357,7 @@ export class RoomPlanner {
 
     // Get Min cut
     // Positions is an array where to build walls/ramparts
-    const positions = getCutTiles(
+    const minCutPositions = getCutTiles(
       this.colony.roomName,
       rectArray,
       true,
@@ -372,21 +365,31 @@ export class RoomPlanner {
       false
     );
 
-    // Add plans
-    positions.forEach(pos => {
-      // Skip duplicate controller protection
-      if (this.colony.controller.pos.isNearTo(pos.x, pos.y)) {
-        return;
-      }
+    // Remove bunker ramparts, and replace with min cut if they will be cheaper
+    if (minCutPositions.length < bunkerRamparts.length) {
+      console.log('MIN CUT RAMPARTS CHEAPER, DELETING BUNKER RAMPARTS');
+      this.plans![STRUCTURE_RAMPART] = [];
 
-      const rampartPos = new RoomPosition(pos.x, pos.y, this.colony.roomName);
+      // Add plans
+      minCutPositions.forEach(pos => {
+        // Skip duplicate controller protection
+        if (this.colony.controller.pos.isNearTo(pos.x, pos.y)) {
+          return;
+        }
 
-      // Add rampart to plans
-      this.plans![STRUCTURE_RAMPART]!.push(rampartPos);
+        // Add rampart to plans
+        this.plans![STRUCTURE_RAMPART]!.push(
+          new RoomPosition(pos.x, pos.y, this.colony.roomName)
+        );
+      });
+    } else {
+      console.log('MIN CUT RAMPARTS MORE EXPENSIVE, KEEPING BUNKER RAMPARTS');
+    }
 
-      // Add max rcl for the rampart since we switch to bunker ramparts later
-      this.plansRcl![STRUCTURE_RAMPART + '_' + packPos(rampartPos)] =
-        serializePlansRcl(undefined, config.BUNKER_RCL - 1);
+    // Delay ramparts until later, this handles both bunker and min cut versions
+    this.plans![STRUCTURE_RAMPART]!.forEach(pos => {
+      this.plansRcl![STRUCTURE_RAMPART + '_' + packPos(pos)] =
+        serializePlansRcl(config.RAMPARTS_RCL);
     });
   }
 

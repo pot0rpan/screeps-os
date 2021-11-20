@@ -243,23 +243,9 @@ export class Colony {
   }
 
   public get ramparts(): StructureRampart[] {
-    const ramparts = this.room.find<StructureRampart>(FIND_MY_STRUCTURES, {
+    return this.room.find<StructureRampart>(FIND_MY_STRUCTURES, {
       filter: struct => struct.structureType === STRUCTURE_RAMPART,
     });
-
-    // Filter out non-bunker ramparts if we've switched to bunker
-    if (this.rcl > config.BUNKER_RCL) {
-      const center =
-        this.roomPlanner.bunkerCenter ??
-        new RoomPosition(25, 25, this.roomName);
-
-      return ramparts.filter(
-        ramp =>
-          ramp.pos.getRangeTo(center) <= 6 || ramp.pos.isNearTo(this.controller)
-      );
-    }
-
-    return ramparts;
   }
 
   public addToSpawnQueue(

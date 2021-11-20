@@ -49,8 +49,8 @@ export const config = {
   /** Construction site limit for a single colony */
   MAX_CONSTRUCTION_SITES: 5,
 
-  /** When to switch from min cut to bunker ramparts */
-  BUNKER_RCL: 6,
+  /** When to start building ramparts */
+  RAMPARTS_RCL: 6,
 
   /** Tick intervals to suspend for to save CPU */
   ticks,
