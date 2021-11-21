@@ -1,3 +1,4 @@
+import { RoomIntel } from 'classes/RoomIntel';
 import { packId, packPos } from 'utils/packrat';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
@@ -25,28 +26,19 @@ export class LifetimeReserverProcess extends LifetimeProcess<LifetimeReserverPro
       return;
     }
 
-    if (creep.pos.roomName !== this.data.roomName) {
-      this.fork<MoveProcessData>(
-        'MOVE',
-        this.name + '-MOVE',
-        this.priority - 2,
-        {
-          creep: creep.name,
-          pos: packPos(new RoomPosition(25, 25, this.data.roomName)),
-          range: 20,
-        }
-      );
-      return;
-    }
+    const intel = new RoomIntel(this.data.roomName);
 
-    if (!creep.pos.isNearTo(creep.room.controller!)) {
+    if (
+      creep.pos.roomName !== this.data.roomName ||
+      !creep.pos.isNearTo(intel.controller!.pos)
+    ) {
       this.fork<MoveProcessData>(
         'MOVE',
         this.name + '-MOVE',
         this.priority - 2,
         {
           creep: creep.name,
-          pos: packPos(creep.room.controller!.pos),
+          pos: packPos(intel.controller!.pos),
           range: 1,
         }
       );
