@@ -412,6 +412,10 @@ export class RoomPlanner {
   /** Plan routes, called by Colony.addRoom() */
   public planOutpostRoutes(roomName: string, minRcl: number): void {
     const bunkerCenter = this.bunkerCenter!;
+    const safeRooms = this.colony.outpostNames.concat(
+      roomName,
+      this.colony.roomName
+    );
 
     const sources = this.colony.sources
       .filter(source => source.pos.roomName === roomName)
@@ -433,7 +437,12 @@ export class RoomPlanner {
       const ret = PathFinder.search(startPos, goal, {
         plainCost: 2,
         swampCost: 10,
+        maxOps: 5000,
         roomCallback: _roomName => {
+          if (_roomName !== roomName && !safeRooms.includes(_roomName)) {
+            return false;
+          }
+
           const cm = this.getPlanCostMatrix(undefined, _roomName);
 
           // Avoid getting too close to other sources
