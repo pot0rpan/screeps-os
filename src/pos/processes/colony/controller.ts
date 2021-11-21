@@ -5,6 +5,7 @@ import { LifetimeUpgraderProcessData } from '../lifetime/upgrader';
 import {
   BUDGET_PRIORITY_HIGH,
   BUDGET_PRIORITY_LOW,
+  BUDGET_PRIORITY_NONE,
   BUDGET_PRIORITY_NORMAL,
   ColonyBudgetPriority,
 } from 'classes/Budget';
@@ -40,10 +41,12 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
 
     // Update energy priority
     let priority: ColonyBudgetPriority = BUDGET_PRIORITY_NORMAL;
-    if (this.colony.controller.ticksToDowngrade < 5000) {
-      priority = BUDGET_PRIORITY_HIGH;
+    if (Memory.rooms[this.colony.roomName]?.defcon?.level) {
+      priority = BUDGET_PRIORITY_NONE;
     } else if (this.colony.rcl === 8) {
       priority = BUDGET_PRIORITY_LOW;
+    } else {
+      priority = BUDGET_PRIORITY_HIGH;
     }
     this.setBudgetPriority('CONTROLLER', priority);
 
