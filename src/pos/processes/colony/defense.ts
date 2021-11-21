@@ -91,15 +91,21 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
   }
 
   private updateDefconLevel(room: Room): number {
+    let hostiles = room.findHostiles();
+
+    // Don't get drained!
+    if (room.name === this.colony!.roomName) {
+      hostiles = hostiles.filter(creep => !creep.pos.isNearEdge());
+    }
+
     // Ignore Source Keeper in sim room, it's not realistic
-    const hostiles = isSim()
-      ? room.findHostiles().filter(creep => !creep.isSourceKeeper())
-      : room.findHostiles();
+    if (isSim()) {
+      hostiles = hostiles.filter(creep => !creep.isSourceKeeper());
+    }
 
     if (hostiles.length) {
       if (
-        hostiles.filter(creep => !creep.isInvader() && creep.isDangerous())
-          .length
+        hostiles.filter(creep => !creep.isNpc() && creep.isDangerous()).length
       ) {
         // Actual hostiles, set red
         room.memory.defcon = { level: DEFCON_RED, lastTick: Game.time };

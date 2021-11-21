@@ -12,6 +12,7 @@ declare global {
       colony: Colony,
       ignoreCreeps?: string[]
     ): StructureRampart | undefined;
+    isNearEdge(distance?: number): boolean;
   }
 }
 
@@ -70,5 +71,14 @@ export default (() => {
     }
 
     return;
+  };
+
+  RoomPosition.prototype.isNearEdge = function isNearEdge(distance = 3) {
+    return (
+      this.x < distance ||
+      this.x > 49 - distance ||
+      this.y < distance ||
+      this.y > 49 - distance
+    );
   };
 })();
