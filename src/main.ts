@@ -1,6 +1,7 @@
 import { Kernel } from 'pos/os/Kernel';
 import { json, ex, getUsername } from 'utils';
 import { ErrorMapper } from 'utils/ErrorMapper';
+import { generatePixel } from 'utils/pixel';
 
 import 'prototypes/Creep';
 import 'prototypes/Room';
@@ -30,7 +31,12 @@ global.ex = ex;
 const kernel = (global.kernel = new Kernel());
 
 export const loop = ErrorMapper.wrapLoop(() => {
-  console.log(`Current game tick is ${Game.time}`);
+  console.log('Tick: ' + Game.time);
+
+  if (Game.cpu.bucket < Game.cpu.limit) {
+    console.log('Bucket dangerously low, skipping tick');
+    return;
+  }
 
   const start = Game.cpu.getUsed();
 
@@ -48,4 +54,6 @@ export const loop = ErrorMapper.wrapLoop(() => {
     'Main loop CPU:',
     (Game.cpu.getUsed() - start).toFixed(2)
   );
+
+  generatePixel();
 });
