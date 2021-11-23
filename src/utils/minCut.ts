@@ -484,7 +484,6 @@ export function getCutTiles(
   const source = 2 * 50 * 50; // Position Source / Sink in Room-Graph
   const sink = 2 * 50 * 50 + 1;
   const count = graph.calcMinCut(source, sink);
-  // console.log('Number of Tiles in Cut:', count);
   const positions = [];
   if (count > 0) {
     const cutVertices = graph.getMinCut(source);
@@ -533,21 +532,17 @@ export function pruneDeadEnds(roomName: string, cutTiles: Coord[]) {
   let x: number;
   for (y = 0; y < 49; y++) {
     if (roomArray[0][y] === EXIT) {
-      console.log('prune: toExit', 0, y);
       unvisited.push(50 * y);
     }
     if (roomArray[49][y] === EXIT) {
-      console.log('prune: toExit', 49, y);
       unvisited.push(50 * y + 49);
     }
   }
   for (x = 0; x < 49; x++) {
     if (roomArray[x][0] === EXIT) {
-      console.log('prune: toExit', x, 0);
       unvisited.push(x);
     }
     if (roomArray[x][49] === EXIT) {
-      console.log('prune: toExit', x, 49);
       unvisited.push(2450 + x); // 50*49=2450
     }
   }
@@ -601,113 +596,4 @@ export function pruneDeadEnds(roomName: string, cutTiles: Coord[]) {
     }
   }
   return validCut;
-}
-
-/**
- * Example function: demonstrates how to get a min cut with 2 rectangles, which define a "to protect" area
- * @param roomName - the name of the room to use for the test, must be visible
- */
-export function testMinCut(colonyName: string, preferCloserBarriers = true) {
-  const colony = global.kernel.data.empire.getColony(colonyName);
-  if (!colony) {
-    return `Can't find colony to display min cut for: ${colonyName}`;
-  }
-
-  let cpu = Game.cpu.getUsed();
-
-  // Rectangle Array, the Rectangles will be protected by the returned tiles
-  const rectArray: Rectangle[] = [];
-  const padding = 3;
-
-  // Protect bunker
-  const center = colony.roomPlanner.bunkerCenter!;
-  let x1 = Math.max(center.x - 6 - padding, 0);
-  let y1 = Math.max(center.y - 6 - padding, 0);
-  let x2 = Math.min(center.x + 6 + padding, 49);
-  let y2 = Math.min(center.y + 6 + padding, 49);
-  rectArray.push({ x1, y1, x2, y2 });
-
-  // Protect controller
-  const controller = colony.controller;
-  x1 = Math.max(controller.pos.x - 1, 0);
-  y1 = Math.max(controller.pos.y - 1, 0);
-  x2 = Math.min(controller.pos.x + 1, 49);
-  y2 = Math.min(controller.pos.y + 1, 49);
-  rectArray.push({ x1, y1, x2, y2 });
-
-  // Get Min cut
-  // Positions is an array where to build walls/ramparts
-  const positions = getCutTiles(
-    colonyName,
-    rectArray,
-    preferCloserBarriers,
-    2,
-    true
-  );
-
-  positions.forEach((pos, i) => {
-    new RoomVisual(colonyName)
-      .circle(pos.x, pos.y, {
-        radius: 0.2,
-        fill: 'red',
-        opacity: 1,
-      })
-      .text('' + i, pos.x, pos.y - 0.2);
-  });
-
-  // Test output
-  // console.log('Positions returned', positions.length);
-  cpu = Game.cpu.getUsed() - cpu;
-  // console.log('Needed', cpu, ' cpu time');
-  global.kernel.logger.warn(
-    `preferCloserBarriers = ${preferCloserBarriers}; positions returned: ${positions.length};` +
-      ` CPU time: ${cpu}`
-  );
-  return 'Finished';
-}
-
-/**
- * Example function: demonstrates how to get a min cut with 2 rectangles, which define a "to protect" area
- * while considering a subset of the larger room.
- * @param roomName - the name of the room to use for the test, must be visible
- */
-export function testMinCutSubset(colonyName: string) {
-  const colony = global.kernel.data.empire.getColony(colonyName);
-  if (!colony) {
-    return `No colony: ${colonyName}`;
-  }
-  let cpu = Game.cpu.getUsed();
-  // Rectangle Array, the Rectangles will be protected by the returned tiles
-  const rectArray: Rectangle[] = [];
-  const padding = 3;
-
-  // Protect bunker
-  const center = colony.roomPlanner.bunkerCenter!;
-  let x1 = Math.max(center.x - 6 - padding, 0);
-  let y1 = Math.max(center.y - 6 - padding, 0);
-  let x2 = Math.min(center.x + 6 + padding, 49);
-  let y2 = Math.min(center.y + 6 + padding, 49);
-  rectArray.push({ x1, y1, x2, y2 });
-
-  // Protect controller
-  const controller = colony.controller;
-  x1 = Math.max(controller.pos.x - 1, 0);
-  y1 = Math.max(controller.pos.y - 1, 0);
-  x2 = Math.min(controller.pos.x + 1, 49);
-  y2 = Math.min(controller.pos.y + 1, 49);
-  rectArray.push({ x1, y1, x2, y2 });
-
-  // Get Min cut, returns the positions where ramparts/walls need to be
-  const positions = getCutTiles(colonyName, rectArray, true, Infinity, true, {
-    x1: 5,
-    y1: 5,
-    x2: 44,
-    y2: 44,
-  });
-
-  // Test output
-  console.log('Positions returned', positions.length);
-  cpu = Game.cpu.getUsed() - cpu;
-  console.log('Needed', cpu, ' cpu time');
-  return 'Finished';
 }
