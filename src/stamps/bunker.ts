@@ -150,6 +150,7 @@ const extension: BunkerPlan[] = [
   { dx: 1, dy: -5 },
   { dx: 0, dy: -5 },
   { dx: -1, dy: -5 },
+  { dx: -1, dy: -4 },
   { dx: -2, dy: -5 },
 ];
 
