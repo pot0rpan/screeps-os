@@ -77,12 +77,18 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
   }
 
   validateTask(taskType: ProcessType): boolean {
-    const hostile = Game.getObjectById(unpackId<Creep>(this.data.target!));
+    if (this.creep()!.room.name !== this.data.roomName) {
+      return true;
+    }
+
+    if (!this.data.target || !this.data.targetPos) return false;
+
+    // In target room
+    const hostile = Game.getObjectById(unpackId<Creep>(this.data.target));
     if (!hostile) return false;
 
     if (taskType === 'MOVE') {
-      const targetPos = unpackPos(this.data.targetPos!);
-
+      const targetPos = unpackPos(this.data.targetPos);
       // Check if creep moved
       if (!hostile.pos.isEqualTo(targetPos)) {
         return false;
