@@ -7,10 +7,14 @@ import { ControllerManagementProcessData } from './controller';
 import { ConstructionManagementProcessData } from './construction';
 import { LifetimeFillerProcessData } from '../lifetime/filler';
 import { ReservationManagementProcessData } from './reservation';
+import { LifetimeOperatorProcessData } from '../lifetime/operator';
 
 export interface EnergyManagementProcessData extends ColonySubProcessData {
   /** Names of filler creeps */
   fillers: string[];
+
+  /** Names of operator creeps */
+  operators: string[];
 }
 
 export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementProcessData> {
@@ -75,9 +79,14 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
 
     // Remove dead creeps
     this.data.fillers = this.data.fillers.filter(name => Game.creeps[name]);
+    this.data.operators = (this.data.operators || []).filter(
+      name => Game.creeps[name]
+    );
 
     // Spawn fillers if needed
     this.handleSpawningFillers();
+
+    this.handleSpawningOperators();
   }
 
   private handleSpawningFillers() {
@@ -89,16 +98,13 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
       return;
     }
 
-    const carryPartsRemaining = this.fillerCarryPartsNeeded();
-
-    if (carryPartsRemaining > 0) {
+    if (this.fillerCarryPartsNeeded()) {
       const creepName = this.spawnCreep(
         this.name + 'filler',
         'filler',
         'transporter',
         this.priority - 2 - this.data.fillers.length,
-        this.name,
-        [CARRY, carryPartsRemaining]
+        this.name
       );
 
       if (creepName) {
@@ -119,15 +125,56 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
     }
   }
 
-  private fillerCarryPartsNeeded(): number {
-    // TODO: Do better
-    if (
-      this.colony!.storage instanceof StructureStorage &&
-      !this.data.fillers.length
-    ) {
-      return Number.MAX_SAFE_INTEGER;
+  private fillerCarryPartsNeeded(): boolean {
+    if (this.colony!.storage instanceof StructureStorage) {
+      if (!this.data.fillers.length) {
+        return true;
+      }
+
+      if (
+        this.data.fillers.find(
+          name =>
+            (Game.creeps[name]?.ticksToLive || Infinity) <
+            Game.creeps[name]?.body.length * 3
+        )
+      ) {
+        return true;
+      }
     }
 
-    return 0;
+    return false;
+  }
+
+  private handleSpawningOperators() {
+    if (
+      this.colony!.rcl < 5 ||
+      this.data.operators.length ||
+      !this.colony!.centerLink?.isActive()
+    ) {
+      this.colony!.removeFromSpawnQueue(this.name + 'operator');
+      return;
+    }
+
+    const creepName = this.spawnCreep(
+      this.name + 'operator',
+      'operator',
+      'transporter',
+      this.priority - 2,
+      this.name
+    );
+
+    if (creepName) {
+      this.data.operators.push(creepName);
+      this.kernel.spawnProcess<LifetimeOperatorProcessData>(
+        'OPERATOR',
+        'lifetime-' + creepName,
+        config.priority.OPERATOR,
+        {
+          creep: creepName,
+          colonyProcess: this.data.colonyProcess,
+        },
+        this.name
+      );
+    }
   }
 }

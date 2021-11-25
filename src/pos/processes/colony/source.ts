@@ -27,12 +27,15 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
   run() {
     // Stop process if colony ended
     const colonyProcess = this.getColonyProcess();
+    const roomName = unpackPos(this.data.sourcePos).roomName;
 
     if (
       !colonyProcess ||
       colonyProcess!.complete ||
       !this.colony ||
       shouldStillAbandon(this.colony.roomName) ||
+      (roomName !== this.colony.roomName &&
+        !this.colony.outpostNames.includes(roomName)) ||
       !this.data.source ||
       !this.data.sourcePos
     ) {
@@ -56,7 +59,9 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     // Spawn more harvesters if needed,
     // but make sure there are enough open spots around it
     // Unless no vision of a remote, then spawn 1 to gain vision
+    // Don't spawn if the room is under attack
     if (
+      !Memory.rooms[roomName]?.defcon?.level &&
       (!source || this.harvestRate() < this.maxHarvestRate(source)) &&
       this.data.harvesters.length <
         (source?.pos.getAdjacentPositions(1).length ?? 1)
@@ -93,13 +98,15 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
       return;
     }
 
-    const shouldSpawnTransporter = this.carryPartsNeeded(
-      Math.min(this.harvestRate(), this.maxHarvestRate(source)),
-      this.data.transporters,
-      this.colony!.roomPlanner.bunkerCenter ||
-        new RoomPosition(25, 25, this.colony!.roomName),
-      source
-    );
+    const shouldSpawnTransporter =
+      !Memory.rooms[roomName]?.defcon?.level &&
+      this.carryPartsNeeded(
+        Math.min(this.harvestRate(), this.maxHarvestRate(source)),
+        this.data.transporters,
+        this.colony!.roomPlanner.bunkerCenter ||
+          new RoomPosition(25, 25, this.colony!.roomName),
+        source
+      );
 
     // Spawn more transporters if needed
     if (shouldSpawnTransporter) {

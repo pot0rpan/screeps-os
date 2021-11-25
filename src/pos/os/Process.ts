@@ -62,7 +62,7 @@ export abstract class Process<T extends ProcessData = ProcessData> {
       this.parent = kernel.getProcess(proc.parent);
     }
 
-    this.logger.info(this, 'started');
+    this.logger.debug(this, 'started');
   }
 
   run(): void {
@@ -96,9 +96,16 @@ export abstract class Process<T extends ProcessData = ProcessData> {
     this.suspend = false;
   }
 
-  resumeParent(): void {
+  /**
+   * Resume parent process, either this tick or next tick
+   * @param thisTick Resume parent this tick if it hasn't already ran? Default `true`
+   */
+  resumeParent(thisTick = true): void {
     if (this.parent) {
       this.parent.resume();
+      if (!thisTick) {
+        this.parent.ticked = Game.time;
+      }
     }
   }
 

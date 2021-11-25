@@ -4,17 +4,16 @@ import { ColonyProcessData } from 'pos/processes/colony/colony';
 import { LifetimeProcessData } from 'pos/processes/lifetime/Lifetime';
 import { Colony } from './Colony';
 
-type CensusData = { [type in LifetimeProcessType]?: string[] };
+type CensusData = { [type in LifetimeProcessType]: string[] };
 
 export class Census {
   private colony: Colony;
   private kernel: Kernel;
-  private creeps: CensusData;
+  private creeps!: CensusData;
 
   constructor(colony: Colony, kernel: Kernel) {
     this.colony = colony;
     this.kernel = kernel;
-    this.creeps = {};
 
     this.rebuildCensus();
   }
@@ -36,6 +35,20 @@ export class Census {
 
   /** Loop through living creeps and add to this.creeps if they're from this colony */
   private rebuildCensus(): void {
+    this.creeps = {
+      ASSASSIN: [],
+      BUILDER: [],
+      DEFENDER: [],
+      FILLER: [],
+      HARVESTER: [],
+      MASON: [],
+      OPERATOR: [],
+      RESERVER: [],
+      SCOUT: [],
+      TRANSPORTER: [],
+      UPGRADER: [],
+    };
+
     for (const name in Game.creeps) {
       const creepLifetimeProc = this.kernel.getProcess<LifetimeProcessData>(
         'lifetime-' + name

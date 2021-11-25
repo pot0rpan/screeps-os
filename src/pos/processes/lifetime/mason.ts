@@ -8,7 +8,10 @@ import { RepairProcessData } from '../actions/repair';
 import { WithdrawProcessData } from '../actions/withdraw';
 import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
-type FillupTarget = StructureStorage | Resource<RESOURCE_ENERGY>;
+type FillupTarget =
+  | StructureStorage
+  | Resource<RESOURCE_ENERGY>
+  | StructureContainer;
 
 type WorkTarget = Structure;
 
@@ -81,7 +84,8 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
       return;
     }
 
-    const range = this.data.state === 'fillup' ? 1 : 3;
+    const range =
+      this.data.state === 'fillup' ? 1 : target.pos.isNearEdge(3) ? 1 : 3;
 
     if (creep.pos.getRangeTo(target) > range) {
       this.fork<MoveProcessData>(
@@ -154,10 +158,48 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
   }
 
   findFillupTarget(): FillupTarget | undefined {
-    const storage = this.colony!.storage;
-    if (storage instanceof StructureStorage) return storage;
+    // Containers and dropped if in outpost
+    if (this.creep()!.room.name !== this.colony!.roomName) {
+      const dropped = this.creep()!.pos.findClosestByRange(
+        FIND_DROPPED_RESOURCES,
+        {
+          filter: res =>
+            res.resourceType === RESOURCE_ENERGY &&
+            res.amount > this.creep()!.store.getFreeCapacity(RESOURCE_ENERGY),
+        }
+      );
 
-    const dropped = storage?.findInRange(FIND_DROPPED_RESOURCES, 1, {
+      if (dropped) {
+        return dropped as Resource<RESOURCE_ENERGY>;
+      }
+
+      const container =
+        this.creep()!.pos.findClosestByRange<StructureContainer>(
+          FIND_STRUCTURES,
+          {
+            filter: struct =>
+              struct.structureType === STRUCTURE_CONTAINER &&
+              struct.store.getUsedCapacity(RESOURCE_ENERGY) >
+                this.creep()!.store.getFreeCapacity(RESOURCE_ENERGY),
+          }
+        );
+
+      if (container) {
+        return container;
+      }
+    }
+
+    const storage = this.colony!.storage;
+    let storagePos: RoomPosition | undefined;
+
+    if (storage instanceof StructureStorage) {
+      if (storage.store.getUsedCapacity(RESOURCE_ENERGY)) {
+        return storage;
+      }
+      storagePos = storage.pos;
+    }
+
+    const dropped = storagePos?.findInRange(FIND_DROPPED_RESOURCES, 1, {
       filter: res => res.resourceType === RESOURCE_ENERGY,
     }) as Resource<RESOURCE_ENERGY>[] | undefined;
 
@@ -175,15 +217,19 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
 
     let damagedStructures: Structure[] = [];
 
+    // Find any non-ramparts to repair in colony and outposts
     for (const room of rooms) {
       damagedStructures = damagedStructures.concat(
         room.find(FIND_STRUCTURES, {
           filter: room.memory.defcon?.level
-            ? // Only repair ramparts if defcon
+            ? // Only repair ramparts if defcon, ignore controller
               struct =>
-                isDamaged(struct) && struct.structureType === STRUCTURE_RAMPART
+                isDamaged(struct) &&
+                struct.structureType === STRUCTURE_RAMPART &&
+                !struct.pos.isNearTo(this.room()!.controller!)
             : // Otherwise repair everything except containers that got replaced with links
               struct =>
+                struct.structureType !== STRUCTURE_RAMPART &&
                 isDamaged(struct) &&
                 (struct.structureType !== STRUCTURE_ROAD ||
                   shouldRepair(struct)) &&
@@ -195,8 +241,15 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
       );
     }
 
+    // Repair ramparts if nothing else to repair
+    if (!damagedStructures.length) {
+      damagedStructures = this.colony!.room.find(FIND_STRUCTURES, {
+        filter: struct => struct.structureType === STRUCTURE_RAMPART,
+      });
+    }
+
     if (damagedStructures.length) {
-      return _.min(damagedStructures, 'hits');
+      return _.min(damagedStructures, struct => struct.hits / struct.hitsMax);
     }
 
     return;

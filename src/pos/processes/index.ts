@@ -33,6 +33,8 @@ import { ReservationManagementProcess } from './colony/reservation';
 import { ReserveProcess } from './actions/reserve';
 import { LifetimeReserverProcess } from './lifetime/reserver';
 import { LifetimeAssassinProcess } from './lifetime/assassin';
+import { LifetimeOperatorProcess } from './lifetime/operator';
+import { LinkQueueProcess } from './colony/linkQueue';
 
 export type SystemProcessType = 'INIT';
 
@@ -45,7 +47,11 @@ export type ManagementProcessType =
   | 'OUTPOSTS_MGMT'
   | 'RESERVATION_MGMT';
 
-export type ColonyProcessType = 'COLONY' | 'SOURCE' | 'SPAWN_QUEUE';
+export type ColonyProcessType =
+  | 'COLONY'
+  | 'SOURCE'
+  | 'SPAWN_QUEUE'
+  | 'LINK_QUEUE';
 
 type BasicProcessType =
   | 'MOVE'
@@ -72,7 +78,8 @@ export type LifetimeProcessType =
   | 'FILLER'
   | 'SCOUT'
   | 'RESERVER'
-  | 'ASSASSIN';
+  | 'ASSASSIN'
+  | 'OPERATOR';
 
 export type ProcessType =
   | SystemProcessType
@@ -93,6 +100,7 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   COLONY: ColonyProcess,
   SOURCE: SourceProcess,
   SPAWN_QUEUE: SpawnQueueProcess,
+  LINK_QUEUE: LinkQueueProcess,
 
   // Management
   ENERGY_MGMT: EnergyManagementProcess,
@@ -129,4 +137,5 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   SCOUT: LifetimeScoutProcess,
   RESERVER: LifetimeReserverProcess,
   ASSASSIN: LifetimeAssassinProcess,
+  OPERATOR: LifetimeOperatorProcess,
 };

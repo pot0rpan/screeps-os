@@ -11,6 +11,9 @@ export interface TransferProcessData extends ProcessData {
 
   /** Resource type to transfer */
   type: ResourceConstant;
+
+  /** Optional amount to transfer */
+  amount?: number;
 }
 
 export class TransferProcess extends Process<TransferProcessData> {
@@ -23,7 +26,7 @@ export class TransferProcess extends Process<TransferProcessData> {
     );
 
     if (creep && target) {
-      creep.transfer(target, this.data.type);
+      creep.transfer(target, this.data.type, this.data.amount);
     }
 
     this.complete = true;

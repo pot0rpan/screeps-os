@@ -9,7 +9,8 @@ export type CreepType =
   | 'defender'
   | 'scout'
   | 'reserver'
-  | 'assassin';
+  | 'assassin'
+  | 'operator';
 
 export type BodyType = {
   pattern: BodyPartConstant[];
@@ -36,6 +37,7 @@ const bodies: { [type in CreepType]: BodyType } = {
   scout: { pattern: [MOVE], sizeLimit: 1 },
   reserver: { pattern: [MOVE, CLAIM], sizeLimit: 3, ordered: true },
   assassin: { pattern: [ATTACK, MOVE], sizeLimit: 6, ordered: true },
+  operator: { pattern: [CARRY], sizeLimit: 16 },
 };
 
 export class CreepBuilder {

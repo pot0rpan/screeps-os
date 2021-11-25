@@ -26,12 +26,12 @@ export class Kernel {
   private limit = 0;
 
   /** Actual Process objects for each current process */
-  private processTable: { [name: string]: Process } = {};
+  readonly processTable: { [name: string]: Process } = {};
 
   /** List of process names yet to run this tick, sorted by highest priority */
   private toRunProcesses: string[] = [];
 
-  private cpuTable: { [name: string]: number } = {};
+  cpuTable: { [name: string]: number } = {};
 
   /** Global data accessible anywhere */
   public data: KernelSharedData;
@@ -43,6 +43,12 @@ export class Kernel {
 
     // Initialize memory
     if (!Memory.POS) {
+      // Reset ALL memory
+      for (const prop in Memory) {
+        if (prop !== 'creeps' && prop !== 'rooms') {
+          delete Memory[prop as keyof Memory];
+        }
+      }
       Memory.POS = { processTable: [], colonies: {} };
     }
 
@@ -177,7 +183,7 @@ export class Kernel {
   public runProcess(): string {
     const process = this.getHighestProcess();
 
-    this.logger.info('Running process:', process);
+    this.logger.debug('Running process:', process);
 
     const cpu = Game.cpu.getUsed();
 
@@ -195,6 +201,11 @@ export class Kernel {
     this.cpuTable[process.name] = Game.cpu.getUsed() - cpu;
     process.ticked = Game.time;
     return process.name;
+  }
+
+  public init(): void {
+    this.cpuTable = {};
+    this.toRunProcesses = [];
   }
 
   /** Prepare for end of tick
@@ -241,8 +252,6 @@ export class Kernel {
       }
     }
 
-    this.cpuTable = {};
-    this.toRunProcesses = [];
     Memory.POS.processTable = serializedProcs;
   }
 

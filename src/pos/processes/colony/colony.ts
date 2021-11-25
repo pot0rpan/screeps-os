@@ -15,6 +15,7 @@ import { carryPartsNeeded } from 'utils/calculations/transportation';
 import { bodyCostPerTick } from 'utils/calculations/energy';
 import { ColonyDefenseProcessData } from './defense';
 import { OutpostsManagementProcessData } from './outposts';
+import { LinkQueueProcessData } from './linkQueue';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -64,7 +65,7 @@ export class ColonyProcess extends Process<ColonyProcessData> {
       'ENERGY_MGMT',
       this.name + '-ENERGY_MGMT',
       config.priority.ENERGY_MGMT,
-      { colonyProcess: this.name, fillers: [] }
+      { colonyProcess: this.name, fillers: [], operators: [] }
     );
 
     this.kernel.spawnProcessIfNotExists<ColonyDefenseProcessData>(
@@ -80,6 +81,15 @@ export class ColonyProcess extends Process<ColonyProcessData> {
         this.name + '-OUTPOSTS_MGMT',
         config.priority.OUTPOSTS_MGMT,
         { colonyProcess: this.name, scouts: [] }
+      );
+    }
+
+    if (this.colony!.centerLink?.isActive()) {
+      this.kernel.spawnProcessIfNotExists<LinkQueueProcessData>(
+        'LINK_QUEUE',
+        this.name + '-LINK_QUEUE',
+        config.priority.LINK_QUEUE,
+        { colonyProcess: this.name }
       );
     }
 
@@ -196,7 +206,7 @@ export abstract class ColonySubProcess<
     type: CreepType,
     priority: number,
     suspendProc: string,
-    limit?: BodyPartLimit
+    opts: { limit?: BodyPartLimit; notify?: boolean } = {}
   ): string | false {
     if (!this.colony) return false;
 
@@ -212,7 +222,12 @@ export abstract class ColonySubProcess<
         key
       );
 
-      const creepName = this.colony.roomName + baseName + (Game.time % 10000);
+      const creepName =
+        this.colony.roomName +
+        '-' +
+        baseName +
+        '-' +
+        String.fromCharCode((Game.time % 10000) + 41);
 
       this.colony.addToSpawnQueue(
         key,
@@ -220,7 +235,7 @@ export abstract class ColonySubProcess<
         creepName,
         priority,
         suspendProc,
-        limit
+        opts
       );
 
       if (!this.data._spawning) this.data._spawning = {};

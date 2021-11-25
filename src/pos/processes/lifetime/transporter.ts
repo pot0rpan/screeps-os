@@ -141,6 +141,9 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
             }
           );
         }
+
+        // We pickup or withdraw as much as we can, so delete `from` target
+        delete this.data.from;
       }
     } else {
       if (!this.data.to) {
@@ -212,6 +215,9 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
             }
           );
         }
+
+        // We drop or transfer as much as we can, so delete `to` target
+        delete this.data.to;
       }
     }
   }
@@ -371,9 +377,12 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       target = storage;
     } else {
       // If we don't have storage, we don't have other creeps to fill spawn/extensions/towers either
-      target = this.colony!.extensions.find(
-        ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) > 0
-      );
+      target =
+        this.creep()!.pos.findClosestByRange(
+          this.colony!.extensions.filter(
+            ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) > 0
+          )
+        ) || undefined;
 
       if (!target) {
         target = this.colony!.spawns.find(

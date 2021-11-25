@@ -401,21 +401,11 @@ export class RoomPlanner {
     } else {
       console.log('MIN CUT RAMPARTS MORE EXPENSIVE, KEEPING BUNKER RAMPARTS');
     }
-
-    // Delay ramparts until later, this handles both bunker and min cut versions
-    this.plans![STRUCTURE_RAMPART]!.forEach(pos => {
-      this.plansRcl![STRUCTURE_RAMPART + '_' + packPos(pos)] =
-        serializePlansRcl(config.RAMPARTS_RCL);
-    });
   }
 
   /** Plan routes, called by Colony.addRoom() */
   public planOutpostRoutes(roomName: string, minRcl: number): void {
     const bunkerCenter = this.bunkerCenter!;
-    const safeRooms = this.colony.outpostNames.concat(
-      roomName,
-      this.colony.roomName
-    );
 
     const sources = this.colony.sources
       .filter(source => source.pos.roomName === roomName)
@@ -439,10 +429,6 @@ export class RoomPlanner {
         swampCost: 10,
         maxOps: 5000,
         roomCallback: _roomName => {
-          if (_roomName !== roomName && !safeRooms.includes(_roomName)) {
-            return false;
-          }
-
           const cm = this.getPlanCostMatrix(undefined, _roomName);
 
           // Avoid getting too close to other sources

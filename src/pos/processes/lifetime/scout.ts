@@ -26,6 +26,8 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
       return;
     }
 
+    creep.notifyWhenAttacked(false);
+
     // Scout room if we got there
     if (creep.room.name === this.data.nextRoom) {
       if (creep.room.name !== this.colony.roomName) {

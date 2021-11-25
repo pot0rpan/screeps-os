@@ -82,7 +82,8 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
       return;
     }
 
-    const range = this.data.state === 'fillup' ? 1 : 3;
+    const range =
+      this.data.state === 'fillup' ? 1 : target.pos.isNearEdge(3) ? 1 : 3;
 
     if (creep.pos.getRangeTo(target) > range) {
       this.fork<MoveProcessData>(
@@ -150,7 +151,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
   }
 
   findFillupTarget(): FillupTarget | undefined {
-    // Containers and dropped
+    // Containers and dropped if in outpost
     if (this.creep()!.room.name !== this.colony!.roomName) {
       const dropped = this.creep()!.pos.findClosestByRange(
         FIND_DROPPED_RESOURCES,

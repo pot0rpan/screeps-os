@@ -27,6 +27,7 @@ export class Empire {
     Memory.POS.colonies[roomName] = {
       rcls: [Game.time],
       spawnQueue: [],
+      linkQueue: [],
       plans: {},
       plansRcl: {},
       budget: {

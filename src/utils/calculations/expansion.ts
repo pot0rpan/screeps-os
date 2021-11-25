@@ -10,7 +10,7 @@ declare global {
 
 const SOURCE_SCORE = 100;
 const DISTANCE_COST = 0.5;
-const AVOID = Number.MIN_SAFE_INTEGER;
+const AVOID = -1;
 
 export function shouldStillAbandon(roomName: string): boolean {
   if (Memory.rooms[roomName].abandoned) {

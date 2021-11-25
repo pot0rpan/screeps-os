@@ -22,8 +22,9 @@ const priority: {
 } = {
   INIT: 99,
   COLONY: 90,
-  CREEP_MGMT: 80,
-  SPAWN_QUEUE: 80,
+  CREEP_MGMT: 85,
+  SPAWN_QUEUE: 84,
+  LINK_QUEUE: 83,
   // Any managers that spawn creeps must be lower priority than SPAWN_QUEUE
   DEFENSE_MGMT: 79,
   CONSTRUCTION_MGMT: 78,
@@ -33,13 +34,14 @@ const priority: {
   OUTPOSTS_MGMT: 71,
   RESERVATION_MGMT: 70,
 
-  FILLER: 66,
+  FILLER: 67,
+  OPERATOR: 66,
   MASON: 65,
   DEFENDER: 65,
   ASSASSIN: 64,
   HARVESTER: 64,
   TRANSPORTER: 63,
-  RESERVER: 63,
+  RESERVER: 61,
   BUILDER: 60,
   UPGRADER: 60,
   SCOUT: 50,
@@ -66,4 +68,13 @@ export const config = {
 
   /** Number of ticks to abandon an outpost after hostiles detected (not Invaders) */
   ABANDON_OUTPOSTS_TICKS: 50000,
+
+  /** Lower threshold for deeming a link "empty" and ready to receive energy */
+  MIN_LINK_ENERGY: 200,
+
+  /** Upper threshold for deeming a link "full" and ready to transfer energy */
+  MAX_LINK_ENERGY: 700,
+
+  /** Save stats to memory for Grafana */
+  EXPORT_STATS: true,
 };

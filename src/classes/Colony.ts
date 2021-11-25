@@ -9,7 +9,6 @@ import {
   RoomPlanner,
 } from './RoomPlanner';
 import { RoomIntel, SourceProto } from './RoomIntel';
-import { config } from 'config';
 import { shouldStillAbandon } from 'utils/calculations/expansion';
 import { Census } from './Census';
 import { Kernel } from 'pos/os/Kernel';
@@ -41,6 +40,9 @@ export interface ColonyMemory {
 
   /** Names of outposts, not main colony room */
   outposts: string[];
+
+  /** Link transfer queue */
+  linkQueue: LinkQueueItem[];
 }
 
 export interface SpawnQueueItem {
@@ -54,6 +56,20 @@ export interface SpawnQueueItem {
 
   /** Process to suspend for 1 tick upon spawning since creep won't be available until next tick */
   suspendProc?: string;
+
+  /** Internal, used to keep more real-time creep sizes */
+  _tick?: number;
+}
+
+export interface LinkQueueItem {
+  /** Packed link ID to tranfer energy from */
+  from: string;
+
+  /** Packed link ID to transfer energy to */
+  to: string;
+
+  /** Internal, used to remove stale requests */
+  ts: number;
 }
 
 export const SPAWN_STATE_WAIT = 'WAIT';
@@ -80,6 +96,11 @@ export class Colony {
     this.roomPlanner = new RoomPlanner(this);
     this.budget = new Budget(this);
     this.census = new Census(this, kernel);
+
+    // Backwards compat - remove later
+    if (!Memory.POS.colonies[this.roomName].linkQueue) {
+      Memory.POS.colonies[this.roomName].linkQueue = [];
+    }
   }
 
   /** Get all sources in main room and outposts */
@@ -105,23 +126,26 @@ export class Colony {
   }
 
   public get spawns(): StructureSpawn[] {
-    return this.room.find(FIND_MY_SPAWNS);
+    return this.room.find(FIND_MY_SPAWNS, {
+      filter: spawn => spawn.isActive(),
+    });
   }
 
   public get extensions(): StructureExtension[] {
     return this.room.find(FIND_MY_STRUCTURES, {
-      filter: struct => struct.structureType === STRUCTURE_EXTENSION,
+      filter: struct =>
+        struct.structureType === STRUCTURE_EXTENSION && struct.isActive(),
     });
   }
 
   public get storage(): StructureStorage | RoomPosition | undefined {
-    if (this.room.storage) return this.room.storage;
+    if (this.room.storage?.isActive()) return this.room.storage;
 
     return this.roomPlanner.plans?.storage?.[0];
   }
 
   public get terminal(): StructureTerminal | RoomPosition | undefined {
-    if (this.room.terminal) return this.room.terminal;
+    if (this.room.terminal?.isActive()) return this.room.terminal;
 
     return this.roomPlanner.plans?.terminal?.[0];
   }
@@ -159,9 +183,9 @@ export class Colony {
 
     return linkPos
       ?.lookFor(LOOK_STRUCTURES)
-      .find(struct => struct.structureType === STRUCTURE_LINK) as
-      | StructureLink
-      | undefined;
+      .find(
+        struct => struct.structureType === STRUCTURE_LINK && struct.isActive()
+      ) as StructureLink | undefined;
   }
 
   public get controller(): StructureController {
@@ -187,7 +211,17 @@ export class Colony {
   public get controllerLink(): StructureLink | undefined {
     return this.controller.pos
       .findInRange<StructureLink>(FIND_STRUCTURES, 2)
-      .find(struct => struct.structureType === STRUCTURE_LINK);
+      .find(
+        struct => struct.structureType === STRUCTURE_LINK && struct.isActive()
+      );
+  }
+
+  public get centerLink(): StructureLink | undefined {
+    return this.roomPlanner.bunkerCenter
+      ?.findInRange<StructureLink>(FIND_STRUCTURES, 1)
+      .find(
+        struct => struct.structureType === STRUCTURE_LINK && struct.isActive()
+      );
   }
 
   /** Returns all construction sites in main room and outposts, main room sites first */
@@ -254,7 +288,7 @@ export class Colony {
     name: string,
     priority: number,
     suspendProc?: string,
-    limit?: BodyPartLimit
+    opts: { limit?: BodyPartLimit } = {}
   ): void {
     if (!this.checkSpawnQueue(key)) {
       Memory.POS.colonies[this.roomName].spawnQueue.push({
@@ -263,12 +297,15 @@ export class Colony {
         name,
         priority,
         suspendProc,
-        limit,
+        limit: opts.limit,
+        _tick: Game.time,
       });
     }
   }
 
   public checkSpawnQueue(key: string): SpawnState {
+    this.cleanSpawnQueue();
+
     const foundInQueue = Memory.POS.colonies[this.roomName].spawnQueue.find(
       item => item.key === key
     );
@@ -294,9 +331,19 @@ export class Colony {
     ].spawnQueue.filter(item => item.key !== key);
   }
 
+  private cleanSpawnQueue(): void {
+    cacheInTick(this.roomName + '_cleanSpawnQueue', () => {
+      Memory.POS.colonies[this.roomName].spawnQueue = Memory.POS.colonies[
+        this.roomName
+      ].spawnQueue.filter(({ _tick }) => Game.time - (_tick || 0) < 20);
+    });
+  }
+
   public getNextInSpawnQueue(
     ignoreKeys: string[] = []
   ): SpawnQueueItem | undefined {
+    this.cleanSpawnQueue();
+
     let queue = Memory.POS.colonies[this.roomName].spawnQueue;
 
     if (ignoreKeys.length) {
@@ -360,5 +407,38 @@ export class Colony {
 
     // Add tick it was abandoned so all colonies avoid it for a while
     Memory.rooms[roomName].abandoned = Game.time;
+  }
+
+  /**
+   * Queue a link transfer
+   * @param from Packed link ID to transfer from
+   * @param to Packed link ID to transfer to
+   */
+  public queueLinkTransfer(from: string, to: string): void {
+    const queue = Memory.POS.colonies[this.roomName].linkQueue;
+    const ix = queue.findIndex(item => item.from === from && item.to === to);
+
+    // Update timestamp or add to queue
+    if (ix) {
+      queue[ix].ts = Game.time;
+    } else {
+      queue.push({ from: from, to: to, ts: Game.time });
+    }
+  }
+
+  /**
+   * Cancel a previous link transfer
+   * @param from Packed link ID to transfer from
+   * @param to Packed link ID to transfer to
+   */
+  public cancelLinkTransfer(from: string, to: string): void {
+    Memory.POS.colonies[this.roomName].linkQueue = Memory.POS.colonies[
+      this.roomName
+    ].linkQueue.filter(item => item.from !== from && item.to !== to);
+  }
+
+  /** Get a _copy_ of the current link queue */
+  public get linkQueue(): LinkQueueItem[] {
+    return [...Memory.POS.colonies[this.roomName].linkQueue];
   }
 }

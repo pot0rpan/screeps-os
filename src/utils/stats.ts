@@ -1,0 +1,107 @@
+import { ColonyBudgetKey } from 'classes/Budget';
+import { config } from 'config';
+import { Kernel } from 'pos/os/Kernel';
+import { LifetimeProcessType, ProcessType } from 'pos/processes';
+import { isMyRoom } from './room';
+
+// Call this function at the end of your main loop
+declare global {
+  interface Memory {
+    stats?: {
+      gcl: Record<string, number>;
+      rooms: any;
+      cpu: Record<string, number>;
+      os: {
+        processes: number;
+        process: { [type in ProcessType]?: { count: number; cpu: number } };
+      };
+      pixels: number;
+      time: number;
+    };
+  }
+}
+
+export function exportStats(kernel: Kernel) {
+  if (!config.EXPORT_STATS) return;
+
+  // Reset stats object
+  Memory.stats = {
+    gcl: {},
+    rooms: {},
+    cpu: {},
+    os: { processes: 0, process: {} },
+    pixels: 0,
+    time: 0,
+  };
+
+  Memory.stats.time = Game.time;
+
+  // Room stats
+  for (const roomName in Game.rooms) {
+    const room = Game.rooms[roomName];
+    if (isMyRoom(room)) {
+      const roomStats: any = (Memory.stats.rooms[roomName] = {
+        creep: {},
+        budgets: {},
+      });
+
+      roomStats.storageEnergy = room.storage ? room.storage.store.energy : 0;
+      roomStats.terminalEnergy = room.terminal ? room.terminal.store.energy : 0;
+      roomStats.energyAvailable = room.energyAvailable;
+      roomStats.energyCapacityAvailable = room.energyCapacityAvailable;
+      roomStats.controllerProgress = room.controller!.progress;
+      roomStats.controllerProgressTotal = room.controller!.progressTotal;
+      roomStats.controllerLevel = room.controller!.level;
+
+      const colony = kernel.data.empire.getColony(room.name);
+      if (colony) {
+        // Creep counts
+        const census = colony.census.get();
+
+        for (const type in census) {
+          roomStats.creep[type] =
+            census[type as LifetimeProcessType]?.length || 0;
+        }
+
+        // Budgets
+        const budgets = colony.budget.getBudgets();
+        for (const key in budgets) {
+          roomStats.budgets[key] = budgets[key as ColonyBudgetKey];
+        }
+        roomStats.budget = colony.budget.getTotalEnergy();
+
+        // Other stuff
+        roomStats.sources = colony.sources.length;
+        roomStats.outposts = colony.outpostNames.length;
+        roomStats.spawnQueue = Memory.POS.colonies[room.name].spawnQueue.length;
+      }
+    }
+  }
+
+  // GCL stats
+  Memory.stats.gcl.progress = Game.gcl.progress;
+  Memory.stats.gcl.progressTotal = Game.gcl.progressTotal;
+  Memory.stats.gcl.level = Game.gcl.level;
+
+  // CPU stats
+  Memory.stats.cpu.bucket = Game.cpu.bucket;
+  Memory.stats.cpu.limit = Game.cpu.limit;
+  // Memory.stats.cpu.tickLimit = Game.cpu.tickLimit;
+  Memory.stats.cpu.used = Game.cpu.getUsed();
+
+  Memory.stats.pixels = Game.resources[PIXEL];
+
+  // OS stats
+  Memory.stats.os.processes = Object.keys(kernel.processTable).length;
+  for (const name in kernel.processTable) {
+    const proc = kernel.getProcess(name);
+    if (!proc) continue;
+
+    if (!Memory.stats.os.process[proc.type]) {
+      Memory.stats.os.process[proc.type] = { count: 0, cpu: 0 };
+    }
+
+    Memory.stats.os.process[proc.type]!.count++;
+    Memory.stats.os.process[proc.type]!.cpu += kernel.cpuTable[name] || 0;
+  }
+}

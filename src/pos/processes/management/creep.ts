@@ -14,12 +14,15 @@ export class CreepManagementProcess extends Process {
       if (!(name in Game.creeps)) {
         // Delete dead creep memory
         delete Memory.creeps[name];
-      } else if (
+        continue;
+      }
+
+      // Recycle or suicide creep if it didn't get a process assigned
+      // Generally we can recycle as the creep will still be adjacent to spawn
+      if (
         !Game.creeps[name].spawning &&
         !this.kernel.hasProcess('lifetime-' + name)
       ) {
-        // Recycle or suicide creep if it didn't get a process assigned
-        // Generally we can recycle as the creep will still be adjacent to spawn
         const creep = Game.creeps[name];
         const spawn = creep.pos.findInRange(FIND_MY_SPAWNS, 1)[0];
 
@@ -38,6 +41,12 @@ export class CreepManagementProcess extends Process {
             { creep: name }
           );
         }
+        continue;
+      }
+
+      // Clean up stale, unnecessary values in memory
+      if (Game.time - (Memory.creeps[name]._movedFor?.[1] || 0) > 20) {
+        delete Memory.creeps[name]._movedFor;
       }
     }
 

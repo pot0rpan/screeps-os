@@ -102,13 +102,35 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
           type: RESOURCE_ENERGY,
         }
       );
+      delete this.data.target;
     } else {
+      // Withdraw if we're not full and near storage or terminal
+      if (creep.store.getFreeCapacity(RESOURCE_ENERGY)) {
+        const storage = this.colony.storage;
+        const terminal = this.colony.terminal;
+
+        if (
+          storage instanceof StructureStorage &&
+          creep.pos.isNearTo(storage)
+        ) {
+          creep.withdraw(storage, RESOURCE_ENERGY);
+        } else if (
+          terminal instanceof StructureTerminal &&
+          creep.pos.isNearTo(terminal)
+        ) {
+          creep.withdraw(terminal, RESOURCE_ENERGY);
+        }
+      }
+
       this.fork<TransferProcessData>(
         'TRANSFER',
         this.name + '-TRANSFER',
         this.priority - 2,
         { creep: creep.name, target: this.data.target, type: RESOURCE_ENERGY }
       );
+
+      // If we transfer, we're done with this target
+      delete this.data.target;
     }
   }
 
@@ -153,7 +175,11 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
     );
 
     if (!target) {
-      target = this.creep()!.pos.findClosestByPath(extensions) ?? undefined;
+      target =
+        this.creep()!.pos.findClosestByPath(extensions, {
+          range: 1,
+          ignoreCreeps: true,
+        }) ?? undefined;
     }
 
     if (!target) {

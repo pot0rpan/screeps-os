@@ -23,6 +23,8 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   type: ProcessType = 'OUTPOSTS_MGMT';
 
   private NUM_SCOUTS = 1;
+  private MIN_SCORE_LOW_RCL = 120;
+  private MIN_SCORE_HIGH_RCL = 70;
 
   run() {
     // Stop process if colony ended
@@ -63,7 +65,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
         this.name + 'scout',
         'scout',
         'scout',
-        config.priority.SCOUT,
+        config.priority.ASSASSIN,
         this.name
       );
 
@@ -167,20 +169,27 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
 
     const max = _.max(scored, 'score');
 
-    if (max.score < 0) return;
+    if (max.score < this.minScore()) return;
     return max.roomName;
+  }
+
+  private minScore(): number {
+    if (this.colony!.rcl < 5) {
+      return this.MIN_SCORE_LOW_RCL;
+    }
+
+    return this.MIN_SCORE_HIGH_RCL;
   }
 
   private targetOutpostAmount(): number {
     switch (this.colony!.rcl) {
       case 3:
-        return 1;
       case 4:
-        return 2;
+        return 1;
       case 5:
-        return 3;
+        return 2;
       case 6:
-        return 4;
+        return 3;
       case 7:
         return 5;
     }
@@ -196,6 +205,13 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
         '' + (mem.tick - Game.time),
         new RoomPosition(25, 25, roomName)
       );
+      if (mem.score?.[this.colony!.roomName]) {
+        Game.map.visual.text(
+          '' + Math.max(-1, mem.score[this.colony!.roomName]),
+          new RoomPosition(46, 4, roomName),
+          { align: 'right', fontSize: 5 }
+        );
+      }
     }
 
     for (const creepName of this.data.scouts) {

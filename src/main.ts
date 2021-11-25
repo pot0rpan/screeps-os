@@ -10,6 +10,7 @@ import 'prototypes/RoomVisual';
 import 'prototypes/Structure';
 
 import 'utils/Traveler';
+import { exportStats } from 'utils/stats';
 
 declare global {
   namespace NodeJS {
@@ -42,6 +43,7 @@ export const loop = ErrorMapper.wrapLoop(() => {
 
   if (!Memory.username) Memory.username = getUsername();
 
+  kernel.init();
   kernel.setCpuLimit();
 
   while (kernel.underLimit() && kernel.needsToRun()) {
@@ -54,6 +56,8 @@ export const loop = ErrorMapper.wrapLoop(() => {
     'Main loop CPU:',
     (Game.cpu.getUsed() - start).toFixed(2)
   );
+
+  exportStats(kernel);
 
   generatePixel();
 });

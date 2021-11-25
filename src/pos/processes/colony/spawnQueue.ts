@@ -76,12 +76,16 @@ export class SpawnQueueProcess extends ColonySubProcess {
         break;
       }
 
-      if (
-        spawn.spawnCreep(body, nextToSpawn.name, {
-          memory: { homeRoom: this.colony.roomName },
-        }) === OK
-      ) {
-        this.logger.info('spawning', nextToSpawn.type, nextToSpawn.name);
+      const res = spawn.spawnCreep(body, nextToSpawn.name, {
+        memory: { homeRoom: this.colony.roomName },
+        directions: this.getSpawnDirections(spawn),
+      });
+
+      if (res === ERR_NAME_EXISTS) {
+        // If name is taken, remove from queue so it can be re-added with a new name
+        this.colony.removeFromSpawnQueue(nextToSpawn.key);
+      } else if (res === OK) {
+        this.logger.debug('spawning', nextToSpawn.type, nextToSpawn.name);
 
         spawn.memory.key = nextToSpawn.key;
         this.colony.removeFromSpawnQueue(nextToSpawn.key);
@@ -98,5 +102,29 @@ export class SpawnQueueProcess extends ColonySubProcess {
         break;
       }
     }
+  }
+
+  private getSpawnDirections(
+    spawn: StructureSpawn
+  ): DirectionConstant[] | undefined {
+    // Doesn't matter if no Operator yet
+    if (spawn.room.controller!.level < 5) return;
+
+    // Default directions for outer 2 spawns
+    let directions: DirectionConstant[] = [RIGHT, BOTTOM, BOTTOM_LEFT];
+
+    // Only spawn in directions that work with bunker layout
+    // if spawn is center spawn, only spawn to center if Operator
+    const bunkerCenter =
+      this.colony!.roomPlanner.bunkerCenter ||
+      new RoomPosition(25, 25, this.colony!.roomName);
+
+    // If center spawn AVOID spawning to bunkerCenter
+    // Operator will override when it starts spawning
+    if (spawn.pos.getRangeTo(bunkerCenter) === 1) {
+      directions = [TOP, RIGHT];
+    }
+
+    return directions;
   }
 }

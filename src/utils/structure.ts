@@ -1,5 +1,5 @@
 export function isDamaged(struct: Structure): boolean {
-  if (struct.hits === undefined) return false;
+  if (!struct.hits) return false;
   return struct.hits < struct.hitsMax;
 }
 

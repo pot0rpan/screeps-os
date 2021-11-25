@@ -78,7 +78,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NORMAL);
     } else if (
       this.colony!.rcl >= 4 ||
-      !this.colony!.allRooms.find(
+      this.colony!.allRooms.find(
         room => room.find(FIND_STRUCTURES, { filter: shouldRepair }).length
       )
     ) {

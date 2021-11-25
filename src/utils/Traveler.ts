@@ -885,13 +885,21 @@ Creep.prototype.travelTo = function (
   destination: RoomPosition | { pos: RoomPosition },
   options?: TravelToOptions
 ) {
-  // const baseCenter =
-  //   global.empire.colonies[this.memory.homeRoom].roomPlanner.baseCenter;
-  // if (baseCenter) {
-  //   if (!options) options = {};
-  //   if (!options.obstacles) options.obstacles = [];
-  //   options.obstacles.push({ pos: baseCenter });
-  // }
+  // Avoid non-moving creeps
+  const operators =
+    global.kernel.data.empire.getColony(this.memory.homeRoom)?.census.get()
+      .OPERATOR || [];
+
+  if (operators.length) {
+    if (!options) options = {};
+    if (!options.obstacles) options.obstacles = [];
+
+    for (const name of operators) {
+      const creep = Game.creeps[name];
+      if (!creep) continue;
+      options.obstacles.push(creep);
+    }
+  }
 
   return Traveler.travelTo(this, destination, options);
 };

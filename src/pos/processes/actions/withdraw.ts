@@ -11,6 +11,9 @@ export interface WithdrawProcessData extends ProcessData {
 
   /** Resource type to withdraw */
   type: ResourceConstant;
+
+  /** Optional amount to withdraw */
+  amount?: number;
 }
 
 export class WithdrawProcess extends Process<WithdrawProcessData> {
@@ -23,7 +26,7 @@ export class WithdrawProcess extends Process<WithdrawProcessData> {
     );
 
     if (creep && target) {
-      creep.withdraw(target, this.data.type);
+      creep.withdraw(target, this.data.type, this.data.amount);
     }
 
     this.complete = true;
