@@ -60,7 +60,7 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
         'upgrader',
         config.priority.UPGRADER - this.data.upgraders.length * 3,
         this.name,
-        [WORK, upgradePartsRemaining]
+        { limit: [WORK, upgradePartsRemaining] }
       );
 
       if (creepName) {

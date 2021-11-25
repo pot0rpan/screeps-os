@@ -95,7 +95,7 @@ export function exportStats(kernel: Kernel) {
   Memory.stats.os.processes = Object.keys(kernel.processTable).length;
   for (const name in kernel.processTable) {
     const proc = kernel.getProcess(name);
-    if (!proc) continue;
+    if (!proc || proc.suspend) continue;
 
     if (!Memory.stats.os.process[proc.type]) {
       Memory.stats.os.process[proc.type] = { count: 0, cpu: 0 };

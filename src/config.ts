@@ -5,7 +5,7 @@ import {
   ProcessType,
   SystemProcessType,
 } from 'pos/processes';
-import { isSim } from 'utils';
+import { isPserver, isSim } from 'utils';
 
 const ticks: { [procType in ProcessType]?: number | false } = {
   CREEP_MGMT: 20,
@@ -76,5 +76,5 @@ export const config = {
   MAX_LINK_ENERGY: 700,
 
   /** Save stats to memory for Grafana */
-  EXPORT_STATS: true,
+  EXPORT_STATS: !isSim() && !isPserver(),
 };

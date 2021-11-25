@@ -113,12 +113,16 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
           storage instanceof StructureStorage &&
           creep.pos.isNearTo(storage)
         ) {
-          creep.withdraw(storage, RESOURCE_ENERGY);
+          if (storage.store.getUsedCapacity(RESOURCE_ENERGY)) {
+            creep.withdraw(storage, RESOURCE_ENERGY);
+          }
         } else if (
           terminal instanceof StructureTerminal &&
           creep.pos.isNearTo(terminal)
         ) {
-          creep.withdraw(terminal, RESOURCE_ENERGY);
+          if (terminal.store.getUsedCapacity(RESOURCE_ENERGY)) {
+            creep.withdraw(terminal, RESOURCE_ENERGY);
+          }
         }
       }
 
@@ -160,7 +164,12 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
 
   findFillupTarget(): FillupTarget | undefined {
     const storage = this.colony!.storage;
-    if (storage instanceof StructureStorage) return storage;
+    if (
+      storage instanceof StructureStorage &&
+      storage.store.getUsedCapacity(RESOURCE_ENERGY) > CARRY_CAPACITY
+    ) {
+      return storage;
+    }
     return;
   }
 
