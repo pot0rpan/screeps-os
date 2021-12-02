@@ -71,6 +71,7 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
 
     if (!this.data.target) {
       creep.say('...');
+      this.suspend = config.ticks.MASON || false;
       return;
     }
 

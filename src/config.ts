@@ -10,7 +10,9 @@ import { isMMO, isPserver, isSim } from 'utils';
 const ticks: { [procType in ProcessType]?: number | false } = {
   CREEP_MGMT: 20,
   CONSTRUCTION_MGMT: 30,
-  TRANSPORTER: 6,
+  TRANSPORTER: 6, // Controller transporters get this * 2
+  MASON: 12, // Match controller transporters
+  BUILDER: 12, // Match controller transporters
 };
 
 const priority: {

@@ -1,3 +1,4 @@
+import { config } from 'config';
 import { packId, packPos, unpackId } from 'utils/packrat';
 import { ProcessType } from '..';
 import { BuildProcessData } from '../actions/build';
@@ -69,6 +70,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
 
     if (!this.data.target) {
       creep.say('...');
+      this.suspend = config.ticks.BUILDER || false;
       return;
     }
 
