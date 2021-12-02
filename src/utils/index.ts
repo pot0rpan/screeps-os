@@ -14,6 +14,10 @@ export function isSim(): boolean {
   return !!Game.rooms.sim;
 }
 
+export function isMMO(): boolean {
+  return !isSim() && !isPserver();
+}
+
 export function isPserver(): boolean {
   return !isSim() && Game.cpu.generatePixel === undefined;
 }

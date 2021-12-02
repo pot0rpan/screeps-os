@@ -5,7 +5,7 @@ import {
   ProcessType,
   SystemProcessType,
 } from 'pos/processes';
-import { isPserver, isSim } from 'utils';
+import { isMMO, isPserver, isSim } from 'utils';
 
 const ticks: { [procType in ProcessType]?: number | false } = {
   CREEP_MGMT: 20,
@@ -64,7 +64,8 @@ export const config = {
   ALLIES: ['iiF', 'Xephael'],
 
   /** Should colonies reserve outposts for mining? */
-  USE_OUTPOSTS: !isSim(),
+  USE_OUTPOSTS:
+    isPserver() || (isMMO() && Game.shard && Game.shard.name !== 'shard3'),
 
   /** Number of ticks to abandon an outpost after hostiles detected (not Invaders) */
   ABANDON_OUTPOSTS_TICKS: 50000,
