@@ -38,9 +38,17 @@ export class SpawnQueueProcess extends ColonySubProcess {
     const spawn = this.colony.spawns.find(spawn => !spawn.spawning);
     if (!spawn) return;
 
+    // Emergency spawn if:
+    // - No fillers and no transporters
+    // OR
+    // - We have storage but it doesn't have enough energy to fill extensions
+    //   This fixes when only Filler is left but no energy, so we must spawn small harvesters/transporters
     const isEmergency =
-      !this.colony.census.get().FILLER?.length &&
-      !this.colony.census.get().TRANSPORTER?.length;
+      (!this.colony.census.get().FILLER?.length &&
+        !this.colony.census.get().TRANSPORTER?.length) ||
+      (this.colony.storage instanceof StructureStorage &&
+        this.colony.storage.store.getFreeCapacity(RESOURCE_ENERGY) <
+          this.colony.room.energyCapacityAvailable);
 
     while (true) {
       const nextToSpawn = this.colony.getNextInSpawnQueue(ignoreKeys);
