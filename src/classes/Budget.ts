@@ -1,4 +1,4 @@
-import { cacheInTick } from 'utils/cache';
+import { cacheForTicks, cacheInTick } from 'utils/cache';
 import { Colony } from './Colony';
 
 export type ColonyBudgetKey = 'CONTROLLER' | 'CONSTRUCTION' | 'DEFENSE';
@@ -61,9 +61,23 @@ export class Budget {
     return priorities;
   }
 
+  /** Energy / tick spent spawning the current living creeps */
+  private energyUsedSpawning(): number {
+    return cacheForTicks(
+      this.colony.roomName + '_budget_energyUsedSpawning',
+      20,
+      () =>
+        _.sum(Object.values(this.colony.census.get()), roleCreeps =>
+          _.sum(roleCreeps, name =>
+            _.sum(Game.creeps[name]?.body, part => BODYPART_COST[part.type])
+          )
+        ) / CREEP_LIFE_TIME
+    );
+  }
+
   /** Get actual calculated budgets */
   public getBudgets(): ColonyBudgets {
-    const energyPerTick = this.getTotalEnergy();
+    const energyPerTick = this.getTotalEnergy() - this.energyUsedSpawning();
     const priorities = this.getBudgetPriorities();
 
     const numParts = _.sum(Object.values(priorities));
