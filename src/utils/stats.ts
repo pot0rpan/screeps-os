@@ -86,8 +86,12 @@ export function exportStats(kernel: Kernel) {
   Memory.stats.gcl.level = Game.gcl.level;
 
   // OS stats
-  Memory.stats.os.processes = Object.keys(kernel.processTable).length;
-  for (const name in kernel.processTable) {
+  const procNames = new Set(
+    Object.keys(kernel.processTable).concat(Object.keys(kernel.cpuTable))
+  );
+
+  Memory.stats.os.processes = procNames.size;
+  for (const name of procNames) {
     const proc = kernel.getProcess(name);
     if (!proc || proc.suspend) continue;
 
