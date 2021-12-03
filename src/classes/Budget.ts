@@ -82,7 +82,7 @@ export class Budget {
     const priorities = this.getBudgetPriorities();
 
     const numParts = _.sum(Object.values(priorities));
-    const energyPerPart = Math.floor(energyPerTick / numParts);
+    const energyPerPart = Math.round(energyPerTick / numParts);
 
     const budgets: Partial<ColonyBudgets> = {};
 
