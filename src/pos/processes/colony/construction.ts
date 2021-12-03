@@ -120,7 +120,7 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
   /** Remaining WORK parts to use full budget */
   private builderPartsNeeded(): number {
     return Math.ceil(
-      (Math.min(20, this.getBudget('CONSTRUCTION', this.data.builders)) -
+      (Math.min(20, this.getBudget('CONSTRUCTION')) -
         this.constructionPerTick()) /
         5
     );

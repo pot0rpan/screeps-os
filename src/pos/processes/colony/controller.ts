@@ -130,11 +130,6 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     // TODO: Count actual max based on positions around container
     if (this.data.upgraders.length >= 4) return 0;
 
-    return Math.ceil(
-      this.getBudget(
-        'CONTROLLER',
-        this.data.upgraders.concat(this.data.transporters)
-      ) - this.upgradesPerTick()
-    );
+    return Math.ceil(this.getBudget('CONTROLLER') - this.upgradesPerTick());
   }
 }

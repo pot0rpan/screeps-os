@@ -144,7 +144,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     // Can be overridden later by higher defcon level needs
     this.handleMasonSpawning(
       room,
-      this.repairRate() < this.getBudget('DEFENSE', this.data.masons)
+      this.repairRate() < this.getBudget('DEFENSE')
     );
 
     // Handle WHITE
