@@ -24,6 +24,8 @@ declare global {
 export function exportStats(kernel: Kernel) {
   if (!config.EXPORT_STATS) return;
 
+  const statsCpuStart = Game.cpu.getUsed();
+
   // Reset stats object
   Memory.stats = {
     gcl: {},
@@ -104,4 +106,6 @@ export function exportStats(kernel: Kernel) {
     Memory.stats.os.process[proc.type]!.count++;
     Memory.stats.os.process[proc.type]!.cpu += kernel.cpuTable[name] || 0;
   }
+
+  Memory.stats.cpu.statsCpu = Game.cpu.getUsed() - statsCpuStart;
 }
