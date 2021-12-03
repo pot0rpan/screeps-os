@@ -1,4 +1,5 @@
 import { cacheForTicks, cacheInTick } from 'utils/cache';
+import { bodyCostPerTick } from 'utils/calculations/energy';
 import { Colony } from './Colony';
 
 export type ColonyBudgetKey = 'CONTROLLER' | 'CONSTRUCTION' | 'DEFENSE';
@@ -69,9 +70,9 @@ export class Budget {
       () =>
         _.sum(Object.values(this.colony.census.get()), roleCreeps =>
           _.sum(roleCreeps, name =>
-            _.sum(Game.creeps[name]?.body, part => BODYPART_COST[part.type])
+            Game.creeps[name] ? bodyCostPerTick(Game.creeps[name]) : 0
           )
-        ) / CREEP_LIFE_TIME
+        )
     );
   }
 

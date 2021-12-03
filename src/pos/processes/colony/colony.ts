@@ -298,17 +298,10 @@ export abstract class ColonySubProcess<
   }
 
   /**
-   * Get remaining budget after subtracting current creeps' spawn cost.
+   * Get available budget for this process.
    * Intended for use by manager processes which actually have a budget
    */
-  protected getBudget(key: ColonyBudgetKey, creeps: (Creep | string)[]) {
-    return cacheInTick(
-      this.name + '_getBudget_' + key + creeps.toString(),
-      () => {
-        const budget = this.colony?.budget.getBudget(key);
-        if (!budget) return 0;
-        return budget - _.sum(creeps, bodyCostPerTick);
-      }
-    );
+  protected getBudget(key: ColonyBudgetKey) {
+    return this.colony?.budget.getBudget(key) || 0;
   }
 }
