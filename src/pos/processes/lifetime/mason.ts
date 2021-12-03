@@ -198,6 +198,8 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
         return storage;
       }
       storagePos = storage.pos;
+    } else {
+      storagePos = storage;
     }
 
     const dropped = storagePos?.findInRange(FIND_DROPPED_RESOURCES, 1, {
