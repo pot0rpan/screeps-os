@@ -85,14 +85,6 @@ export function exportStats(kernel: Kernel) {
   Memory.stats.gcl.progressTotal = Game.gcl.progressTotal;
   Memory.stats.gcl.level = Game.gcl.level;
 
-  // CPU stats
-  Memory.stats.cpu.bucket = Game.cpu.bucket;
-  Memory.stats.cpu.limit = Game.cpu.limit;
-  // Memory.stats.cpu.tickLimit = Game.cpu.tickLimit;
-  Memory.stats.cpu.used = Game.cpu.getUsed();
-
-  Memory.stats.pixels = Game.resources[PIXEL];
-
   // OS stats
   Memory.stats.os.processes = Object.keys(kernel.processTable).length;
   for (const name in kernel.processTable) {
@@ -107,5 +99,11 @@ export function exportStats(kernel: Kernel) {
     Memory.stats.os.process[proc.type]!.cpu += kernel.cpuTable[name] || 0;
   }
 
+  // CPU stats
+  Memory.stats.pixels = Game.resources[PIXEL];
+  Memory.stats.cpu.limit = Game.cpu.limit;
+  Memory.stats.cpu.bucket = Game.cpu.bucket;
+  // Memory.stats.cpu.tickLimit = Game.cpu.tickLimit;
   Memory.stats.cpu.statsCpu = Game.cpu.getUsed() - statsCpuStart;
+  Memory.stats.cpu.used = Game.cpu.getUsed();
 }
