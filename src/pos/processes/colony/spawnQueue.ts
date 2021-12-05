@@ -47,7 +47,7 @@ export class SpawnQueueProcess extends ColonySubProcess {
       (!this.colony.census.get().FILLER?.length &&
         !this.colony.census.get().TRANSPORTER?.length) ||
       (this.colony.storage instanceof StructureStorage &&
-        this.colony.storage.store.getFreeCapacity(RESOURCE_ENERGY) <
+        this.colony.storage.store.getUsedCapacity(RESOURCE_ENERGY) <
           this.colony.room.energyCapacityAvailable);
 
     while (true) {
