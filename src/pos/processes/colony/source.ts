@@ -100,6 +100,7 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
 
     const shouldSpawnTransporter =
       !Memory.rooms[roomName]?.defcon?.level &&
+      !this.colony.sourceLink(source.id) &&
       this.carryPartsNeeded(
         Math.min(this.harvestRate(), this.maxHarvestRate(source)),
         this.data.transporters,
@@ -135,6 +136,8 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
           this.name
         );
       }
+    } else {
+      this.colony.removeFromSpawnQueue(this.name + 'transporter');
     }
   }
 
