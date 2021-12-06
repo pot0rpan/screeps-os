@@ -64,7 +64,10 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
       !Memory.rooms[roomName]?.defcon?.level &&
       (!source || this.harvestRate() < this.maxHarvestRate(source)) &&
       this.data.harvesters.length <
-        (source?.pos.getAdjacentPositions(1).length ?? 1)
+        (source?.pos.getAdjacentPositions(1).length ?? 1) &&
+      (roomName !== this.colony.roomName ||
+        this.data.harvesters.length === 0 ||
+        !this.colony.sourceLink(source!.id))
     ) {
       const creepName = this.spawnCreep(
         this.name + 'harvester',
