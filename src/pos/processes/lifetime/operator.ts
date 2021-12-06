@@ -69,6 +69,8 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
 
     const task = this.data.task;
 
+    global.ex(task);
+
     // Deposit all wrong resources in terminal or storage
     if (creep.getCarryingResources().find(res => res !== task.type)) {
       const storage = this.colony.storage as StructureStorage;
@@ -155,7 +157,11 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
         spawn.pos.isNearTo(this.creep()!)
     );
 
-    if (spawn) {
+    if (
+      spawn &&
+      storage.store.getUsedCapacity(RESOURCE_ENERGY) >
+        spawn.store.getFreeCapacity(RESOURCE_ENERGY)
+    ) {
       return {
         from: packId(storage.id),
         to: packId(spawn.id),
@@ -174,21 +180,30 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
         tower.store.getUsedCapacity(RESOURCE_ENERGY)
       );
 
-      return {
-        from: packId(storage.id),
-        to: packId(tower.id),
-        type: RESOURCE_ENERGY,
-        amount: tower.store.getFreeCapacity(RESOURCE_ENERGY),
-      };
+      if (
+        storage.store.getUsedCapacity(RESOURCE_ENERGY) >
+        tower.store.getFreeCapacity(RESOURCE_ENERGY)
+      ) {
+        return {
+          from: packId(storage.id),
+          to: packId(tower.id),
+          type: RESOURCE_ENERGY,
+          amount: tower.store.getFreeCapacity(RESOURCE_ENERGY),
+        };
+      }
     }
 
     // Handle center link
     const { centerLink, controllerLink } = this.colony!;
 
-    if (centerLink && controllerLink) {
+    if (!centerLink) return;
+
+    if (controllerLink) {
       if (
         controllerLink.store.getUsedCapacity(RESOURCE_ENERGY) <
-        config.MIN_LINK_ENERGY
+          config.MIN_LINK_ENERGY &&
+        storage.store.getUsedCapacity(RESOURCE_ENERGY) >
+          centerLink.store.getFreeCapacity(RESOURCE_ENERGY)
       ) {
         // Controller link is empty, fill center link and create transfer request
         if (
@@ -207,19 +222,21 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
             packId(centerLink.id),
             packId(controllerLink.id)
           );
+          return;
         }
-      } else if (
-        centerLink.store.getUsedCapacity(RESOURCE_ENERGY) >
-        config.MAX_LINK_ENERGY
-      ) {
-        // Controller link is full, center is full: empty center
-        return {
-          from: packId(centerLink.id),
-          to: packId(storage.id),
-          type: RESOURCE_ENERGY,
-          amount: centerLink.store.getUsedCapacity(RESOURCE_ENERGY),
-        };
       }
+    }
+
+    if (
+      centerLink.store.getUsedCapacity(RESOURCE_ENERGY) > config.MAX_LINK_ENERGY
+    ) {
+      // Empty center link if full since controller must not need it
+      return {
+        from: packId(centerLink.id),
+        to: packId(storage.id),
+        type: RESOURCE_ENERGY,
+        amount: centerLink.store.getUsedCapacity(RESOURCE_ENERGY),
+      };
     }
 
     // Terminal balancing
