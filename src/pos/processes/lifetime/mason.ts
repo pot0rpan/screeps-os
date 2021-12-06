@@ -61,6 +61,8 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
 
     // Find new targets
     if (!this.data.target || !this.validateTask()) {
+      delete this.data.target;
+
       const target =
         this.data.state === 'fillup'
           ? this.findFillupTarget()
