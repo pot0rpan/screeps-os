@@ -419,7 +419,7 @@ export class Colony {
     const ix = queue.findIndex(item => item.from === from && item.to === to);
 
     // Update timestamp or add to queue
-    if (ix) {
+    if (ix >= 0) {
       queue[ix].ts = Game.time;
     } else {
       queue.push({ from: from, to: to, ts: Game.time });
