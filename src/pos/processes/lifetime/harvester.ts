@@ -88,7 +88,10 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
       return;
     }
 
-    if (creep.store.getUsedCapacity() === 0) {
+    if (
+      creep.store.getFreeCapacity(RESOURCE_ENERGY) >=
+      creep.getActiveBodyparts(WORK) * HARVEST_POWER
+    ) {
       this.fork<HarvestProcessData>(
         'HARVEST',
         this.name + '-HARVEST',

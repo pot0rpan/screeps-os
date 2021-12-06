@@ -38,6 +38,14 @@ export class HarvestProcess extends Process<HarvestProcessData> {
 
     if (source.energy) {
       creep.harvest(source);
+
+      if (
+        creep.store.getFreeCapacity(RESOURCE_ENERGY) <
+        creep.getActiveBodyparts(WORK) * HARVEST_POWER
+      ) {
+        this.complete = true;
+        this.resumeParent();
+      }
     } else {
       this.suspend = source.ticksToRegeneration;
     }
