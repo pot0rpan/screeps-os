@@ -97,16 +97,29 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
       );
     } else {
       if (this.data.link) {
-        this.fork<TransferProcessData>(
-          'TRANSFER',
-          this.name + '-TRANSFER',
-          this.priority - 2,
-          {
-            creep: this.data.creep,
-            target: this.data.link,
-            type: RESOURCE_ENERGY,
+        if (
+          Game.getObjectById(
+            unpackId<StructureLink>(this.data.link)
+          )!.store.getUsedCapacity(RESOURCE_ENERGY) > config.MAX_LINK_ENERGY
+        ) {
+          if (this.colony?.centerLink) {
+            this.colony!.queueLinkTransfer(
+              this.data.link,
+              packId(this.colony.centerLink.id)
+            );
           }
-        );
+        } else {
+          this.fork<TransferProcessData>(
+            'TRANSFER',
+            this.name + '-TRANSFER',
+            this.priority - 2,
+            {
+              creep: this.data.creep,
+              target: this.data.link,
+              type: RESOURCE_ENERGY,
+            }
+          );
+        }
       } else if (
         this.data.container &&
         Game.getObjectById(
