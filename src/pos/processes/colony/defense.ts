@@ -161,8 +161,11 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     // Handle YELLOW
     if (defconLevel === DEFCON_YELLOW) {
-      // Spawn a single defender to kill Invader
-      this.handleDefenderSpawning(room, !this.data.defenders.length);
+      // Spawn a single defender to kill Invader if we don't have towers yet
+      this.handleDefenderSpawning(
+        room,
+        !this.data.defenders.length && !this.colony?.towers.length
+      );
       return;
     }
 
