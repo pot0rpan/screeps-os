@@ -69,8 +69,6 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
 
     const task = this.data.task;
 
-    global.ex(task);
-
     // Deposit all wrong resources in terminal or storage
     if (creep.getCarryingResources().find(res => res !== task.type)) {
       const storage = this.colony.storage as StructureStorage;
