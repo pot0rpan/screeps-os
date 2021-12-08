@@ -135,6 +135,26 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
 
       // If we transfer, we're done with this target
       delete this.data.target;
+
+      // If we'll still have energy after this transfer,
+      // find a new target and move to it this same tick
+      if (
+        creep.store.getUsedCapacity(RESOURCE_ENERGY) >
+        target.store.getFreeCapacity(RESOURCE_ENERGY)
+      ) {
+        const nextTarget = this.findWorkTarget(target.id);
+        if (nextTarget) {
+          this.data.target = packId(nextTarget.id);
+          if (!creep.pos.isNearTo(nextTarget)) {
+            this.fork<MoveProcessData>(
+              'MOVE',
+              this.name + '-MOVE',
+              this.priority - 2,
+              { creep: creep.name, pos: packPos(nextTarget.pos), range: 1 }
+            );
+          }
+        }
+      }
     }
   }
 
@@ -173,9 +193,9 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
     return;
   }
 
-  findWorkTarget(): WorkTarget | undefined {
-    const extensions = this.colony!.extensions.filter(ext =>
-      ext.store.getFreeCapacity(RESOURCE_ENERGY)
+  findWorkTarget(ignore?: string): WorkTarget | undefined {
+    const extensions = this.colony!.extensions.filter(
+      ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) && ext.id !== ignore
     );
 
     // Cheap adjacent look first before finding by path
