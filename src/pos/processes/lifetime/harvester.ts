@@ -103,7 +103,8 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
         if (
           Game.getObjectById(
             unpackId<StructureLink>(this.data.link)
-          )!.store.getUsedCapacity(RESOURCE_ENERGY) > config.MAX_LINK_ENERGY
+          )!.store.getUsedCapacity(RESOURCE_ENERGY) >
+          config.MAX_LINK_ENERGY + creep.store.getCapacity(RESOURCE_ENERGY)
         ) {
           if (this.colony?.centerLink) {
             this.colony!.queueLinkTransfer(
