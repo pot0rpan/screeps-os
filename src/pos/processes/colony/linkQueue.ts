@@ -39,6 +39,8 @@ export class LinkQueueProcess extends ColonySubProcess<LinkQueueProcessData> {
         continue;
       }
 
+      if (from.cooldown) continue;
+
       from.transferEnergy(to);
     }
   }
