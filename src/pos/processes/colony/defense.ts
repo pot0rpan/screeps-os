@@ -77,7 +77,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       // We have Invaders to kill
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NORMAL);
     } else if (
-      this.colony!.rcl >= 4 ||
+      this.colony!.rcl >= 4 &&
       this.colony!.allRooms.find(
         room => room.find(FIND_STRUCTURES, { filter: shouldRepair }).length
       )
