@@ -64,6 +64,22 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
 
     if (!this.data.task) {
       creep.say('...');
+
+      // Get rid of unused resources
+      // This can happen if spawn regenerates some energy by the time we withdraw/transfer
+      if (creep.store.getUsedCapacity() > 0) {
+        this.fork<TransferProcessData>(
+          'TRANSFER',
+          this.name + '-TRANSFER',
+          this.priority - 2,
+          {
+            creep: creep.name,
+            target: packId((this.colony.storage as StructureStorage).id),
+            type: creep.getAnyCarryingResource()!,
+          }
+        );
+      }
+
       return;
     }
 
