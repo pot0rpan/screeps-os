@@ -147,7 +147,15 @@ export class ColonyProcess extends Process<ColonyProcessData> {
       y += 0.7;
     }
 
-    visual.text('Budget: ' + this.colony.budget.getTotalEnergy(), x, 1);
+    visual.text(
+      'Budget: ' +
+        this.colony.budget.getAdjustedTotalEnergy() +
+        ' (' +
+        this.colony.budget.getTotalEnergy() +
+        ')',
+      x,
+      1
+    );
 
     // Spawn Queue
     x = 36;

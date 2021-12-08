@@ -26,6 +26,10 @@ export const BUDGET_PRIORITY_HIGH = 2;
 export class Budget {
   colony: Colony;
 
+  private BUDGET_MOD_INC = 0.001;
+  private BUDGET_MOD_MIN = 0;
+  private BUDGET_MOD_MAX = 1.2;
+
   constructor(colony: Colony) {
     this.colony = colony;
   }
@@ -40,6 +44,63 @@ export class Budget {
             total + (source instanceof Source ? source.energyCapacity : 0),
           0
         ) / ENERGY_REGEN_TIME
+    );
+  }
+
+  private get budgetMod(): number {
+    if (Memory.POS.colonies[this.colony.roomName].budgetMod === undefined) {
+      this.budgetMod = 1;
+    }
+    return Memory.POS.colonies[this.colony.roomName].budgetMod;
+  }
+
+  private set budgetMod(mod: number) {
+    Memory.POS.colonies[this.colony.roomName].budgetMod = mod;
+  }
+
+  private targetEnergyStorage(): number {
+    return this.colony.room.energyCapacityAvailable * 10;
+  }
+
+  /** Adjust budget based on current storage */
+  public getAdjustedTotalEnergy(): number {
+    // This must be cached for the tick or we increment every time a budget is requested
+    return cacheInTick(
+      this.colony.roomName + '_budget_getAdjustedTotalEnergy',
+      () => {
+        const energyPerTick = this.getTotalEnergy();
+        const storage = this.colony.storage;
+
+        if (!storage) return energyPerTick;
+
+        let storedEnergy = 0;
+
+        if (storage instanceof StructureStorage) {
+          storedEnergy = storage.store.getUsedCapacity(RESOURCE_ENERGY);
+        } else if (storage instanceof RoomPosition) {
+          storedEnergy = _.sum(
+            storage.findInRange(FIND_DROPPED_RESOURCES, 1, {
+              filter: res => res.resourceType === RESOURCE_ENERGY,
+            })
+          );
+        }
+
+        // Move budgetMod
+        if (storedEnergy < this.targetEnergyStorage()) {
+          this.budgetMod = Math.max(
+            this.budgetMod - this.BUDGET_MOD_INC,
+            this.BUDGET_MOD_MIN
+          );
+        } else {
+          // Limit max budget so we can save some extra energy
+          this.budgetMod = Math.min(
+            this.budgetMod + this.BUDGET_MOD_INC,
+            this.BUDGET_MOD_MAX
+          );
+        }
+
+        return Math.round(energyPerTick * this.budgetMod);
+      }
     );
   }
 
@@ -78,21 +139,27 @@ export class Budget {
 
   /** Get actual calculated budgets */
   public getBudgets(): ColonyBudgets {
-    const energyPerTick = this.getTotalEnergy() - this.energyUsedSpawning();
-    const priorities = this.getBudgetPriorities();
+    return cacheInTick(this.colony.roomName + '_budget_getBudgets', () => {
+      const energyPerTick = Math.max(
+        this.getAdjustedTotalEnergy() - this.energyUsedSpawning(),
+        0
+      );
 
-    const numParts = _.sum(Object.values(priorities));
-    const energyPerPart = Math.round(energyPerTick / numParts);
+      const priorities = this.getBudgetPriorities();
 
-    const budgets: Partial<ColonyBudgets> = {};
+      const numParts = _.sum(Object.values(priorities));
+      const energyPerPart = Math.round(energyPerTick / numParts);
 
-    // Calculate actual budget amounts
-    for (const key in priorities) {
-      budgets[key as ColonyBudgetKey] =
-        energyPerPart * priorities[key as ColonyBudgetKey];
-    }
+      const budgets: Partial<ColonyBudgets> = {};
 
-    return budgets as ColonyBudgets;
+      // Calculate actual budget amounts
+      for (const key in priorities) {
+        budgets[key as ColonyBudgetKey] =
+          energyPerPart * priorities[key as ColonyBudgetKey];
+      }
+
+      return budgets as ColonyBudgets;
+    });
   }
 
   /** Get actual calculated budget of energy/tick for the manager type */

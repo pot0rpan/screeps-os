@@ -16,6 +16,7 @@ declare global {
         process: { [type in ProcessType]?: { count: number; cpu: number } };
       };
       pixels: number;
+      credits: number;
       time: number;
     };
   }
@@ -33,6 +34,7 @@ export function exportStats(kernel: Kernel) {
     cpu: {},
     os: { processes: 0, process: {} },
     pixels: 0,
+    credits: 0,
     time: 0,
   };
 
@@ -71,6 +73,7 @@ export function exportStats(kernel: Kernel) {
           roomStats.budgets[key] = budgets[key as ColonyBudgetKey];
         }
         roomStats.budget = colony.budget.getTotalEnergy();
+        roomStats.adjBudget = colony.budget.getAdjustedTotalEnergy();
 
         // Other stuff
         roomStats.sources = colony.sources.length;
@@ -110,4 +113,5 @@ export function exportStats(kernel: Kernel) {
   // Memory.stats.cpu.tickLimit = Game.cpu.tickLimit;
   Memory.stats.cpu.statsCpu = Game.cpu.getUsed() - statsCpuStart;
   Memory.stats.cpu.used = Game.cpu.getUsed();
+  Memory.stats.credits = Game.market.credits;
 }

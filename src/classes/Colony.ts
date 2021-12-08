@@ -38,6 +38,9 @@ export interface ColonyMemory {
   /** Budget priority multipliers, not actual amounts */
   budget: ColonyBudgetPriorities;
 
+  /** Budget modifier for storage levels */
+  budgetMod: number;
+
   /** Names of outposts, not main colony room */
   outposts: string[];
 
