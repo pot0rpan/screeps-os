@@ -885,20 +885,14 @@ Creep.prototype.travelTo = function (
   destination: RoomPosition | { pos: RoomPosition },
   options?: TravelToOptions
 ) {
-  // Avoid non-moving creeps
-  const operators =
-    global.kernel.data.empire.getColony(this.memory.homeRoom)?.census.get()
-      .OPERATOR || [];
+  // Avoid bunker center, only Operator should ever travel there
+  const bunkerCenter = global.kernel.data.empire.getColony(this.memory.homeRoom)
+    ?.roomPlanner.bunkerCenter;
 
-  if (operators.length) {
+  if (bunkerCenter) {
     if (!options) options = {};
     if (!options.obstacles) options.obstacles = [];
-
-    for (const name of operators) {
-      const creep = Game.creeps[name];
-      if (!creep) continue;
-      options.obstacles.push(creep);
-    }
+    options.obstacles.push({ pos: bunkerCenter });
   }
 
   return Traveler.travelTo(this, destination, options);
