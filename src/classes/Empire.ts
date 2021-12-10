@@ -35,6 +35,7 @@ export class Empire {
         CONTROLLER: BUDGET_PRIORITY_NORMAL,
         DEFENSE: BUDGET_PRIORITY_NORMAL,
       },
+      budgetMod: 1,
       outposts: [],
     };
   }
