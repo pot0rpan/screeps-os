@@ -212,6 +212,13 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
           { align: 'right', fontSize: 5 }
         );
       }
+      if (mem.abandoned) {
+        Game.map.visual.text(
+          '' + Math.max(-1, mem.abandoned - Game.time),
+          new RoomPosition(46, 10, roomName),
+          { align: 'right', fontSize: 5, color: '#ffccee' }
+        );
+      }
     }
 
     for (const creepName of this.data.scouts) {
