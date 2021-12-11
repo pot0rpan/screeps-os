@@ -82,13 +82,16 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
 
     if (!possibleRooms.length) return;
 
-    // Scout most stale one, giving colony room higher priority than recently scouted rooms
-    // This keeps scouts from just bouncing and will instead return to colony room and scout a new room
-    return _.min(
-      possibleRooms,
-      roomName =>
-        Memory.rooms[roomName].tick! -
-        (roomName === this.colony!.roomName ? 30 : 0)
-    );
+    // // Scout most stale one, giving colony room higher priority than recently scouted rooms
+    // // This keeps scouts from just bouncing and will instead return to colony room and scout a new room
+    // return _.min(
+    //   possibleRooms,
+    //   roomName =>
+    //     Memory.rooms[roomName].tick! -
+    //     (roomName === this.colony!.roomName ? 30 : 0)
+    // );
+
+    // Go to random room
+    return _.sample(possibleRooms);
   }
 }
