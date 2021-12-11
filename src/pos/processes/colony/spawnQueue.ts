@@ -130,7 +130,7 @@ export class SpawnQueueProcess extends ColonySubProcess {
     // If center spawn AVOID spawning to bunkerCenter
     // Operator will override when it starts spawning
     if (spawn.pos.getRangeTo(bunkerCenter) === 1) {
-      directions = [TOP, RIGHT];
+      directions = [TOP, RIGHT, TOP_LEFT, BOTTOM_RIGHT];
     }
 
     return directions;
