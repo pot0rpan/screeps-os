@@ -160,7 +160,8 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
       'operator',
       'transporter',
       this.priority - 2,
-      this.name
+      this.name,
+      { limit: [CARRY, 16] }
     );
 
     if (creepName) {
