@@ -379,6 +379,7 @@ export class Colony {
     // Remove abandon tick to free up memory
     // Since this doesn't check the timer, whatever calls this function should verify it's safe
     delete Memory.rooms[roomName].abandoned;
+    delete Memory.rooms[roomName].avoid;
 
     // Add it to colony memory so we start using it
     if (!Memory.POS.colonies[this.roomName].outposts.includes(roomName)) {
@@ -410,6 +411,7 @@ export class Colony {
 
     // Add tick it was abandoned so all colonies avoid it for a while
     Memory.rooms[roomName].abandoned = Game.time;
+    Memory.rooms[roomName].avoid = 1;
   }
 
   /**

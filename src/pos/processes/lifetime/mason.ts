@@ -95,7 +95,7 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
         'MOVE',
         this.name + '_MOVE',
         this.priority - 2,
-        { creep: creep.name, pos: packPos(target.pos), range }
+        { creep: creep.name, pos: packPos(target.pos), range, safe: true }
       );
       return;
     }

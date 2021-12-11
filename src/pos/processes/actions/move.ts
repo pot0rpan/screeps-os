@@ -2,6 +2,7 @@ import { Process } from 'pos/os/Process';
 import { ProcessData, ProcessType } from '..';
 import { unpackPos } from 'utils/packrat';
 import { LifetimeProcess } from '../lifetime/Lifetime';
+import { TravelToOptions } from 'utils/Traveler';
 
 export interface MoveProcessData extends ProcessData {
   /** Creep's name */
@@ -10,11 +11,15 @@ export interface MoveProcessData extends ProcessData {
   /** Packed target pos */
   pos: string;
 
+  // TODO: Put all of these in `ops: TravelToOptions`
   /** Range to pos */
   range: number;
 
   /** Ignore roads/swamps? */
   offRoad?: boolean;
+
+  /** Avoid rooms that are known to be dangerous? */
+  safe?: boolean;
 }
 
 export class MoveProcess extends Process<MoveProcessData> {
@@ -53,14 +58,11 @@ export class MoveProcess extends Process<MoveProcessData> {
     this.move(creep, targetPos, {
       range: this.data.range,
       offRoad: this.data.offRoad,
+      allowHostile: !this.data.safe,
     });
   }
 
-  move(
-    creep: Creep,
-    target: RoomPosition,
-    opts: { range: number; offRoad?: boolean }
-  ): void {
+  move(creep: Creep, target: RoomPosition, opts: TravelToOptions): void {
     creep.travelTo(target, opts);
   }
 }

@@ -40,6 +40,7 @@ export class LifetimeReserverProcess extends LifetimeProcess<LifetimeReserverPro
           creep: creep.name,
           pos: packPos(intel.controller!.pos),
           range: 1,
+          safe: true,
         }
       );
       return;

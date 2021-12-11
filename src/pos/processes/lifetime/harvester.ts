@@ -75,6 +75,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
             creep: creep.name,
             pos: packPos(containerPos),
             range: 0,
+            safe: true,
           }
         );
       } else {
@@ -82,7 +83,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
           'MOVE',
           this.name + '-MOVE',
           this.priority - 2,
-          { creep: creep.name, pos: packPos(sourcePos), range: 1 }
+          { creep: creep.name, pos: packPos(sourcePos), range: 1, safe: true }
         );
       }
       return;

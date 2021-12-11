@@ -3,6 +3,8 @@
  * Example: var Traveler = require('Traveler.js');
  */
 
+import { shouldStillAbandon } from './calculations/expansion';
+
 declare global {
   interface Creep {
     travelTo(destination: HasPos | RoomPosition, ops?: TravelToOptions): number;
@@ -34,7 +36,7 @@ interface TravelToReturnData {
   path?: string;
 }
 
-interface TravelToOptions {
+export interface TravelToOptions {
   ignoreRoads?: boolean;
   ignoreCreeps?: boolean;
   ignoreStructures?: boolean;
@@ -349,14 +351,12 @@ export class Traveler {
     if (!room) {
       return;
     }
-    if (room.controller) {
-      if (room.controller.owner && !room.controller.my) {
-        room.memory.avoid = 1;
-      } else {
-        delete room.memory.avoid;
-      }
-      // } else if (room.findDangerousHostiles().length) {
-      //   room.memory.avoid = 1;
+
+    if (
+      shouldStillAbandon(room.name) ||
+      (room.controller && room.controller.owner && !room.controller.my)
+    ) {
+      room.memory.avoid = 1;
     } else {
       delete room.memory.avoid;
     }

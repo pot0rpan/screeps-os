@@ -92,7 +92,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
         'MOVE',
         this.name + '_MOVE',
         this.priority - 2,
-        { creep: creep.name, pos: packPos(target.pos), range }
+        { creep: creep.name, pos: packPos(target.pos), range, safe: true }
       );
       return;
     }
