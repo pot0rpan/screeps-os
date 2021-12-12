@@ -80,12 +80,14 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
       this.colony.removeFromSpawnQueue(this.name + 'upgrader');
     }
 
-    const shouldSpawn = this.carryPartsNeeded(
-      this.upgradesPerTick(),
-      this.data.transporters,
-      this.colony.storage,
-      this.colony.controllerContainer
-    );
+    const shouldSpawn =
+      !this.colony.controllerLink &&
+      this.carryPartsNeeded(
+        this.upgradesPerTick(),
+        this.data.transporters,
+        this.colony.storage,
+        this.colony.controllerContainer
+      );
 
     // Spawn transporter if needed
     if (shouldSpawn) {
