@@ -13,7 +13,7 @@ const DISTANCE_COST = 0.5;
 const AVOID = -1;
 
 export function shouldStillAbandon(roomName: string): boolean {
-  if (Memory.rooms[roomName].abandoned) {
+  if (Memory.rooms[roomName]?.abandoned) {
     if (
       Game.time - (Memory.rooms[roomName].abandoned || 0) <
       config.ABANDON_OUTPOSTS_TICKS
