@@ -46,9 +46,7 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
       return;
     }
 
-    const hostile = creep.pos.findClosestByRange(
-      creep.room.findDangerousHostiles()
-    );
+    const hostile = creep.pos.findClosestByRange(creep.room.findHostiles());
 
     if (!hostile) return;
 
