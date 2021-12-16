@@ -2,6 +2,7 @@ import { ColonyBudgetKey } from 'classes/Budget';
 import { config } from 'config';
 import { Kernel } from 'pos/os/Kernel';
 import { LifetimeProcessType, ProcessType } from 'pos/processes';
+import { isNthTick } from 'utils';
 import { isMyRoom } from './room';
 
 // Call this function at the end of your main loop
@@ -23,7 +24,7 @@ declare global {
 }
 
 export function exportStats(kernel: Kernel) {
-  if (!config.EXPORT_STATS) return;
+  if (!config.EXPORT_STATS || !isNthTick(5)) return;
 
   const statsCpuStart = Game.cpu.getUsed();
 
@@ -49,7 +50,16 @@ export function exportStats(kernel: Kernel) {
         budgets: {},
       });
 
-      roomStats.storageEnergy = room.storage ? room.storage.store.energy : 0;
+      roomStats.storageEnergy = room.storage
+        ? room.storage.store.energy
+        : _.sum(
+            room
+              .find(FIND_MY_SPAWNS)[0]
+              ?.pos.findInRange(FIND_DROPPED_RESOURCES, 2, {
+                filter: res => res.resourceType === RESOURCE_ENERGY,
+              }),
+            'amount'
+          );
       roomStats.terminalEnergy = room.terminal ? room.terminal.store.energy : 0;
       roomStats.energyAvailable = room.energyAvailable;
       roomStats.energyCapacityAvailable = room.energyCapacityAvailable;
