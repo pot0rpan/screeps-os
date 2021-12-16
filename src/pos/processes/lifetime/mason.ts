@@ -241,7 +241,8 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
                 (struct.structureType !== STRUCTURE_CONTAINER ||
                   !struct.pos
                     .findInRange(FIND_MY_STRUCTURES, 1)
-                    .find(s => s.structureType === STRUCTURE_LINK)),
+                    .find(s => s.structureType === STRUCTURE_LINK)) &&
+                struct.structureType !== STRUCTURE_WALL,
         })
       );
     }
