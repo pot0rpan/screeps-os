@@ -79,7 +79,11 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     } else if (
       this.colony!.rcl >= 4 &&
       this.colony!.allRooms.find(
-        room => room.find(FIND_STRUCTURES, { filter: shouldRepair }).length
+        room =>
+          room.find(FIND_STRUCTURES, {
+            filter: struct =>
+              struct.structureType !== STRUCTURE_WALL && shouldRepair(struct),
+          }).length
       )
     ) {
       // Repairs and building up ramparts
@@ -93,8 +97,13 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
   private updateDefconLevel(room: Room): number {
     let hostiles = room.findHostiles();
 
-    // Don't get drained!
     if (room.name === this.colony!.roomName) {
+      if (room.controller?.safeMode) {
+        room.memory.defcon = { level: DEFCON_WHITE, lastTick: Game.time };
+        return room.memory.defcon.level;
+      }
+
+      // Don't get drained!
       hostiles = hostiles.filter(creep => !creep.pos.isNearEdge());
     }
 
@@ -104,14 +113,18 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     }
 
     if (hostiles.length) {
-      if (
-        hostiles.filter(creep => !creep.isNpc() && creep.isDangerous()).length
-      ) {
+      if (hostiles.find(creep => !creep.isNpc() && creep.isDangerous())) {
         // Actual hostiles, set red
         room.memory.defcon = { level: DEFCON_RED, lastTick: Game.time };
-      } else {
-        // Only invaders or non-violent creeps like looters, set yellow
+      } else if (hostiles.find(creep => creep.isDangerous())) {
+        // Only invaders or violent creeps like looters, set yellow
         room.memory.defcon = { level: DEFCON_YELLOW, lastTick: Game.time };
+      } else if (
+        room.memory.defcon?.lastTick &&
+        Game.time - room.memory.defcon.lastTick > this.DELAY_TICKS
+      ) {
+        // False alarm, remove if enough time passed
+        delete room.memory.defcon;
       }
     } else {
       if (
