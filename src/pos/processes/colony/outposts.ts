@@ -192,6 +192,8 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
         return 3;
       case 7:
         return 5;
+      case 8:
+        return 7;
     }
 
     return 0;
