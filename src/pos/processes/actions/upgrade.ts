@@ -26,6 +26,14 @@ export class UpgradeProcess extends Process<UpgradeProcessData> {
       creep.pos.getRangeTo(target) <= 3
     ) {
       creep.upgradeController(target);
+
+      if (
+        creep.store.getUsedCapacity(RESOURCE_ENERGY) <
+        creep.getActiveBodyparts(WORK)
+      ) {
+        this.complete = true;
+        this.resumeParent();
+      }
     } else {
       this.complete = true;
       this.resumeParent();
