@@ -67,7 +67,7 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
     }
 
     if (!this.data.target) {
-      creep.say('...');
+      creep.say('🚬');
       return;
     }
 

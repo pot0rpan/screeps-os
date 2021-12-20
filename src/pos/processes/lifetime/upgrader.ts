@@ -71,7 +71,7 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
     }
 
     if (!this.data.target) {
-      creep.say('...');
+      creep.say('🚬');
       return;
     }
 

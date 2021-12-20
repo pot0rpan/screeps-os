@@ -69,7 +69,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
     }
 
     if (!this.data.target) {
-      creep.say('...');
+      creep.say('🚬');
       this.suspend = config.ticks.BUILDER || false;
       return;
     }

@@ -66,4 +66,47 @@ export default (() => {
   Creep.prototype.isNpc = function () {
     return this.isInvader() || this.isSourceKeeper();
   };
+
+  // -- Add a Creep.say() to each intent --
+  const attack = Creep.prototype.attack;
+  const build = Creep.prototype.build;
+  const drop = Creep.prototype.drop;
+  const harvest = Creep.prototype.harvest;
+  const repair = Creep.prototype.repair;
+  const transfer = Creep.prototype.transfer;
+  const upgradeController = Creep.prototype.upgradeController;
+  const withdraw = Creep.prototype.withdraw;
+
+  Creep.prototype.attack = function (...args) {
+    this.say('⚔️ ' + this.getActiveBodyparts(ATTACK) * ATTACK_POWER);
+    return attack.call(this, ...args);
+  };
+  Creep.prototype.build = function (...args) {
+    this.say('🚧 ' + this.getActiveBodyparts(WORK) * BUILD_POWER);
+    return build.call(this, ...args);
+  };
+  Creep.prototype.drop = function (resourceType, amount) {
+    this.say('🗑️ ' + (amount || this.store.getUsedCapacity(resourceType)));
+    return drop.call(this, resourceType, amount);
+  };
+  Creep.prototype.harvest = function (...args) {
+    this.say('⛏️ ' + this.getActiveBodyparts(WORK) * HARVEST_POWER);
+    return harvest.call(this, ...args);
+  };
+  Creep.prototype.repair = function (...args) {
+    this.say('🔨 ' + this.getActiveBodyparts(WORK) * REPAIR_POWER);
+    return repair.call(this, ...args);
+  };
+  Creep.prototype.transfer = function (target, resourceType, amount) {
+    this.say('➡️'); // + (amount || this.store.getUsedCapacity(resourceType)));
+    return transfer.call(this, target, resourceType, amount);
+  };
+  Creep.prototype.upgradeController = function (...args) {
+    this.say('🔋 ' + this.getActiveBodyparts(WORK));
+    return upgradeController.call(this, ...args);
+  };
+  Creep.prototype.withdraw = function (target, resourceType, amount) {
+    this.say('⬅'); // + (amount || this.store.getFreeCapacity(resourceType)));
+    return withdraw.call(this, target, resourceType, amount);
+  };
 })();
