@@ -24,7 +24,12 @@ export type BodyType = {
 export type BodyPartLimit = [BodyPartConstant, number];
 
 const bodies: { [type in CreepType]: BodyType } = {
-  harvester: { pattern: [WORK, WORK, MOVE], suffix: [CARRY], sizeLimit: 3 },
+  harvester: {
+    pattern: [WORK, WORK, MOVE],
+    suffix: [CARRY],
+    sizeLimit: 3,
+    ordered: true,
+  },
   mineral_harvester: { pattern: [WORK, WORK, WORK, MOVE], ordered: true },
   transporter: { pattern: [CARRY, CARRY, MOVE], ordered: true },
   builder: {
