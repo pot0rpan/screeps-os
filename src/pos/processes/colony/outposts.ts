@@ -23,8 +23,8 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   type: ProcessType = 'OUTPOSTS_MGMT';
 
   private NUM_SCOUTS = 1;
-  private MIN_SCORE_LOW_RCL = 120;
-  private MIN_SCORE_HIGH_RCL = 60;
+  private MIN_SCORE_LOW_RCL = 10;
+  private MIN_SCORE_HIGH_RCL = 6.5;
 
   run() {
     // Stop process if colony ended
@@ -222,7 +222,11 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
       );
       if (mem.score?.[this.colony!.roomName]) {
         Game.map.visual.text(
-          '' + Math.max(-1, mem.score[this.colony!.roomName]),
+          '' +
+            Math.max(
+              -1,
+              Math.round(mem.score[this.colony!.roomName] * 100) / 100
+            ),
           new RoomPosition(46, 4, roomName),
           { align: 'right', fontSize: 5 }
         );

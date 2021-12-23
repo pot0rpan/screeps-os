@@ -1,5 +1,7 @@
+import { CreepBuilder } from 'classes/CreepBuilder';
 import { RoomIntel } from 'classes/RoomIntel';
 import { config } from 'config';
+import { carryPartsNeeded } from './transportation';
 
 declare global {
   interface RoomMemory {
@@ -8,8 +10,6 @@ declare global {
   }
 }
 
-const SOURCE_SCORE = 100;
-const DISTANCE_COST = 0.5;
 const AVOID = -1;
 
 export function shouldStillAbandon(roomName: string): boolean {
@@ -27,6 +27,10 @@ export function shouldStillAbandon(roomName: string): boolean {
   return false;
 }
 
+/**
+ * Returns energy/tick we can expect to bring in with this room,
+ * accounting for creep cost
+ */
 export function scoreRoomAsOutpost(
   roomName: string,
   bunkerCenter: RoomPosition
@@ -50,11 +54,30 @@ export function scoreRoomAsOutpost(
   // Avoid already owned or reserved rooms
   if (intel.controller.owner || intel.controller.reservation) return AVOID;
 
-  // Add sources to score, subtracting travel cost
   for (const source of intel.sources) {
-    score += SOURCE_SCORE;
-    score -= getTravelDistance(bunkerCenter, source.pos) * DISTANCE_COST;
+    // Calculate energy/tick we can get from sources
+    score += SOURCE_ENERGY_CAPACITY / ENERGY_REGEN_TIME; // TODO: Update if we decide to use SK rooms
+
+    // Subtract harvester cost/tick, give high energy to ensure full size creep
+    score -= CreepBuilder.build('harvester', 10000).cost / CREEP_LIFE_TIME;
+
+    // Subtract transporter cost needed
+    // Assume transporters will always be 2:1 CARRY:MOVE
+    // We'll probably need more than 1 creep, so CreepBuilder isn't a great choice here
+    const carryParts = carryPartsNeeded(10, bunkerCenter, source.pos);
+
+    const transportersCost =
+      BODYPART_COST[CARRY] * carryParts +
+      BODYPART_COST[MOVE] * (carryParts / 2);
+
+    score -= transportersCost / CREEP_LIFE_TIME;
   }
+
+  // Subtract the energy cost of CLAIM parts needed per tick
+  score -=
+    (BODYPART_COST[CLAIM] + BODYPART_COST[MOVE]) /
+    (CREEP_CLAIM_LIFE_TIME -
+      getTravelDistance(bunkerCenter, intel.controller.pos, 1));
 
   return score;
 }
