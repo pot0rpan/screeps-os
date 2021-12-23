@@ -59,13 +59,13 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   }
 
   private spawnScouts(): void {
-    // Spawn scouts at RCL 2 so everything is scouted by 3
-    if (this.colony!.rcl > 1 && this.data.scouts.length < this.NUM_SCOUTS) {
+    // Spawn scouts at RCL 1 so everything is scouted by 2
+    if (this.data.scouts.length < this.NUM_SCOUTS) {
       const creepName = this.spawnCreep(
         this.name + 'scout',
         'S',
         'scout',
-        config.priority.ASSASSIN,
+        config.priority.TRANSPORTER,
         this.name
       );
 
