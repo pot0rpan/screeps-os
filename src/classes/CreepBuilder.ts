@@ -46,7 +46,7 @@ const bodies: { [type in CreepType]: BodyType } = {
     ordered: true,
   },
   mason: {
-    pattern: [WORK, WORK, CARRY, CARRY, CARRY, CARRY, MOVE, MOVE, MOVE],
+    pattern: [WORK, CARRY, MOVE],
     ordered: true,
   },
   defender: { pattern: [ATTACK, MOVE], ordered: true },
