@@ -78,8 +78,8 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     if (this.getDefconLevel(colony.room) === DEFCON_RED) {
       // Main room under attack
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
-    } else if (totalDefconLevel > 0) {
-      // We have Invaders to kill
+    } else if (this.colony!.rcl >= 6) {
+      // We basically always have stuff to repair like roads to outposts
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NORMAL);
     } else if (
       this.colony!.rcl >= 4 &&
@@ -91,10 +91,10 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
           }).length
       )
     ) {
-      // Repairs and building up ramparts
+      // Low rcl but have some stuff to repair
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_LOW);
     } else {
-      // Try to avoid repairing until we get storage
+      // Nothing to repair
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NONE);
     }
   }
