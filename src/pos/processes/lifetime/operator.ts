@@ -63,7 +63,7 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
     }
 
     if (!this.data.task) {
-      creep.say('...');
+      creep.say('🚬');
 
       // Get rid of unused resources
       // This can happen if spawn regenerates some energy by the time we withdraw/transfer
@@ -185,8 +185,9 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
     }
 
     // Refill towers
-    const towers = this.colony!.towers.filter(tower =>
-      tower.store.getFreeCapacity(RESOURCE_ENERGY)
+    const towers = this.colony!.towers.filter(
+      tower =>
+        tower.store.getUsedCapacity(RESOURCE_ENERGY) < TOWER_CAPACITY * 0.6
     );
 
     if (towers.length) {

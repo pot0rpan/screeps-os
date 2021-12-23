@@ -101,10 +101,18 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
       );
     } else {
       if (this.data.link) {
+        const link = Game.getObjectById(
+          unpackId<StructureLink>(this.data.link)
+        );
+
+        // Link was destroyed, check for a new one next tick
+        if (!link) {
+          delete this.data.link;
+          return;
+        }
+
         if (
-          Game.getObjectById(
-            unpackId<StructureLink>(this.data.link)
-          )!.store.getUsedCapacity(RESOURCE_ENERGY) >
+          link.store.getUsedCapacity(RESOURCE_ENERGY) >
           config.MAX_LINK_ENERGY + creep.store.getCapacity(RESOURCE_ENERGY)
         ) {
           if (this.colony?.centerLink) {

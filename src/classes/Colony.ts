@@ -272,6 +272,14 @@ export class Colony {
     return;
   }
 
+  public get extractor(): StructureExtractor | undefined {
+    return new RoomIntel(this.roomName).mineral?.pos
+      .lookFor(LOOK_STRUCTURES)
+      .find(struct => struct.structureType === STRUCTURE_EXTRACTOR) as
+      | StructureExtractor
+      | undefined;
+  }
+
   public get towers(): StructureTower[] {
     return this.room.find(FIND_MY_STRUCTURES, {
       filter: struct =>

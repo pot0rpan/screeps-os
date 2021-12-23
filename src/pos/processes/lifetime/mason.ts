@@ -66,13 +66,13 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
       const target =
         this.data.state === 'fillup'
           ? this.findFillupTarget()
-          : this.findWorkTarget();
+          : this.findWorkTarget(creep);
 
       if (target) this.data.target = packId(target.id);
     }
 
     if (!this.data.target) {
-      creep.say('...');
+      creep.say('🚬');
       this.suspend = config.ticks.MASON || false;
       return;
     }
@@ -215,8 +215,8 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
     return;
   }
 
-  findWorkTarget(): WorkTarget | undefined {
-    const rooms = this.room()!.memory.defcon?.level
+  findWorkTarget(creep: Creep): WorkTarget | undefined {
+    const rooms = this.colony!.room.memory.defcon?.level
       ? [this.colony!.room]
       : this.colony!.allRooms;
 
@@ -224,6 +224,11 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
 
     // Find any non-ramparts to repair in colony and outposts
     for (const room of rooms) {
+      // Skip outposts with invaders
+      if (room.name !== this.colony!.roomName && room.memory.defcon?.level) {
+        continue;
+      }
+
       damagedStructures = damagedStructures.concat(
         room.find(FIND_STRUCTURES, {
           filter: room.memory.defcon?.level
@@ -234,7 +239,6 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
                 !struct.pos.isNearTo(this.room()!.controller!)
             : // Otherwise repair everything except containers that got replaced with links
               struct =>
-                struct.structureType !== STRUCTURE_RAMPART &&
                 isDamaged(struct) &&
                 (struct.structureType !== STRUCTURE_ROAD ||
                   shouldRepair(struct)) &&
@@ -249,15 +253,32 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
 
     // Repair ramparts if nothing else to repair
     if (!damagedStructures.length) {
-      damagedStructures = this.colony!.room.find(FIND_STRUCTURES, {
-        filter: struct => struct.structureType === STRUCTURE_RAMPART,
-      });
+      damagedStructures = this.colony!.ramparts;
     }
 
-    if (damagedStructures.length) {
-      return _.min(damagedStructures, struct => struct.hits / struct.hitsMax);
-    }
+    if (!damagedStructures.length) return;
 
-    return;
+    // Sort by hits/hitsMax ratio, with some modifications
+    return _.min(damagedStructures, struct => {
+      let hpPercent = struct.hits / struct.hitsMax;
+
+      if (struct.structureType === STRUCTURE_RAMPART) {
+        hpPercent *= 80; // Artificially boost ramparts since their hitsMax is so high
+      }
+
+      // Favor structures that are closer
+      if (struct.pos.roomName === creep.pos.roomName) {
+        if (creep.pos.getRangeTo(struct) <= 15) {
+          // Give big boost to nearby structures
+          hpPercent *= 0.4;
+        } else {
+          // Slight boost to structures in the same room
+          hpPercent *= 0.6;
+        }
+      }
+
+      // Clamp to 0-1 inclusive
+      return Math.min(1, Math.max(0, hpPercent));
+    });
   }
 }

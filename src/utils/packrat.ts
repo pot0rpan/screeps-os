@@ -116,6 +116,14 @@ export function unpackId<T extends _HasId>(packedId: string): Id<T> {
     id += (current >>> 8).toString(16).padStart(2, '0'); // String.padStart() requires es2017+ target
     id += (current & 0xff).toString(16).padStart(2, '0');
   }
+
+  // Special cases, because they get mangled in memory somehow :(
+  switch (id) {
+    // shard2/W21N27 mineral
+    case '59f1c0d57d0b3d79fffd0b52':
+      return '59f1c0d57d0b3d79de5f0b52' as Id<T>;
+  }
+
   return id as Id<T>;
 }
 
@@ -383,18 +391,18 @@ export function unpackPosList(chars: string): RoomPosition[] {
   return posList;
 }
 
-// // Useful to register these functions on global to use with console
-// global.packId = packId;
-// global.unpackId = unpackId;
-// global.packIdList = packIdList;
-// global.unpackIdList = unpackIdList;
-// global.packCoord = packCoord;
-// global.unpackCoord = unpackCoord;
-// global.unpackCoordAsPos = unpackCoordAsPos;
-// global.packCoordList = packCoordList;
-// global.unpackCoordList = unpackCoordList;
-// global.unpackCoordListAsPosList = unpackCoordListAsPosList;
-// global.packPos = packPos;
-// global.unpackPos = unpackPos;
-// global.packPosList = packPosList;
-// global.unpackPosList = unpackPosList;
+// Useful to register these functions on global to use with console
+global.packId = packId;
+global.unpackId = unpackId;
+global.packIdList = packIdList;
+global.unpackIdList = unpackIdList;
+global.packCoord = packCoord;
+global.unpackCoord = unpackCoord;
+global.unpackCoordAsPos = unpackCoordAsPos;
+global.packCoordList = packCoordList;
+global.unpackCoordList = unpackCoordList;
+global.unpackCoordListAsPosList = unpackCoordListAsPosList;
+global.packPos = packPos;
+global.unpackPos = unpackPos;
+global.packPosList = packPosList;
+global.unpackPosList = unpackPosList;

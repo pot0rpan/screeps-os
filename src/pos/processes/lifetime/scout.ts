@@ -29,20 +29,16 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
     creep.notifyWhenAttacked(false);
 
     // Scout room if we got there
-    if (creep.room.name === this.data.nextRoom) {
+    if (!this.data.nextRoom || creep.room.name === this.data.nextRoom) {
       if (creep.room.name !== this.colony.roomName) {
         new RoomIntel(creep.room.name).scanToMemory();
       }
-      delete this.data.nextRoom;
+      this.data.nextRoom = this.getNextRoom(creep, this.data.nextRoom);
     }
 
     // Get next room to scout, or bounce on exit and check next tick
     if (!this.data.nextRoom) {
-      this.data.nextRoom = this.getNextRoom(creep);
-
-      if (!this.data.nextRoom) {
-        return;
-      }
+      return;
     }
 
     creep.say(this.data.nextRoom);
@@ -56,12 +52,12 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
     });
   }
 
-  private getNextRoom(creep: Creep): string | undefined {
+  private getNextRoom(creep: Creep, lastRoom?: string): string | undefined {
     const inRangeRooms =
       (this.parent as OutpostsManagementProcess).data.candidates ?? [];
 
     const exits = Object.values(Game.map.describeExits(creep.room.name));
-    const possibleRooms: string[] = [];
+    let possibleRooms: string[] = [];
 
     for (const roomName of exits) {
       const isColonyRoom = roomName === this.colony!.roomName;
@@ -90,6 +86,11 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
     //     Memory.rooms[roomName].tick! -
     //     (roomName === this.colony!.roomName ? 30 : 0)
     // );
+
+    // Filter out the previous room unless this room is a dead end and it's the only option
+    if (possibleRooms.length > 1) {
+      possibleRooms = possibleRooms.filter(roomName => roomName !== lastRoom);
+    }
 
     // Go to random room
     return _.sample(possibleRooms);

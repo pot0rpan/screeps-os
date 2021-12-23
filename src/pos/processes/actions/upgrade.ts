@@ -28,7 +28,7 @@ export class UpgradeProcess extends Process<UpgradeProcessData> {
       creep.upgradeController(target);
 
       if (
-        creep.store.getUsedCapacity(RESOURCE_ENERGY) <
+        creep.store.getUsedCapacity(RESOURCE_ENERGY) <=
         creep.getActiveBodyparts(WORK)
       ) {
         this.complete = true;

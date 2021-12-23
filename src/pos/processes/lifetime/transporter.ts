@@ -94,7 +94,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       }
 
       if (!this.data.from) {
-        creep.say('...');
+        creep.say('🚬');
         this.suspend = config.ticks.TRANSPORTER || false;
         return;
       }
@@ -117,6 +117,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
             pos: packPos(from.pos),
             range: 1,
             offRoad: creep.store.getUsedCapacity() === 0,
+            safe: true,
           }
         );
       } else {
@@ -161,7 +162,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       }
 
       if (!this.data.to) {
-        creep.say('...');
+        creep.say('🚬');
         this.suspend = config.ticks.TRANSPORTER || false;
         return;
       }
@@ -174,7 +175,8 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       if (
         !to ||
         (!(to instanceof RoomPosition) &&
-          to.store.getFreeCapacity(RESOURCE_ENERGY) <= 0)
+          (to.store.getFreeCapacity(this.data.resType || RESOURCE_ENERGY) ||
+            0) <= 0)
       ) {
         delete this.data.to;
         return;
@@ -191,6 +193,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
             creep: creep.name,
             pos: packPos(to instanceof RoomPosition ? to : to.pos),
             range: 1,
+            safe: true,
           }
         );
       } else {
@@ -200,7 +203,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
             'DROP',
             this.name + '-drop',
             this.priority - 2,
-            { creep: creep.name, type: RESOURCE_ENERGY }
+            { creep: creep.name, type: this.data.resType || RESOURCE_ENERGY }
           );
         } else {
           // Transfer
@@ -211,7 +214,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
             {
               creep: creep.name,
               target: this.data.to,
-              type: RESOURCE_ENERGY,
+              type: this.data.resType || RESOURCE_ENERGY,
             }
           );
         }
@@ -230,7 +233,8 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       if (!target) return false;
       if (
         target instanceof StructureContainer &&
-        target.store.getUsedCapacity(RESOURCE_ENERGY) < CARRY_CAPACITY
+        target.store.getUsedCapacity(this.data.resType || RESOURCE_ENERGY) <
+          CARRY_CAPACITY
       ) {
         return false;
       }
@@ -239,7 +243,9 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
         unpackId(this.data.to!)
       );
       if (!target) return false;
-      if (target.store.getFreeCapacity(RESOURCE_ENERGY) === 0) {
+      if (
+        target.store.getFreeCapacity(this.data.resType || RESOURCE_ENERGY) === 0
+      ) {
         return false;
       }
     }
@@ -296,7 +302,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     return;
   }
 
-  /** Storage or resource dropped near storage plan pos */
+  /** Storage or resource dropped near storage plan pos, energy only */
   private findControllerFrom():
     | { obj: StructureStorage | Resource; resType: RESOURCE_ENERGY }
     | undefined {
@@ -372,7 +378,9 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
 
     if (
       storage instanceof StructureStorage &&
-      this.colony?.census.get().FILLER?.length
+      this.colony?.census
+        .get()
+        .FILLER?.find(name => !Game.creeps[name].spawning)
     ) {
       target = storage;
     } else {

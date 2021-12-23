@@ -5,6 +5,7 @@ export function workRate(
   power = 1
 ): number {
   return (
-    _.sum(creeps, name => Game.creeps[name].getActiveBodyparts(part)) * power
+    _.sum(creeps, name => Game.creeps[name]?.getActiveBodyparts(part) || 0) *
+    power
   );
 }

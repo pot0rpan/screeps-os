@@ -183,13 +183,26 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
 
   private targetOutpostAmount(): number {
     switch (this.colony!.rcl) {
+      // case 3:
+      // case 4:
+      //   return 1;
+      // case 5:
+      //   return 2;
+      // case 6:
+      //   return 3;
+      // case 7:
+      //   return 5;
+      // case 8:
+      //   return 7;
+      case 2:
       case 3:
-      case 4:
         return 1;
-      case 5:
+      case 4:
         return 2;
-      case 6:
+      case 5:
         return 3;
+      case 6:
+        return 4;
       case 7:
         return 5;
       case 8:

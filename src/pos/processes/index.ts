@@ -35,6 +35,8 @@ import { LifetimeReserverProcess } from './lifetime/reserver';
 import { LifetimeAssassinProcess } from './lifetime/assassin';
 import { LifetimeOperatorProcess } from './lifetime/operator';
 import { LinkQueueProcess } from './colony/linkQueue';
+import { LifetimeMineralHarvesterProcess } from './lifetime/harvesterMineral';
+import { MineralProcess } from './colony/mineral';
 
 export type SystemProcessType = 'INIT';
 
@@ -51,7 +53,8 @@ export type ColonyProcessType =
   | 'COLONY'
   | 'SOURCE'
   | 'SPAWN_QUEUE'
-  | 'LINK_QUEUE';
+  | 'LINK_QUEUE'
+  | 'MINERAL';
 
 type BasicProcessType =
   | 'MOVE'
@@ -70,6 +73,7 @@ type BasicProcessType =
 
 export type LifetimeProcessType =
   | 'HARVESTER'
+  | 'MINERAL_HARVESTER'
   | 'TRANSPORTER'
   | 'BUILDER'
   | 'UPGRADER'
@@ -101,6 +105,7 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   SOURCE: SourceProcess,
   SPAWN_QUEUE: SpawnQueueProcess,
   LINK_QUEUE: LinkQueueProcess,
+  MINERAL: MineralProcess,
 
   // Management
   ENERGY_MGMT: EnergyManagementProcess,
@@ -128,6 +133,7 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
 
   // Lifetime
   HARVESTER: LifetimeHarvesterProcess,
+  MINERAL_HARVESTER: LifetimeMineralHarvesterProcess,
   TRANSPORTER: LifetimeTransporterProcess,
   BUILDER: LifetimeBuilderProcess,
   UPGRADER: LifetimeUpgraderProcess,

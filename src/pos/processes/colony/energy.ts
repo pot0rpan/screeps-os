@@ -146,9 +146,16 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
   }
 
   private handleSpawningOperators() {
+    const haveOperator = this.data.operators.some(name => {
+      const creep = Game.creeps[name];
+      if (creep.spawning) return true;
+      if (creep.ticksToLive! > creep.body.length * 3) return true;
+      return false;
+    });
+
     if (
       this.colony!.rcl < 5 ||
-      this.data.operators.length ||
+      haveOperator ||
       !this.colony!.centerLink?.isActive()
     ) {
       this.colony!.removeFromSpawnQueue(this.name + 'operator');
@@ -158,7 +165,7 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
     const creepName = this.spawnCreep(
       this.name + 'operator',
       'operator',
-      'transporter',
+      'operator',
       this.priority - 2,
       this.name,
       { limit: [CARRY, 16] }

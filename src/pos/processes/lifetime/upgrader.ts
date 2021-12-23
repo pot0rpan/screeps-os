@@ -53,7 +53,7 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
       delete this.data.target;
     } else if (
       this.data.state === 'work' &&
-      creep.store.getUsedCapacity(RESOURCE_ENERGY) <
+      creep.store.getUsedCapacity(RESOURCE_ENERGY) <=
         creep.getActiveBodyparts(WORK)
     ) {
       this.data.state = 'fillup';

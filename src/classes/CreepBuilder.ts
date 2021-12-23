@@ -2,6 +2,7 @@ import { bodyCost } from 'utils/calculations/energy';
 
 export type CreepType =
   | 'harvester'
+  | 'mineral_harvester'
   | 'transporter'
   | 'builder'
   | 'upgrader'
@@ -23,7 +24,8 @@ export type BodyType = {
 export type BodyPartLimit = [BodyPartConstant, number];
 
 const bodies: { [type in CreepType]: BodyType } = {
-  harvester: { pattern: [WORK], suffix: [CARRY, MOVE], sizeLimit: 6 },
+  harvester: { pattern: [WORK, WORK, MOVE], suffix: [CARRY], sizeLimit: 3 },
+  mineral_harvester: { pattern: [WORK, WORK, WORK, MOVE], ordered: true },
   transporter: { pattern: [CARRY, CARRY, MOVE], ordered: true },
   builder: {
     pattern: [WORK, CARRY, CARRY, MOVE],
@@ -31,12 +33,17 @@ const bodies: { [type in CreepType]: BodyType } = {
     sizeLimit: 8,
     ordered: true,
   },
-  upgrader: { pattern: [WORK], suffix: [CARRY, MOVE], sizeLimit: 15 },
+  upgrader: {
+    pattern: [WORK, WORK, MOVE],
+    suffix: [CARRY],
+    sizeLimit: 8,
+    ordered: true,
+  },
   mason: { pattern: [WORK, WORK, WORK, CARRY, MOVE, MOVE], ordered: true },
   defender: { pattern: [ATTACK, MOVE], ordered: true },
   scout: { pattern: [MOVE], sizeLimit: 1 },
   reserver: { pattern: [MOVE, CLAIM], sizeLimit: 3, ordered: true },
-  assassin: { pattern: [ATTACK, MOVE], sizeLimit: 6, ordered: true },
+  assassin: { pattern: [ATTACK, MOVE], sizeLimit: 12, ordered: true },
   operator: { pattern: [CARRY], sizeLimit: 16 },
 };
 

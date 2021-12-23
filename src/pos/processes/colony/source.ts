@@ -59,16 +59,8 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     // Spawn more harvesters if needed,
     // but make sure there are enough open spots around it
     // Unless no vision of a remote, then spawn 1 to gain vision
-    // Don't spawn if the room is under attack
-    if (
-      !Memory.rooms[roomName]?.defcon?.level &&
-      (!source || this.harvestRate() < this.maxHarvestRate(source)) &&
-      this.data.harvesters.length <
-        (source?.pos.getAdjacentPositions(1).length ?? 1) &&
-      (roomName !== this.colony.roomName ||
-        this.data.harvesters.length === 0 ||
-        !this.colony.sourceLink(source!.id))
-    ) {
+    // Don't spawn if the room or colony room is under attack
+    if (this.shouldSpawnHarvester(roomName, source)) {
       const creepName = this.spawnCreep(
         this.name + 'harvester',
         'harvester-' + this.data.source,
@@ -103,17 +95,19 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
 
     const shouldSpawnTransporter =
       !Memory.rooms[roomName]?.defcon?.level &&
-      !this.colony.sourceLink(source.id) &&
-      this.carryPartsNeeded(
-        Math.min(this.harvestRate(), this.maxHarvestRate(source)),
-        this.data.transporters,
-        this.colony!.roomPlanner.bunkerCenter ||
-          new RoomPosition(25, 25, this.colony!.roomName),
-        source
-      );
+      !Memory.rooms[this.colony.roomName]?.defcon?.level &&
+      !this.colony.sourceLink(source.id);
+
+    const carryPartsNeeded = this.carryPartsNeeded(
+      Math.min(this.harvestRate(), this.maxHarvestRate(source)),
+      this.data.transporters,
+      this.colony!.roomPlanner.bunkerCenter ||
+        new RoomPosition(25, 25, this.colony!.roomName),
+      source
+    );
 
     // Spawn more transporters if needed
-    if (shouldSpawnTransporter) {
+    if (shouldSpawnTransporter && carryPartsNeeded) {
       const creepName = this.spawnCreep(
         this.name + 'transporter',
         'transporter-' + this.data.source,
@@ -121,7 +115,8 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
         config.priority.TRANSPORTER +
           spawnPriorityBoost -
           this.data.transporters.length * 2,
-        this.name
+        this.name,
+        { limit: [CARRY, carryPartsNeeded] }
       );
 
       if (creepName) {
@@ -144,9 +139,72 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     }
   }
 
-  /** Calculates the energy/tick that our creeps are actually extracting from this source */
+  private shouldSpawnHarvester(
+    roomName: string,
+    source: Source | null
+  ): boolean {
+    if (roomName === this.colony!.roomName) {
+      // Shouldn't ever happen but just in case
+      if (!source) return false;
+
+      // Under attack and no safemode active?
+      if (
+        Memory.rooms[roomName].defcon?.level &&
+        !Game.rooms[roomName]?.controller?.safeMode
+      ) {
+        return false;
+      }
+
+      // Have enough already?
+      if (this.harvestRate() >= this.maxHarvestRate(source)) {
+        return false;
+      }
+
+      // Not enough room?
+      if (
+        this.data.harvesters.length >= source.pos.getAdjacentPositions(1).length
+      ) {
+        return false;
+      }
+    } else {
+      // Have we spawned at least one to gain vision if we can't see source yet?
+      if (!source && this.data.harvesters.length > 0) {
+        return false;
+      }
+
+      // Is this outpost or the main colony room under attack?
+      if (
+        Memory.rooms[roomName]?.defcon?.level ||
+        Memory.rooms[this.colony!.roomName]?.defcon?.level
+      ) {
+        return false;
+      }
+
+      // Have enough already?
+      if (source && this.harvestRate() >= this.maxHarvestRate(source)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  /**
+   * Calculates the energy/tick that our creeps are actually extracting from this source.
+   * Filters out creeps that are dying
+   *
+   * TODO: Do this everywhere, this is mostly important for outpost harvesters,
+   * so they have vision and can see container when they spawn, otherwise they drop on ground
+   */
   private harvestRate(): number {
-    return workRate(this.data.harvesters, WORK, HARVEST_POWER);
+    return workRate(
+      this.data.harvesters.filter(name => {
+        const creep = Game.creeps[name];
+        return creep && (creep.ticksToLive || Infinity) > creep.body.length * 3;
+      }),
+      WORK,
+      HARVEST_POWER
+    );
   }
 
   /** Calculates max energy/tick we could potentially extract from this source */

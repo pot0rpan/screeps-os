@@ -9,7 +9,7 @@ import {
   unpackPosList,
 } from 'utils/packrat';
 import { Colony } from './Colony';
-import { SourceProto } from './RoomIntel';
+import { RoomIntel, SourceProto } from './RoomIntel';
 
 export type BuildingPlans = {
   /** RoomPosition list for each structure type */
@@ -52,7 +52,28 @@ export class RoomPlanner {
 
   constructor(colony: Colony) {
     this.colony = colony;
+    this.resetPlanCache();
     this.populateBunkerCenter();
+
+    // Read plans from memory if available
+    // Other things rely on checking the room cache for easy structure finding,
+    // so this should be initialized as soon as possible
+    const memoryPlans = Memory.POS.colonies[this.colony.roomName].plans;
+
+    // If we have plans in memory, read it into cache unpacked
+    if (memoryPlans && Object.keys(memoryPlans).length) {
+      for (const structureType in memoryPlans) {
+        const packedPosList =
+          memoryPlans[structureType as BuildableStructureConstant];
+
+        if (packedPosList) {
+          this.plans![structureType as BuildableStructureConstant] =
+            unpackPosList(packedPosList);
+        }
+      }
+      // Simply copy this directly to cache
+      this.plansRcl = Memory.POS.colonies[this.colony.roomName].plansRcl;
+    }
   }
 
   public run(): void {
@@ -110,7 +131,7 @@ export class RoomPlanner {
     this.run();
   }
 
-  private plan(): void {
+  private resetPlanCache(): void {
     // Set order for priority structures, others will fall at the end
     this.plans = {
       [STRUCTURE_SPAWN]: [],
@@ -128,7 +149,12 @@ export class RoomPlanner {
       [STRUCTURE_RAMPART]: [],
       [STRUCTURE_WALL]: [],
     };
+
     this.plansRcl = {};
+  }
+
+  private plan(): void {
+    this.resetPlanCache();
 
     const memoryPlans = Memory.POS.colonies[this.colony.roomName].plans;
 
@@ -139,7 +165,7 @@ export class RoomPlanner {
           memoryPlans[structureType as BuildableStructureConstant];
 
         if (packedPosList) {
-          this.plans[structureType as BuildableStructureConstant] =
+          this.plans![structureType as BuildableStructureConstant] =
             unpackPosList(packedPosList);
         }
       }
@@ -407,7 +433,8 @@ export class RoomPlanner {
   public planOutpostRoutes(roomName: string, minRcl: number): void {
     const bunkerCenter = this.bunkerCenter!;
 
-    const sources = this.colony.sources
+    // const sources = this.colony.sources
+    const sources = new RoomIntel(roomName).sources
       .filter(source => source.pos.roomName === roomName)
       .sort(
         (a, b) =>
@@ -460,7 +487,14 @@ export class RoomPlanner {
         return;
       }
 
+      if (!this.plans![STRUCTURE_CONTAINER]) {
+        this.plans![STRUCTURE_CONTAINER] = [];
+      }
       this.planContainerPos(source, ret.path);
+
+      if (!this.plans![STRUCTURE_ROAD]) {
+        this.plans![STRUCTURE_ROAD] = [];
+      }
       this.addRoadsToPlans(ret.path.slice(0, -1), minRcl);
     }
 

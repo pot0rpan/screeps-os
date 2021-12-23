@@ -1,6 +1,5 @@
 import {
   Colony,
-  ColonyMemory,
   SPAWN_STATE_NOT_FOUND,
   SPAWN_STATE_SPAWNING,
 } from 'classes/Colony';
@@ -12,10 +11,11 @@ import { config } from 'config';
 import { ColonyBudgetKey, ColonyBudgetPriority } from 'classes/Budget';
 import { cacheInTick } from 'utils/cache';
 import { carryPartsNeeded } from 'utils/calculations/transportation';
-import { bodyCostPerTick } from 'utils/calculations/energy';
 import { ColonyDefenseProcessData } from './defense';
 import { OutpostsManagementProcessData } from './outposts';
 import { LinkQueueProcessData } from './linkQueue';
+import { MineralProcessData } from './mineral';
+import { packId, packPos } from 'utils/packrat';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -90,6 +90,22 @@ export class ColonyProcess extends Process<ColonyProcessData> {
         this.name + '-LINK_QUEUE',
         config.priority.LINK_QUEUE,
         { colonyProcess: this.name }
+      );
+    }
+
+    if (this.colony.extractor && this.colony.mineral) {
+      this.kernel.spawnProcessIfNotExists<MineralProcessData>(
+        'MINERAL',
+        this.name + '-MINERAL',
+        config.priority.MINERAL,
+        {
+          colonyProcess: this.name,
+          extractor: packId(this.colony.extractor.id),
+          mineral: packId(this.colony.mineral.id),
+          mineralPos: packPos(this.colony.mineral.pos),
+          harvesters: [],
+          transporters: [],
+        }
       );
     }
 
@@ -271,8 +287,8 @@ export abstract class ColonySubProcess<
   }
 
   /**
-   * ~Returns _remaining_ CARRY parts needed to transport resources between 2 points.~
-   * Returns whether we still need more CARRY parts.
+   * Returns _remaining_ CARRY parts needed to transport resources between 2 points.
+   * Artificially returns 0 sometimes to avoid having a bunch of small creps.
    * Intended for use by Manager processes which need to spawn transport creeps
    *
    * Cached for tick, keyed by this process name
@@ -282,9 +298,9 @@ export abstract class ColonySubProcess<
     transporters: string[],
     from?: RoomPosition | _HasRoomPosition,
     to?: RoomPosition | _HasRoomPosition
-  ): boolean {
+  ): number {
     return cacheInTick(this.name + '_carryPartsNeeded', () => {
-      if (!from || !to) return false;
+      if (!from || !to) return 0;
 
       const partsNeeded = carryPartsNeeded(resourcePerTick, from, to);
 
@@ -293,8 +309,20 @@ export abstract class ColonySubProcess<
         name => Game.creeps[name]?.getActiveBodyparts(CARRY) ?? 0
       );
 
-      // return partsNeeded - partsCurrent; // Actual calculation
-      return partsCurrent < partsNeeded;
+      const maxCarryPerCreep = _.sum(
+        this.kernel.data.creepBuilder.build(
+          'transporter',
+          this.room()!.energyCapacityAvailable
+        ).body,
+        part => (part === CARRY ? 1 : 0)
+      );
+
+      const targetCreepNum = Math.ceil(partsNeeded / maxCarryPerCreep);
+
+      // Let other smaller creeps die off first so we can spawn all but 1 full size
+      if (transporters.length >= targetCreepNum) return 0;
+
+      return Math.max(partsNeeded - partsCurrent, 0);
     });
   }
 

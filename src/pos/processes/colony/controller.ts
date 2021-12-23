@@ -132,6 +132,8 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     // TODO: Count actual max based on positions around container
     if (this.data.upgraders.length >= 4) return 0;
 
+    // TODO: Handle RCL 8, only need 15 parts
+
     return Math.ceil(this.getBudget('CONTROLLER') - this.upgradesPerTick());
   }
 }

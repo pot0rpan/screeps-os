@@ -6,8 +6,11 @@ export interface HarvestProcessData extends ProcessData {
   /** Creep name */
   creep: string;
 
-  /** Packed source ID */
+  /** Packed source or mineral ID */
   source: string;
+
+  /** If true, the process will never return */
+  drop?: boolean;
 }
 
 export class HarvestProcess extends Process<HarvestProcessData> {
@@ -28,7 +31,9 @@ export class HarvestProcess extends Process<HarvestProcessData> {
       return;
     }
 
-    const source = Game.getObjectById(unpackId<Source>(this.data.source));
+    const source = Game.getObjectById(
+      unpackId<Source | Mineral>(this.data.source)
+    );
 
     if (!source || !creep.pos.isNearTo(source)) {
       this.complete = true;
@@ -36,12 +41,17 @@ export class HarvestProcess extends Process<HarvestProcessData> {
       return;
     }
 
-    if (source.energy) {
+    if (
+      (source instanceof Source && source.energy) ||
+      (source instanceof Mineral && source.mineralAmount)
+    ) {
       creep.harvest(source);
 
       if (
-        creep.store.getFreeCapacity(RESOURCE_ENERGY) <
-        creep.getActiveBodyparts(WORK) * HARVEST_POWER
+        !this.data.drop &&
+        creep.store.getFreeCapacity() <
+          creep.getActiveBodyparts(WORK) *
+            (source instanceof Source ? HARVEST_POWER : HARVEST_MINERAL_POWER)
       ) {
         this.complete = true;
         this.resumeParent();

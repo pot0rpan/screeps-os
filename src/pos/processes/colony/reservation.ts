@@ -35,7 +35,11 @@ export class ReservationManagementProcess extends ColonySubProcess<ReservationMa
     this.data.reservers = this.data.reservers.filter(name => Game.creeps[name]);
 
     // Spawn reserver if needed
-    if (this.shouldSpawnReserver()) {
+    if (
+      !Memory.rooms[this.data.roomName]?.defcon?.level &&
+      !Memory.rooms[this.colony.roomName]?.defcon?.level &&
+      this.shouldSpawnReserver()
+    ) {
       const creepName = this.spawnCreep(
         this.name + 'reserver',
         this.data.roomName + '-reserver',

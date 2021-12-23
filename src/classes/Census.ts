@@ -41,6 +41,7 @@ export class Census {
       DEFENDER: [],
       FILLER: [],
       HARVESTER: [],
+      MINERAL_HARVESTER: [],
       MASON: [],
       OPERATOR: [],
       RESERVER: [],

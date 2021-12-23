@@ -49,7 +49,7 @@ export class Budget {
 
   private get budgetMod(): number {
     if (Memory.POS.colonies[this.colony.roomName].budgetMod === undefined) {
-      this.budgetMod = 1;
+      this.budgetMod = 0;
     }
     return Memory.POS.colonies[this.colony.roomName].budgetMod;
   }
@@ -59,7 +59,7 @@ export class Budget {
   }
 
   private targetEnergyStorage(): number {
-    return this.colony.room.energyCapacityAvailable * 10;
+    return this.colony.room.energyCapacityAvailable * this.colony.rcl * 1.5;
   }
 
   /** Adjust budget based on current storage */
@@ -81,7 +81,8 @@ export class Budget {
           storedEnergy = _.sum(
             storage.findInRange(FIND_DROPPED_RESOURCES, 1, {
               filter: res => res.resourceType === RESOURCE_ENERGY,
-            })
+            }),
+            'amount'
           );
         }
 

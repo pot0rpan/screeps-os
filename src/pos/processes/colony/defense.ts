@@ -64,9 +64,14 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     let totalDefconLevel = 0;
 
-    for (const room of colony.outposts.concat(colony.room)) {
-      totalDefconLevel += this.updateDefconLevel(room);
-      this.handleRoom(room);
+    for (const roomName of colony.outpostNames.concat(colony.room.name)) {
+      const room = Game.rooms[roomName];
+      if (room) {
+        totalDefconLevel += this.updateDefconLevel(room);
+      } else {
+        totalDefconLevel += this.getDefconLevel(roomName);
+      }
+      this.handleRoom(roomName);
     }
 
     // Update energy priority
@@ -138,26 +143,30 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     return room.memory.defcon?.level || 0;
   }
 
-  private getDefconLevel(room: Room): DefconLevel {
-    return room.memory.defcon?.level ?? DEFCON_WHITE;
+  private getDefconLevel(room: Room | string): DefconLevel {
+    if (room instanceof Room) room = room.name;
+    return Memory.rooms[room]?.defcon?.level ?? DEFCON_WHITE;
   }
 
-  private handleRoom(room: Room): void {
-    const defconLevel = this.getDefconLevel(room);
+  private handleRoom(roomName: string): void {
+    const defconLevel = this.getDefconLevel(roomName);
 
-    if (room.name === this.colony!.roomName) {
-      this.handleMainRoom(room, defconLevel);
+    if (roomName === this.colony!.roomName) {
+      this.handleMainRoom(roomName, defconLevel);
     } else {
-      this.handleOutpostRoom(room, defconLevel);
+      this.handleOutpostRoom(roomName, defconLevel);
     }
   }
 
-  private handleMainRoom(room: Room, defconLevel: DefconLevel): void {
+  private handleMainRoom(roomName: string, defconLevel: DefconLevel): void {
+    const room = Game.rooms[roomName];
+
     // Spawn masons to build up ramparts and do other repairs if we have the budget
     // Can be overridden later by higher defcon level needs
     this.handleMasonSpawning(
       room,
-      this.repairRate() < this.getBudget('DEFENSE')
+      defconLevel !== DEFCON_YELLOW &&
+        this.repairRate() < this.getBudget('DEFENSE')
     );
 
     // Handle WHITE
@@ -238,24 +247,23 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     this.handleMasonSpawning(room, maxRepair < maxHostileDamage);
   }
 
-  private handleOutpostRoom(room: Room, defconLevel: DefconLevel): void {
+  private handleOutpostRoom(roomName: string, defconLevel: DefconLevel): void {
     // Just abandon if RED (for now?)
     if (defconLevel === DEFCON_RED) {
-      this.colony!.removeOutpost(room.name);
-      this.handleAssassinSpawning(room, false);
+      this.colony!.removeOutpost(roomName);
+      this.handleAssassinSpawning(roomName, false);
       return;
     }
 
     // Cancel requests to spawn assassins if no Invaders left
     if (defconLevel === DEFCON_WHITE) {
-      this.handleAssassinSpawning(room, false);
+      this.handleAssassinSpawning(roomName, false);
       return;
     }
 
-    // Spawn assassins if this outpost has Invaders
-    // Limited at max of 2 for entire colony
+    // Spawn 1 assassin if this outpost has Invaders
     if (defconLevel === DEFCON_YELLOW) {
-      this.handleAssassinSpawning(room, this.data.assassins.length < 2);
+      this.handleAssassinSpawning(roomName, this.data.assassins.length < 1);
     }
   }
 
@@ -376,8 +384,8 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     }
   }
 
-  private handleAssassinSpawning(room: Room, shouldSpawn: boolean): void {
-    const key = this.name + room.name + 'assassin';
+  private handleAssassinSpawning(roomName: string, shouldSpawn: boolean): void {
+    const key = this.name + roomName + 'assassin';
 
     if (!shouldSpawn) {
       delete this.data._spawning?.[key];
@@ -401,7 +409,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
         {
           creep: creepName,
           colonyProcess: this.data.colonyProcess,
-          roomName: room.name,
+          roomName,
         },
         this.name
       );
