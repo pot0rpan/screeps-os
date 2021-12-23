@@ -1,3 +1,4 @@
+import { cacheInHeap } from 'utils/cache';
 import { bodyCost } from 'utils/calculations/energy';
 
 export type CreepType =
@@ -59,61 +60,64 @@ export class CreepBuilder {
     /** Soft limit for a single body part type, rounds up to favor > limit over < limit */
     limit?: BodyPartLimit
   ): { body: BodyPartConstant[]; cost: number } {
-    const defaults: Partial<BodyType> = {
-      sizeLimit: Number.MAX_SAFE_INTEGER,
-      ordered: false,
-      prefix: [],
-      suffix: [],
-    };
-    const opts = Object.assign(defaults, bodies[type]) as BodyType;
+    return cacheInHeap(type + energy + limit, () => {
+      const defaults: Partial<BodyType> = {
+        sizeLimit: Number.MAX_SAFE_INTEGER,
+        ordered: false,
+        prefix: [],
+        suffix: [],
+      };
+      const opts = Object.assign(defaults, bodies[type]) as BodyType;
 
-    const body: BodyPartConstant[] = [];
-    const prefixCost = bodyCost(opts.prefix!);
-    const suffixCost = bodyCost(opts.suffix!);
-    const patternCost = bodyCost(opts.pattern);
-    const numRepeats = Math.min(
-      // Size limit
-      opts.sizeLimit || Infinity,
-      // Energy limit
-      Math.floor((energy - prefixCost - suffixCost) / patternCost),
-      // 50 part max limit
-      Math.floor(
-        (50 - opts.prefix!.length - opts.suffix!.length) / opts.pattern.length
-      ),
-      // `limit` limit if provided
-      limit
-        ? Math.ceil(
-            limit[1] / _.sum(opts.pattern, part => (part === limit[0] ? 1 : 0))
-          )
-        : Number.MAX_SAFE_INTEGER
-    );
+      const body: BodyPartConstant[] = [];
+      const prefixCost = bodyCost(opts.prefix!);
+      const suffixCost = bodyCost(opts.suffix!);
+      const patternCost = bodyCost(opts.pattern);
+      const numRepeats = Math.min(
+        // Size limit
+        opts.sizeLimit || Infinity,
+        // Energy limit
+        Math.floor((energy - prefixCost - suffixCost) / patternCost),
+        // 50 part max limit
+        Math.floor(
+          (50 - opts.prefix!.length - opts.suffix!.length) / opts.pattern.length
+        ),
+        // `limit` limit if provided
+        limit
+          ? Math.ceil(
+              limit[1] /
+                _.sum(opts.pattern, part => (part === limit[0] ? 1 : 0))
+            )
+          : Number.MAX_SAFE_INTEGER
+      );
 
-    if (numRepeats === 0) return { body: [], cost: 0 };
+      if (numRepeats === 0) return { body: [], cost: 0 };
 
-    if (opts.prefix!.length) {
-      for (const part of opts.prefix!) {
-        body.push(part);
-      }
-    }
-
-    if (opts.ordered) {
-      for (const part of opts.pattern) {
-        for (let i = 0; i < numRepeats; i++) {
+      if (opts.prefix!.length) {
+        for (const part of opts.prefix!) {
           body.push(part);
         }
       }
-    } else {
-      for (let i = 0; i < numRepeats; i++) {
-        body.push(...opts.pattern);
-      }
-    }
 
-    if (opts.suffix!.length) {
-      for (const part of opts.suffix!) {
-        body.push(part);
+      if (opts.ordered) {
+        for (const part of opts.pattern) {
+          for (let i = 0; i < numRepeats; i++) {
+            body.push(part);
+          }
+        }
+      } else {
+        for (let i = 0; i < numRepeats; i++) {
+          body.push(...opts.pattern);
+        }
       }
-    }
 
-    return { body, cost: bodyCost(body) };
+      if (opts.suffix!.length) {
+        for (const part of opts.suffix!) {
+          body.push(part);
+        }
+      }
+
+      return { body, cost: bodyCost(body) };
+    });
   }
 }
