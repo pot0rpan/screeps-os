@@ -77,7 +77,7 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     if (buildPartsRemaining > 0) {
       const creepName = this.spawnCreep(
         this.name,
-        'builder',
+        'B',
         'builder',
         config.priority.BUILDER - this.data.builders.length,
         this.name,

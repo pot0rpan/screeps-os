@@ -63,7 +63,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
     if (this.colony!.rcl > 1 && this.data.scouts.length < this.NUM_SCOUTS) {
       const creepName = this.spawnCreep(
         this.name + 'scout',
-        'scout',
+        'S',
         'scout',
         config.priority.ASSASSIN,
         this.name

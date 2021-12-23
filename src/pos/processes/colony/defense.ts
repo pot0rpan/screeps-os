@@ -332,7 +332,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     const creepName = this.spawnCreep(
       key,
-      'mason',
+      'MN',
       'mason',
       config.priority.MASON - this.data.masons.length,
       this.name
@@ -363,7 +363,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     const creepName = this.spawnCreep(
       key,
-      'defender',
+      'D',
       'defender',
       config.priority.DEFENDER - this.data.defenders.length,
       this.name
@@ -394,7 +394,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     const creepName = this.spawnCreep(
       key,
-      'assassin',
+      'A',
       'assassin',
       config.priority.ASSASSIN - this.data.assassins.length,
       this.name

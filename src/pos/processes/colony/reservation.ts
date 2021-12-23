@@ -42,7 +42,7 @@ export class ReservationManagementProcess extends ColonySubProcess<ReservationMa
     ) {
       const creepName = this.spawnCreep(
         this.name + 'reserver',
-        this.data.roomName + '-reserver',
+        'R-' + this.data.roomName,
         'reserver',
         config.priority.RESERVER,
         this.name

@@ -83,7 +83,7 @@ export class MineralProcess extends ColonySubProcess<MineralProcessData> {
     ) {
       const creepName = this.spawnCreep(
         this.name + 'harvester',
-        'mh-' + this.data.mineral,
+        'MH-' + this.data.mineral,
         'mineral_harvester',
         config.priority.MINERAL_HARVESTER,
         this.name
@@ -117,7 +117,7 @@ export class MineralProcess extends ColonySubProcess<MineralProcessData> {
     if (carryPartsNeeded) {
       const creepName = this.spawnCreep(
         this.name + 'transporter',
-        'tp-' + this.data.mineral,
+        'T-' + this.data.mineral,
         'transporter',
         config.priority.TRANSPORTER - this.data.transporters.length * 2,
         this.name,

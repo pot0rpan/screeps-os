@@ -101,7 +101,7 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
     if (this.fillerCarryPartsNeeded()) {
       const creepName = this.spawnCreep(
         this.name + 'filler',
-        'filler',
+        'F',
         'transporter',
         this.priority - 2 - this.data.fillers.length,
         this.name
@@ -164,7 +164,7 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
 
     const creepName = this.spawnCreep(
       this.name + 'operator',
-      'operator',
+      'O',
       'operator',
       this.priority - 2,
       this.name,
