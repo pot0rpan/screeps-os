@@ -140,12 +140,12 @@ export class RoomPlanner {
       [STRUCTURE_STORAGE]: [],
       [STRUCTURE_TERMINAL]: [],
       [STRUCTURE_LINK]: [],
+      [STRUCTURE_ROAD]: [],
       [STRUCTURE_CONTAINER]: [],
       [STRUCTURE_EXTRACTOR]: [],
       [STRUCTURE_LAB]: [],
       [STRUCTURE_NUKER]: [],
       [STRUCTURE_OBSERVER]: [],
-      [STRUCTURE_ROAD]: [],
       [STRUCTURE_RAMPART]: [],
       [STRUCTURE_WALL]: [],
     };
