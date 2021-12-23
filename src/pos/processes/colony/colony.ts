@@ -6,7 +6,7 @@ import {
 import { Process } from 'pos/os/Process';
 import { LifetimeProcessType, ProcessData, ProcessType } from '..';
 import { EnergyManagementProcessData } from './energy';
-import { BodyPartLimit, CreepType } from 'classes/CreepBuilder';
+import { BodyPartLimit, CreepBuilder, CreepType } from 'classes/CreepBuilder';
 import { config } from 'config';
 import { ColonyBudgetKey, ColonyBudgetPriority } from 'classes/Budget';
 import { cacheInTick } from 'utils/cache';
@@ -310,10 +310,8 @@ export abstract class ColonySubProcess<
       );
 
       const maxCarryPerCreep = _.sum(
-        this.kernel.data.creepBuilder.build(
-          'transporter',
-          this.room()!.energyCapacityAvailable
-        ).body,
+        CreepBuilder.build('transporter', this.room()!.energyCapacityAvailable)
+          .body,
         part => (part === CARRY ? 1 : 0)
       );
 

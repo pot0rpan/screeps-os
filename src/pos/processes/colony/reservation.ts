@@ -1,3 +1,4 @@
+import { CreepBuilder } from 'classes/CreepBuilder';
 import { config } from 'config';
 import { ProcessType } from '..';
 import { LifetimeReserverProcessData } from '../lifetime/reserver';
@@ -70,10 +71,8 @@ export class ReservationManagementProcess extends ColonySubProcess<ReservationMa
   private shouldSpawnReserver(): boolean {
     // Make sure we can even spawn a creep with CLAIM parts (at low RCL)
     if (
-      this.kernel.data.creepBuilder.build(
-        'reserver',
-        this.colony!.room.energyCapacityAvailable
-      ).body.length === 0
+      CreepBuilder.build('reserver', this.colony!.room.energyCapacityAvailable)
+        .body.length === 0
     ) {
       return false;
     }

@@ -54,7 +54,7 @@ const bodies: { [type in CreepType]: BodyType } = {
 };
 
 export class CreepBuilder {
-  public build(
+  public static build(
     type: CreepType,
     energy: number,
     /** Soft limit for a single body part type, rounds up to favor > limit over < limit */

@@ -1,5 +1,6 @@
+import { CreepBuilder } from 'classes/CreepBuilder';
 import { ProcessType } from '..';
-import { ColonySubProcess, ColonySubProcessData } from './colony';
+import { ColonySubProcess } from './colony';
 
 declare global {
   interface SpawnMemory {
@@ -58,7 +59,7 @@ export class SpawnQueueProcess extends ColonySubProcess {
 
       this.logger.debug('nextToSpawn:', JSON.stringify(nextToSpawn, null, 2));
 
-      const { body, cost } = this.kernel.data.creepBuilder.build(
+      const { body, cost } = CreepBuilder.build(
         nextToSpawn.type,
         isEmergency
           ? spawn.room.energyAvailable

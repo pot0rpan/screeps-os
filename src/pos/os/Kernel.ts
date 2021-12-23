@@ -1,6 +1,5 @@
 import { ColonyMemory } from 'classes/Colony';
 import { Empire } from 'classes/Empire';
-import { CreepBuilder } from 'classes/CreepBuilder';
 import { Process, SerializedProcess } from './Process';
 import { processClasses, ProcessData, ProcessType } from '../processes';
 import { Logger } from 'utils/Logger';
@@ -18,7 +17,6 @@ declare global {
 
 interface KernelSharedData {
   empire: Empire;
-  creepBuilder: CreepBuilder;
 }
 
 export class Kernel {
@@ -53,7 +51,7 @@ export class Kernel {
     }
 
     // Initialize shared data
-    this.data = { empire: new Empire(this), creepBuilder: new CreepBuilder() };
+    this.data = { empire: new Empire(this) };
 
     this.logger = new Logger('Kernel');
 
