@@ -48,7 +48,12 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
 
     const hostile = creep.pos.findClosestByRange(creep.room.findHostiles());
 
-    if (!hostile) return;
+    if (!hostile) {
+      // TODO: Have assassins handle all outposts instead of only handling 1
+      creep.suicide();
+      creep.say('peace');
+      return;
+    }
 
     this.data.target = packId(hostile.id);
     this.data.targetPos = packPos(hostile.pos);
