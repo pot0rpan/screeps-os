@@ -76,6 +76,17 @@ export class MineralProcess extends ColonySubProcess<MineralProcessData> {
       return;
     }
 
+    // Suspend if terminal is full
+    const terminal = this.colony.terminal;
+    if (
+      terminal instanceof StructureTerminal &&
+      (terminal.store.getUsedCapacity(mineral.mineralType) > 50000 ||
+        terminal.store.getFreeCapacity() < 10000)
+    ) {
+      this.suspend = 1000;
+      return;
+    }
+
     // Spawn 1 harvester if not defcon
     if (
       this.data.harvesters.length < 1 &&
