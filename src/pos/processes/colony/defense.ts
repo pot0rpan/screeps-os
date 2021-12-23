@@ -163,11 +163,18 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     // Spawn masons to build up ramparts and do other repairs if we have the budget
     // Can be overridden later by higher defcon level needs
-    this.handleMasonSpawning(
-      room,
-      defconLevel !== DEFCON_YELLOW &&
-        this.repairRate() < this.getBudget('DEFENSE')
-    );
+    if (
+      defconLevel !== DEFCON_YELLOW && //? don't remember why this was added
+      this.repairRate() < this.getBudget('DEFENSE')
+    ) {
+      this.handleMasonSpawning(
+        room,
+        true,
+        Math.ceil(this.getBudget('DEFENSE') - this.repairRate())
+      );
+    } else {
+      this.handleMasonSpawning(room, false);
+    }
 
     // Handle WHITE
     if (defconLevel === DEFCON_WHITE) {
@@ -322,7 +329,11 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     }
   }
 
-  private handleMasonSpawning(room: Room, shouldSpawn: boolean): void {
+  private handleMasonSpawning(
+    room: Room,
+    shouldSpawn: boolean,
+    maxWorkParts?: number
+  ): void {
     const key = this.name + room.name + 'mason';
 
     if (!shouldSpawn) {
@@ -335,7 +346,8 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       'MN',
       'mason',
       config.priority.MASON - this.data.masons.length,
-      this.name
+      this.name,
+      maxWorkParts === undefined ? undefined : { limit: [WORK, maxWorkParts] }
     );
 
     if (creepName) {
