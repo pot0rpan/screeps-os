@@ -40,6 +40,10 @@ export class Empire {
     };
   }
 
+  public get colonies(): string[] {
+    return Object.keys(this._colonies);
+  }
+
   public getColony(roomName: string): Colony | undefined {
     return this._colonies[roomName];
   }

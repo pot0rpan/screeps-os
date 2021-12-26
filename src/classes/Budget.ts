@@ -58,7 +58,7 @@ export class Budget {
     Memory.POS.colonies[this.colony.roomName].budgetMod = mod;
   }
 
-  private targetEnergyStorage(): number {
+  public targetEnergyStorage(): number {
     return this.colony.room.energyCapacityAvailable * this.colony.rcl * 1.5;
   }
 

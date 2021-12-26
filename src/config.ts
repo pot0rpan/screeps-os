@@ -8,6 +8,7 @@ import {
 import { isMMO, isPserver, isSim } from 'utils';
 
 const ticks: { [procType in ProcessType]?: number | false } = {
+  MARKET: 100,
   CREEP_MGMT: 20,
   CONSTRUCTION_MGMT: 30,
   TRANSPORTER: 6, // Controller transporters get this * 2
@@ -36,6 +37,9 @@ const priority: {
   CONTROLLER_MGMT: 72,
   OUTPOSTS_MGMT: 71,
   RESERVATION_MGMT: 70,
+
+  EMPIRE: 69,
+  MARKET: 68,
 
   FILLER: 67,
   OPERATOR: 66,

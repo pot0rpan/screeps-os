@@ -37,6 +37,8 @@ import { LifetimeOperatorProcess } from './lifetime/operator';
 import { LinkQueueProcess } from './colony/linkQueue';
 import { LifetimeMineralHarvesterProcess } from './lifetime/harvesterMineral';
 import { MineralProcess } from './colony/mineral';
+import { MarketProcess } from './empire/market';
+import { EmpireProcess } from './empire/empire';
 
 export type SystemProcessType = 'INIT';
 
@@ -47,7 +49,9 @@ export type ManagementProcessType =
   | 'CREEP_MGMT'
   | 'DEFENSE_MGMT'
   | 'OUTPOSTS_MGMT'
-  | 'RESERVATION_MGMT';
+  | 'RESERVATION_MGMT'
+  | 'EMPIRE'
+  | 'MARKET';
 
 export type ColonyProcessType =
   | 'COLONY'
@@ -115,6 +119,8 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   DEFENSE_MGMT: ColonyDefenseProcess,
   OUTPOSTS_MGMT: OutpostsManagementProcess,
   RESERVATION_MGMT: ReservationManagementProcess,
+  EMPIRE: EmpireProcess,
+  MARKET: MarketProcess,
 
   // Basic
   MOVE: MoveProcess,

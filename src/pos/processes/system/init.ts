@@ -30,6 +30,13 @@ export class InitProcess extends Process {
       {}
     );
 
+    this.kernel.spawnProcessIfNotExists(
+      'EMPIRE',
+      'EMPIRE',
+      config.priority.EMPIRE,
+      {}
+    );
+
     this.complete = true;
   }
 }

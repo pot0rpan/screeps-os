@@ -46,6 +46,9 @@ export interface ColonyMemory {
 
   /** Link transfer queue */
   linkQueue: LinkQueueItem[];
+
+  /** Market budget, no colony gets to spend energy unless it has made energy */
+  marketBudget?: number;
 }
 
 export interface SpawnQueueItem {
