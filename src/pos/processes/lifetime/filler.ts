@@ -86,7 +86,7 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
         'MOVE',
         this.name + '-MOVE',
         this.priority - 2,
-        { creep: creep.name, pos: packPos(target.pos), range: 1 }
+        { creep: creep.name, pos: packPos(target.pos), opts: { range: 1 } }
       );
       return;
     }
@@ -150,7 +150,11 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
               'MOVE',
               this.name + '-MOVE',
               this.priority - 2,
-              { creep: creep.name, pos: packPos(nextTarget.pos), range: 1 }
+              {
+                creep: creep.name,
+                pos: packPos(nextTarget.pos),
+                opts: { range: 1 },
+              }
             );
           }
         }

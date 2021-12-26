@@ -47,8 +47,7 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
     this.fork<MoveProcessData>('MOVE', this.name + '-MOVE', this.priority - 2, {
       creep: creep.name,
       pos: packPos(new RoomPosition(25, 25, this.data.nextRoom)),
-      range: 25,
-      offRoad: true,
+      opts: { range: 25, offRoad: true },
     });
   }
 

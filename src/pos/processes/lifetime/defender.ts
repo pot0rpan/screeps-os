@@ -56,7 +56,11 @@ export class LifetimeDefenderProcess extends LifetimeProcess<LifetimeDefenderPro
           'MOVE',
           this.name + '-MOVE',
           this.priority - 2,
-          { creep: creep.name, pos: packPos(closestRampart.pos), range: 0 }
+          {
+            creep: creep.name,
+            pos: packPos(closestRampart.pos),
+            opts: { range: 0 },
+          }
         );
       }
 

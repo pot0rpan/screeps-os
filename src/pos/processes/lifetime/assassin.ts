@@ -40,7 +40,7 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
         {
           creep: creep.name,
           pos: packPos(new RoomPosition(25, 25, this.data.roomName)),
-          range: 20,
+          opts: { range: 20 },
         }
       );
       return;

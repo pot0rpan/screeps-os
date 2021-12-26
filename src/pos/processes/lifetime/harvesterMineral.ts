@@ -40,7 +40,7 @@ export class LifetimeMineralHarvesterProcess extends LifetimeProcess<LifetimeMin
         {
           creep: creep.name,
           pos: packPos(containerPos),
-          range: 0,
+          opts: { range: 0 },
         }
       );
 

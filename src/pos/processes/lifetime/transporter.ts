@@ -115,9 +115,11 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
           {
             creep: creep.name,
             pos: packPos(from.pos),
-            range: 1,
-            offRoad: creep.store.getUsedCapacity() === 0,
-            safe: true,
+            opts: {
+              range: 1,
+              allowHostile: false,
+              offRoad: creep.store.getUsedCapacity() === 0,
+            },
           }
         );
       } else {
@@ -192,8 +194,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
           {
             creep: creep.name,
             pos: packPos(to instanceof RoomPosition ? to : to.pos),
-            range: 1,
-            safe: true,
+            opts: { range: 1, allowHostile: false },
           }
         );
       } else {

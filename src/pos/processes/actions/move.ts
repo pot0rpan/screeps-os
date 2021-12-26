@@ -12,14 +12,7 @@ export interface MoveProcessData extends ProcessData {
   pos: string;
 
   // TODO: Put all of these in `ops: TravelToOptions`
-  /** Range to pos */
-  range: number;
-
-  /** Ignore roads/swamps? */
-  offRoad?: boolean;
-
-  /** Avoid rooms that are known to be dangerous? */
-  safe?: boolean;
+  opts?: TravelToOptions;
 }
 
 export class MoveProcess extends Process<MoveProcessData> {
@@ -41,7 +34,7 @@ export class MoveProcess extends Process<MoveProcessData> {
 
     const targetPos = unpackPos(this.data.pos);
 
-    if (creep.pos.inRangeTo(targetPos, this.data.range)) {
+    if (creep.pos.inRangeTo(targetPos, this.data.opts?.range || 0)) {
       this.complete = true;
       this.resumeParent();
       return;
@@ -55,14 +48,10 @@ export class MoveProcess extends Process<MoveProcessData> {
       return;
     }
 
-    this.move(creep, targetPos, {
-      range: this.data.range,
-      offRoad: this.data.offRoad,
-      allowHostile: !this.data.safe,
-    });
+    this.move(creep, targetPos, this.data.opts);
   }
 
-  move(creep: Creep, target: RoomPosition, opts: TravelToOptions): void {
+  move(creep: Creep, target: RoomPosition, opts?: TravelToOptions): void {
     creep.travelTo(target, opts);
   }
 }

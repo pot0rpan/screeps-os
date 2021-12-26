@@ -92,7 +92,7 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
         'MOVE',
         this.name + '_MOVE',
         this.priority - 2,
-        { creep: creep.name, pos: packPos(target.pos), range }
+        { creep: creep.name, pos: packPos(target.pos), opts: { range } }
       );
       return;
     }
