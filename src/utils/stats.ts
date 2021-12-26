@@ -90,7 +90,7 @@ export function exportStats(kernel: Kernel) {
         roomStats.outposts = colony.outpostNames.length;
         roomStats.spawnQueue = Memory.POS.colonies[room.name].spawnQueue.length;
         roomStats.minRampartHits = colony.ramparts.length
-          ? _.min(colony.ramparts, 'hits')
+          ? _.min(colony.ramparts, 'hits').hits
           : 0;
       }
     }
