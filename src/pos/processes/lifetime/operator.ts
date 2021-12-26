@@ -29,8 +29,8 @@ interface OperatorTask {
 export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorProcessData> {
   type: ProcessType = 'OPERATOR';
 
-  MIN_TERMINAL_ENERGY = 10000;
-  MAX_TERMINAL_ENERGY = 15000;
+  MIN_TERMINAL_ENERGY = 40000;
+  MAX_TERMINAL_ENERGY = 45000;
 
   protected shouldUseSpawn(spawn: StructureSpawn): boolean {
     return !!this.colony?.roomPlanner.bunkerCenter?.isNearTo(spawn.pos);
