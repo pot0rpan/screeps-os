@@ -1,6 +1,4 @@
-import { config } from 'config';
 import { generateBunkerPlans } from 'stamps/bunker';
-import { getCutTiles, Rectangle } from 'utils/minCut';
 import {
   packCoord,
   packPos,
@@ -175,7 +173,7 @@ export class RoomPlanner {
       // Plan
       this.planBunker();
       this.planMainRoomRoutes();
-      this.planWallsRamparts();
+      // this.planWallsRamparts();
       this.planControllerProtection();
 
       for (const roomName of this.colony.outpostNames) {
@@ -371,63 +369,68 @@ export class RoomPlanner {
     );
   }
 
-  /** Plan min cut ramparts, overwrite rampart plans with this if cheaper than bunker ramparts */
-  private planWallsRamparts(): void {
-    const bunkerRamparts = this.plans![STRUCTURE_RAMPART] || [];
+  /**
+   * ~~Plan min cut ramparts, overwrite rampart plans with this if cheaper than bunker ramparts.~~
+   * "I mean if you're using a bunker layout you should also rampart it like one" - qnz
+   *
+   * Just use the bunker ramparts
+   */
+  // private planWallsRamparts(): void {
+  //   const bunkerRamparts = this.plans![STRUCTURE_RAMPART] || [];
 
-    // Protect bunker
-    const center = this.bunkerCenter!;
-    const padding = 3;
-    const rectArray: Rectangle[] = [
-      {
-        x1: Math.max(center.x - 6 - padding, 0),
-        y1: Math.max(center.y - 6 - padding, 0),
-        x2: Math.min(center.x + 6 + padding, 49),
-        y2: Math.min(center.y + 6 + padding, 49),
-      },
-    ];
+  //   // Protect bunker
+  //   const center = this.bunkerCenter!;
+  //   const padding = 3;
+  //   const rectArray: Rectangle[] = [
+  //     {
+  //       x1: Math.max(center.x - 6 - padding, 0),
+  //       y1: Math.max(center.y - 6 - padding, 0),
+  //       x2: Math.min(center.x + 6 + padding, 49),
+  //       y2: Math.min(center.y + 6 + padding, 49),
+  //     },
+  //   ];
 
-    // Limit max range to 15
-    const maxRange = 15;
-    const bounds: Rectangle = {
-      x1: Math.max(center.x - maxRange, 0),
-      y1: Math.max(center.y - maxRange, 0),
-      x2: Math.min(center.x + maxRange, 49),
-      y2: Math.min(center.y + maxRange, 49),
-    };
+  //   // Limit max range to 15
+  //   const maxRange = 15;
+  //   const bounds: Rectangle = {
+  //     x1: Math.max(center.x - maxRange, 0),
+  //     y1: Math.max(center.y - maxRange, 0),
+  //     x2: Math.min(center.x + maxRange, 49),
+  //     y2: Math.min(center.y + maxRange, 49),
+  //   };
 
-    // Get Min cut
-    // Positions is an array where to build walls/ramparts
-    const minCutPositions = getCutTiles(
-      this.colony.roomName,
-      rectArray,
-      true,
-      2,
-      false,
-      bounds
-    );
+  //   // Get Min cut
+  //   // Positions is an array where to build walls/ramparts
+  //   const minCutPositions = getCutTiles(
+  //     this.colony.roomName,
+  //     rectArray,
+  //     true,
+  //     2,
+  //     false,
+  //     bounds
+  //   );
 
-    // Remove bunker ramparts, and replace with min cut if they will be cheaper
-    if (minCutPositions.length < bunkerRamparts.length) {
-      console.log('MIN CUT RAMPARTS CHEAPER, DELETING BUNKER RAMPARTS');
-      this.plans![STRUCTURE_RAMPART] = [];
+  //   // Remove bunker ramparts, and replace with min cut if they will be cheaper
+  //   if (minCutPositions.length < bunkerRamparts.length) {
+  //     console.log('MIN CUT RAMPARTS CHEAPER, DELETING BUNKER RAMPARTS');
+  //     this.plans![STRUCTURE_RAMPART] = [];
 
-      // Add plans
-      minCutPositions.forEach(pos => {
-        // Skip duplicate controller protection
-        if (this.colony.controller.pos.isNearTo(pos.x, pos.y)) {
-          return;
-        }
+  //     // Add plans
+  //     minCutPositions.forEach(pos => {
+  //       // Skip duplicate controller protection
+  //       if (this.colony.controller.pos.isNearTo(pos.x, pos.y)) {
+  //         return;
+  //       }
 
-        // Add rampart to plans
-        this.plans![STRUCTURE_RAMPART]!.push(
-          new RoomPosition(pos.x, pos.y, this.colony.roomName)
-        );
-      });
-    } else {
-      console.log('MIN CUT RAMPARTS MORE EXPENSIVE, KEEPING BUNKER RAMPARTS');
-    }
-  }
+  //       // Add rampart to plans
+  //       this.plans![STRUCTURE_RAMPART]!.push(
+  //         new RoomPosition(pos.x, pos.y, this.colony.roomName)
+  //       );
+  //     });
+  //   } else {
+  //     console.log('MIN CUT RAMPARTS MORE EXPENSIVE, KEEPING BUNKER RAMPARTS');
+  //   }
+  // }
 
   /** Plan routes, called by Colony.addRoom() */
   public planOutpostRoutes(roomName: string, minRcl: number): void {
