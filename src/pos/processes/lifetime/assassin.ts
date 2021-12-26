@@ -50,6 +50,7 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
 
     if (!hostile) {
       // TODO: Have assassins handle all outposts instead of only handling 1
+      delete creep.room.memory.defcon;
       creep.suicide();
       creep.say('peace');
       return;
