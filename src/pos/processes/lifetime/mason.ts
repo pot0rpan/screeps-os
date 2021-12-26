@@ -114,6 +114,7 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
             range,
             allowHostile: false,
             obstacles: Object.values(inHostileRange),
+            offRoad: !creep.store.getUsedCapacity(),
           },
         }
       );
