@@ -231,22 +231,31 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
 
       damagedStructures = damagedStructures.concat(
         room.find(FIND_STRUCTURES, {
-          filter: room.memory.defcon?.level
-            ? // Only repair ramparts if defcon, ignore controller
-              struct =>
+          filter: struct => {
+            if (!isDamaged(struct)) return false;
+
+            // Only repair ramparts if defcon, ignore controller ramparts
+            if (room.memory.defcon?.level) {
+              return (
                 isDamaged(struct) &&
                 struct.structureType === STRUCTURE_RAMPART &&
-                !struct.pos.isNearTo(this.room()!.controller!)
-            : // Otherwise repair everything except containers that got replaced with links
-              struct =>
-                isDamaged(struct) &&
-                (struct.structureType !== STRUCTURE_ROAD ||
-                  shouldRepair(struct)) &&
-                (struct.structureType !== STRUCTURE_CONTAINER ||
-                  !struct.pos
-                    .findInRange(FIND_MY_STRUCTURES, 1)
-                    .find(s => s.structureType === STRUCTURE_LINK)) &&
-                struct.structureType !== STRUCTURE_WALL,
+                !struct.pos.isNearTo(this.colony!.controller!)
+              );
+            }
+
+            // Otherwise repair everything except ramparts and containers that got replaced with links
+            // We don't currently place walls, so ignore those also
+            return (
+              (struct.structureType !== STRUCTURE_RAMPART ||
+                struct.hits === 1) &&
+              shouldRepair(struct) &&
+              (struct.structureType !== STRUCTURE_CONTAINER ||
+                !struct.pos
+                  .findInRange(FIND_MY_STRUCTURES, 1)
+                  .find(s => s.structureType === STRUCTURE_LINK)) &&
+              struct.structureType !== STRUCTURE_WALL
+            );
+          },
         })
       );
     }
@@ -261,10 +270,6 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
     // Sort by hits/hitsMax ratio, with some modifications
     return _.min(damagedStructures, struct => {
       let hpPercent = struct.hits / struct.hitsMax;
-
-      if (struct.structureType === STRUCTURE_RAMPART) {
-        hpPercent *= 80; // Artificially boost ramparts since their hitsMax is so high
-      }
 
       // Favor structures that are closer
       if (struct.pos.roomName === creep.pos.roomName) {
