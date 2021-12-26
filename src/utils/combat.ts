@@ -98,3 +98,20 @@ export function getMaxTowerHeal(towers: StructureTower[], pos: RoomPosition) {
     towerEffectivenessAtRange(tower.pos.getRangeTo(pos), TOWER_POWER_HEAL)
   );
 }
+
+/** Pursue and attack a hostile creep, returns true if we actually attack */
+export function pursueAttack(creep: Creep, hostile: Creep): boolean {
+  // Pursue and attack
+  if (creep.pos.isNearTo(hostile)) {
+    creep.move(creep.pos.getDirectionTo(hostile));
+    if (creep.getActiveBodyparts(ATTACK)) {
+      creep.attack(hostile);
+      return true;
+    } else {
+      return false;
+    }
+  } else {
+    creep.travelTo(hostile, { range: 1, movingTarget: true });
+    return false;
+  }
+}

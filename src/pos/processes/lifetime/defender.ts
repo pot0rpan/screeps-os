@@ -1,6 +1,6 @@
+import { pursueAttack } from 'utils/combat';
 import { packId, packPos, unpackId, unpackPos } from 'utils/packrat';
 import { ProcessType } from '..';
-import { AttackProcessData } from '../actions/attack';
 import { MoveProcessData } from '../actions/move';
 import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
@@ -49,12 +49,7 @@ export class LifetimeDefenderProcess extends LifetimeProcess<LifetimeDefenderPro
 
       if (creep.pos.isEqualTo(closestRampart.pos)) {
         if (creep.pos.isNearTo(hostile)) {
-          this.fork<AttackProcessData>(
-            'ATTACK',
-            this.name + '-ATTACK',
-            this.priority - 2,
-            { creep: creep.name, target: packId(hostile.id) }
-          );
+          creep.attack(hostile);
         }
       } else {
         this.fork<MoveProcessData>(
@@ -72,23 +67,7 @@ export class LifetimeDefenderProcess extends LifetimeProcess<LifetimeDefenderPro
     this.data.targetPos = packPos(hostile.pos);
     this.data.posType = 'creep';
 
-    if (creep.pos.isNearTo(hostile)) {
-      creep.move(creep.pos.getDirectionTo(hostile));
-
-      this.fork<AttackProcessData>(
-        'ATTACK',
-        this.name + '-ATTACK',
-        this.priority - 2,
-        { creep: creep.name, target: packId(hostile.id) }
-      );
-    } else {
-      this.fork<MoveProcessData>(
-        'MOVE',
-        this.name + '-MOVE',
-        this.priority - 2,
-        { creep: creep.name, pos: packPos(hostile.pos), range: 1 }
-      );
-    }
+    pursueAttack(creep, hostile);
   }
 
   validateTask(taskType: ProcessType): boolean {

@@ -52,7 +52,12 @@ const bodies: { [type in CreepType]: BodyType } = {
   defender: { pattern: [ATTACK, MOVE], ordered: true },
   scout: { pattern: [MOVE], sizeLimit: 1 },
   reserver: { pattern: [MOVE, CLAIM], sizeLimit: 3, ordered: true },
-  assassin: { pattern: [ATTACK, MOVE], sizeLimit: 8, ordered: true },
+  assassin: {
+    pattern: [ATTACK, MOVE],
+    suffix: [HEAL, MOVE],
+    sizeLimit: 10,
+    ordered: true,
+  },
   operator: { pattern: [CARRY], sizeLimit: 16 },
 };
 
