@@ -85,7 +85,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
           {
             creep: creep.name,
             pos: packPos(sourcePos),
-            opts: { range: 0, allowHostile: false },
+            opts: { range: 1, allowHostile: false },
           }
         );
       }
