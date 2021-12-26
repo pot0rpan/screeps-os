@@ -11,6 +11,7 @@ import {
 } from 'classes/Budget';
 import { isSim } from 'utils';
 import { shouldStillAbandon } from 'utils/calculations/expansion';
+import { creepsNeeded } from 'utils/calculations/bodyParts';
 
 export interface ConstructionManagementProcessData
   extends ColonySubProcessData {
@@ -119,11 +120,18 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
 
   /** Remaining WORK parts to use full budget */
   private builderPartsNeeded(): number {
-    return Math.ceil(
-      (Math.min(20, this.getBudget('CONSTRUCTION')) -
-        this.constructionPerTick()) /
-        5
+    const partsNeeded = Math.ceil(this.getBudget('CONSTRUCTION') / 5);
+
+    const targetCreepNum = creepsNeeded(
+      'builder',
+      this.room()!.energyCapacityAvailable,
+      WORK,
+      partsNeeded
     );
+
+    if (this.data.builders.length >= targetCreepNum) return 0;
+
+    return Math.max(partsNeeded - this.constructionPerTick(), 0);
   }
 
   private placeConstructionSites(): void {

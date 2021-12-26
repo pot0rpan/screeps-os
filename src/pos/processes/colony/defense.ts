@@ -6,6 +6,7 @@ import {
 } from 'classes/Budget';
 import { config } from 'config';
 import { isSim } from 'utils';
+import { creepsNeeded } from 'utils/calculations/bodyParts';
 import {
   getMaxDamage,
   getMaxHeal,
@@ -167,11 +168,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       defconLevel !== DEFCON_YELLOW && //? don't remember why this was added
       this.repairRate() < this.getBudget('DEFENSE')
     ) {
-      this.handleMasonSpawning(
-        room,
-        true,
-        Math.ceil(this.getBudget('DEFENSE') - this.repairRate())
-      );
+      this.handleMasonSpawning(room, true, this.getBudget('DEFENSE'));
     } else {
       this.handleMasonSpawning(room, false);
     }
@@ -332,7 +329,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
   private handleMasonSpawning(
     room: Room,
     shouldSpawn: boolean,
-    maxWorkParts?: number
+    budget?: number
   ): void {
     const key = this.name + room.name + 'mason';
 
@@ -341,13 +338,33 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       return this.colony!.removeFromSpawnQueue(key);
     }
 
+    let workPartsNeeded: number | undefined;
+
+    if (budget !== undefined) {
+      const targetCreepNum = creepsNeeded(
+        'mason',
+        this.room()!.energyCapacityAvailable,
+        WORK,
+        budget
+      );
+
+      if (this.data.masons.length >= targetCreepNum) {
+        delete this.data._spawning?.[key];
+        return this.colony!.removeFromSpawnQueue(key);
+      }
+
+      workPartsNeeded = Math.max(budget - this.repairRate(), 0);
+    }
+
     const creepName = this.spawnCreep(
       key,
       'MN',
       'mason',
       config.priority.MASON - this.data.masons.length,
       this.name,
-      maxWorkParts === undefined ? undefined : { limit: [WORK, maxWorkParts] }
+      workPartsNeeded === undefined
+        ? undefined
+        : { limit: [WORK, workPartsNeeded] }
     );
 
     if (creepName) {

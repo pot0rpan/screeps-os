@@ -11,6 +11,7 @@ import {
 } from 'classes/Budget';
 import { LifetimeTransporterProcessData } from '../lifetime/transporter';
 import { cacheInHeap } from 'utils/cache';
+import { creepsNeeded } from 'utils/calculations/bodyParts';
 
 export interface ControllerManagementProcessData extends ColonySubProcessData {
   /** Names of upgrader creeps */
@@ -134,6 +135,17 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
 
     // TODO: Handle RCL 8, only need 15 parts
 
-    return Math.ceil(this.getBudget('CONTROLLER') - this.upgradesPerTick());
+    const partsNeeded = this.getBudget('CONTROLLER');
+
+    const targetCreepNum = creepsNeeded(
+      'upgrader',
+      this.room()!.energyCapacityAvailable,
+      WORK,
+      partsNeeded
+    );
+
+    if (this.data.upgraders.length >= targetCreepNum) return 0;
+
+    return Math.max(partsNeeded - this.upgradesPerTick(), 0);
   }
 }

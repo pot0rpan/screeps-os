@@ -16,6 +16,7 @@ import { OutpostsManagementProcessData } from './outposts';
 import { LinkQueueProcessData } from './linkQueue';
 import { MineralProcessData } from './mineral';
 import { packId, packPos } from 'utils/packrat';
+import { creepsNeeded } from 'utils/calculations/bodyParts';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -309,13 +310,12 @@ export abstract class ColonySubProcess<
         name => Game.creeps[name]?.getActiveBodyparts(CARRY) ?? 0
       );
 
-      const maxCarryPerCreep = _.sum(
-        CreepBuilder.build('transporter', this.room()!.energyCapacityAvailable)
-          .body,
-        part => (part === CARRY ? 1 : 0)
+      const targetCreepNum = creepsNeeded(
+        'transporter',
+        this.room()!.energyCapacityAvailable,
+        CARRY,
+        partsNeeded
       );
-
-      const targetCreepNum = Math.ceil(partsNeeded / maxCarryPerCreep);
 
       // Let other smaller creeps die off first so we can spawn all but 1 full size
       if (transporters.length >= targetCreepNum) return 0;
