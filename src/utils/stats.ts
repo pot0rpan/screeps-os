@@ -89,6 +89,9 @@ export function exportStats(kernel: Kernel) {
         roomStats.sources = colony.sources.length;
         roomStats.outposts = colony.outpostNames.length;
         roomStats.spawnQueue = Memory.POS.colonies[room.name].spawnQueue.length;
+        roomStats.minRampartHits = colony.ramparts.length
+          ? _.min(colony.ramparts, 'hits')
+          : 0;
       }
     }
   }
