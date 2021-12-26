@@ -6,6 +6,7 @@ import { MoveProcessData } from '../actions/move';
 import { PickupProcessData } from '../actions/pickup';
 import { RepairProcessData } from '../actions/repair';
 import { WithdrawProcessData } from '../actions/withdraw';
+import { DEFCON_RED } from '../colony/defense';
 import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
 type FillupTarget =
@@ -91,6 +92,17 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
       this.data.state === 'fillup' ? 1 : target.pos.isNearEdge(3) ? 1 : 3;
 
     if (creep.pos.getRangeTo(target) > range) {
+      // TODO: Flood fill and get safe positions for repairing
+      const inHostileRange: Record<string, _HasRoomPosition> = {};
+
+      if (this.colony.room.memory.defcon?.level === DEFCON_RED) {
+        for (const hostile of this.colony.room.findViolentHostiles()) {
+          for (const pos of hostile.pos.getAdjacentPositions(3)) {
+            inHostileRange[pos.toString()] = { pos };
+          }
+        }
+      }
+
       this.fork<MoveProcessData>(
         'MOVE',
         this.name + '_MOVE',
@@ -98,7 +110,11 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
         {
           creep: creep.name,
           pos: packPos(target.pos),
-          opts: { range, allowHostile: false },
+          opts: {
+            range,
+            allowHostile: false,
+            obstacles: Object.values(inHostileRange),
+          },
         }
       );
       return;
