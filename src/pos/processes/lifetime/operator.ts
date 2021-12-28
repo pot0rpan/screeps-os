@@ -32,10 +32,6 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
   MIN_TERMINAL_ENERGY = 40000;
   MAX_TERMINAL_ENERGY = 45000;
 
-  protected shouldUseSpawn(spawn: StructureSpawn): boolean {
-    return !!this.colony?.roomPlanner.bunkerCenter?.isNearTo(spawn.pos);
-  }
-
   run() {
     const creep = this.creep();
 

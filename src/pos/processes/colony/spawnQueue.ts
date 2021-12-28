@@ -57,6 +57,14 @@ export class SpawnQueueProcess extends ColonySubProcess {
       if (!nextToSpawn) break;
       ignoreKeys.push(nextToSpawn.key);
 
+      // TODO: Make this configurable
+      if (
+        nextToSpawn.type === 'operator' &&
+        !this.colony?.roomPlanner.bunkerCenter?.isNearTo(spawn.pos)
+      ) {
+        continue;
+      }
+
       this.logger.debug('nextToSpawn:', JSON.stringify(nextToSpawn, null, 2));
 
       const { body, cost } = CreepBuilder.build(

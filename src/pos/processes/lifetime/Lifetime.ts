@@ -30,11 +30,6 @@ export abstract class LifetimeProcess<
     return true;
   }
 
-  /** Called before spawning a creep, meant to be overridden */
-  protected shouldUseSpawn(spawn: StructureSpawn): boolean {
-    return true;
-  }
-
   /**
    * Remove creep from census upon death
    *
