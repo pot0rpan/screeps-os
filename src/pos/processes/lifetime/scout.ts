@@ -41,7 +41,18 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
       return;
     }
 
-    creep.say(this.data.nextRoom);
+    // Wave to or scold neighbors, ignore invaders
+    if (
+      !creep.room.memory.colony &&
+      creep.room.name !== this.colony.roomName &&
+      creep.room.find(FIND_HOSTILE_CREEPS, {
+        filter: hostile => !hostile.isNpc(),
+      }).length
+    ) {
+      creep.say(creep.room.memory.abandoned ? '👀' : '👋', true);
+    } else {
+      creep.say(this.data.nextRoom);
+    }
 
     // Move to the room
     this.fork<MoveProcessData>('MOVE', this.name + '-MOVE', this.priority - 2, {
