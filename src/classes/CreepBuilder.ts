@@ -28,7 +28,7 @@ const bodies: { [type in CreepType]: BodyType } = {
   harvester: {
     pattern: [WORK, WORK, MOVE],
     suffix: [CARRY],
-    sizeLimit: 3,
+    sizeLimit: 4,
     ordered: true,
   },
   mineral_harvester: { pattern: [WORK, WORK, WORK, MOVE], ordered: true },
