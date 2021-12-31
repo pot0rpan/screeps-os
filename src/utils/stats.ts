@@ -3,6 +3,7 @@ import { config } from 'config';
 import { Kernel } from 'pos/os/Kernel';
 import { LifetimeProcessType, ProcessType } from 'pos/processes';
 import { isNthTick } from 'utils';
+import { average } from './calculations/math';
 import { isMyRoom } from './room';
 
 // Call this function at the end of your main loop
@@ -89,8 +90,16 @@ export function exportStats(kernel: Kernel) {
         roomStats.sources = colony.sources.length;
         roomStats.outposts = colony.outpostNames.length;
         roomStats.spawnQueue = Memory.POS.colonies[room.name].spawnQueue.length;
-        roomStats.minRampartHits = colony.ramparts.length
-          ? _.min(colony.ramparts, 'hits').hits
+
+        const ramparts = colony.ramparts;
+        roomStats.minRampartHits = ramparts.length
+          ? _.min(ramparts, 'hits').hits
+          : 0;
+        roomStats.maxRampartHits = ramparts.length
+          ? _.max(ramparts, 'hits').hits
+          : 0;
+        roomStats.avgRampartHits = ramparts.length
+          ? average(...ramparts.map(r => r.hits))
           : 0;
       }
     }
@@ -124,7 +133,7 @@ export function exportStats(kernel: Kernel) {
   Memory.stats.cpu.limit = Game.cpu.limit;
   Memory.stats.cpu.bucket = Game.cpu.bucket;
   // Memory.stats.cpu.tickLimit = Game.cpu.tickLimit;
+  Memory.stats.credits = Game.market.credits;
   Memory.stats.cpu.statsCpu = Game.cpu.getUsed() - statsCpuStart;
   Memory.stats.cpu.used = Game.cpu.getUsed();
-  Memory.stats.credits = Game.market.credits;
 }
