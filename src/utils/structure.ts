@@ -1,9 +1,15 @@
-export function isDamaged(struct: Structure): boolean {
+type HasHits = { hits: number; hitsMax: number };
+
+type StructureWithHits = HasHits & {
+  structureType: StructureConstant;
+};
+
+export function isDamaged(struct: HasHits): boolean {
   if (!struct.hits) return false;
   return struct.hits < struct.hitsMax;
 }
 
-export function shouldRepair(struct: Structure): boolean {
+export function shouldRepair(struct: StructureWithHits): boolean {
   if (!isDamaged(struct)) {
     return false;
   }

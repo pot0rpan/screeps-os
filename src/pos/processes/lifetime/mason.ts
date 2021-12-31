@@ -88,6 +88,10 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
       return;
     }
 
+    if (this.data.state === 'work') {
+      creep.say((target as any).hits);
+    }
+
     const range =
       this.data.state === 'fillup' ? 1 : target.pos.isNearEdge(3) ? 1 : 3;
 
@@ -264,18 +268,29 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
             // Only repair ramparts if defcon, ignore controller ramparts
             if (room.memory.defcon?.level) {
               return (
-                isDamaged(struct) &&
                 struct.structureType === STRUCTURE_RAMPART &&
+                isDamaged(struct) &&
                 !struct.pos.isNearTo(this.colony!.controller!)
               );
             }
+
+            // Fake hits if struct is in same room as creep
+            const mockedStruct = {
+              structureType: struct.structureType,
+              hits:
+                struct.pos.roomName === creep.pos.roomName &&
+                struct.hits < struct.hitsMax * 0.6
+                  ? struct.hits * 0.6
+                  : struct.hits,
+              hitsMax: struct.hitsMax,
+            };
 
             // Otherwise repair everything except ramparts and containers that got replaced with links
             // We don't currently place walls, so ignore those also
             return (
               (struct.structureType !== STRUCTURE_RAMPART ||
                 struct.hits === 1) &&
-              shouldRepair(struct) &&
+              shouldRepair(mockedStruct) &&
               (struct.structureType !== STRUCTURE_CONTAINER ||
                 !struct.pos
                   .findInRange(FIND_MY_STRUCTURES, 1)
@@ -298,8 +313,11 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
     return _.min(damagedStructures, struct => {
       let hpPercent = struct.hits / struct.hitsMax;
 
-      // Favor structures that are closer
-      if (struct.pos.roomName === creep.pos.roomName) {
+      // Favor structures that are closer but only if sufficiently damaged
+      if (
+        struct.pos.roomName === creep.pos.roomName &&
+        struct.hits < struct.hitsMax * 0.6
+      ) {
         if (creep.pos.getRangeTo(struct) <= 15) {
           // Give big boost to nearby structures
           hpPercent *= 0.4;
