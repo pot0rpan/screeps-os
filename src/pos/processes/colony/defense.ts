@@ -75,6 +75,11 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       this.handleRoom(roomName);
     }
 
+    // Run towers if any hostiles in colony, we may need to e.g. heal transporters
+    if (totalDefconLevel > 0) {
+      this.runTowers();
+    }
+
     // Update energy priority
     if (this.getDefconLevel(colony.room) === DEFCON_RED) {
       // Main room under attack
@@ -165,7 +170,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     // Spawn masons to build up ramparts and do other repairs if we have the budget
     // Can be overridden later by higher defcon level needs
     if (
-      defconLevel !== DEFCON_YELLOW && //? don't remember why this was added
+      defconLevel !== DEFCON_YELLOW && // Budget raises with defcon, it'll go back shortly if yellow
       this.repairRate() < this.getBudget('DEFENSE')
     ) {
       this.handleMasonSpawning(room, true, this.getBudget('DEFENSE'));
@@ -178,11 +183,6 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       this.handleDefenderSpawning(room, false);
 
       return;
-    }
-
-    // Always run towers if any hostiles
-    if (defconLevel >= DEFCON_YELLOW) {
-      this.runTowers();
     }
 
     // Handle YELLOW
@@ -281,28 +281,28 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     );
     const hostiles = this.colony!.room.findHostiles();
 
-    if (!hostiles.length) return; // Probably waiting for delay after no hostiles left
+    if (hostiles.length) {
+      const defenders = this.colony!.room.find(FIND_MY_CREEPS, {
+        filter: creep => creep.isViolent(),
+      });
 
-    const defenders = this.colony!.room.find(FIND_MY_CREEPS, {
-      filter: creep => creep.isViolent(),
-    });
+      // Find a hostile we can actually damage and focus fire
+      for (const creep of hostiles) {
+        const healers = creep.pos
+          .findInRange(hostiles, 3)
+          .filter(c => !!c.getActiveBodyparts(HEAL));
 
-    // Find a hostile we can actually damage and focus fire
-    for (const creep of hostiles) {
-      const healers = creep.pos
-        .findInRange(hostiles, 3)
-        .filter(c => !!c.getActiveBodyparts(HEAL));
+        const totalHeal = getMaxHeal(healers, creep);
+        const totalDamage =
+          getMaxTowerDamage(towers, creep.pos) +
+          getMaxDamage(defenders, creep.pos);
 
-      const totalHeal = getMaxHeal(healers, creep);
-      let totalDamage =
-        getMaxTowerDamage(towers, creep.pos) +
-        getMaxDamage(defenders, creep.pos);
-
-      if (totalDamage > totalHeal) {
-        for (const tower of towers) {
-          tower.attack(creep);
+        if (totalDamage > totalHeal) {
+          for (const tower of towers) {
+            tower.attack(creep);
+          }
+          return;
         }
-        return;
       }
     }
 
