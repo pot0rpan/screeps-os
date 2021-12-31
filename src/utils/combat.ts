@@ -1,13 +1,18 @@
-// TODO: Account for boosts
 export function getMaxHeal(healers: Creep[], creep?: Creep): number {
   let totalHeal = 0;
 
   for (const healer of healers) {
     const range = creep ? creep.pos.getRangeTo(healer) : 1;
-    const healParts = healer.getActiveBodyparts(HEAL);
+    if (range > 3) continue;
+
+    const healParts = healer.getEffectiveBodyparts(
+      HEAL,
+      range <= 1 ? 'heal' : 'rangedHeal'
+    );
+
     if (range <= 1) {
       totalHeal += HEAL_POWER * healParts;
-    } else if (range <= 3) {
+    } else {
       totalHeal += RANGED_HEAL_POWER * healParts;
     }
   }
@@ -17,7 +22,6 @@ export function getMaxHeal(healers: Creep[], creep?: Creep): number {
 
 const RANGED_MASS_ATTACK_POWER = { 1: 10, 2: 4, 3: 1 };
 
-// TODO: Account for boosts
 export function getMaxDamage(
   creeps: Creep[],
   target?: RoomPosition,
@@ -27,24 +31,25 @@ export function getMaxDamage(
 
   for (const creep of creeps) {
     const range = target ? creep.pos.getRangeTo(target) : 1;
-    if (range > 3) continue;
+    if (range < 1 || range > 3) continue;
 
-    const attackParts = creep.getActiveBodyparts(ATTACK);
-    const rangedParts = creep.getActiveBodyparts(RANGED_ATTACK);
-    const dismantleParts = creep.getActiveBodyparts(WORK);
+    const attackParts = creep.getEffectiveBodyparts(ATTACK, 'attack');
+    const rangedParts = creep.getEffectiveBodyparts(
+      RANGED_ATTACK,
+      rma ? 'rangedMassAttack' : 'rangedAttack'
+    );
+    const dismantleParts = creep.getEffectiveBodyparts(WORK, 'dismantle');
 
     const rangedPower = rma
       ? RANGED_MASS_ATTACK_POWER[range as 1 | 2 | 3]
       : RANGED_ATTACK_POWER;
 
     if (range <= 1) {
-      if (attackParts) {
-        totalDamage += ATTACK_POWER * attackParts;
-      } else if (rangedParts) {
-        totalDamage += rangedPower * rangedParts;
-      } else if (dismantleParts) {
-        totalDamage += DISMANTLE_POWER * dismantleParts;
-      }
+      totalDamage += Math.max(
+        ATTACK_POWER * attackParts,
+        rangedPower * rangedParts,
+        DISMANTLE_POWER * dismantleParts
+      );
     } else if (range <= 3) {
       if (rangedParts) {
         totalDamage += rangedPower * rangedParts;
@@ -55,12 +60,11 @@ export function getMaxDamage(
   return totalDamage;
 }
 
-// TODO: Account for boosts
 export function getMaxRepair(creeps: Creep[]): number {
   let totalRepair = 0;
 
   for (const creep of creeps) {
-    totalRepair += creep.getActiveBodyparts(WORK) * REPAIR_POWER;
+    totalRepair += creep.getEffectiveBodyparts(WORK, 'repair') * REPAIR_POWER;
   }
 
   return totalRepair;
