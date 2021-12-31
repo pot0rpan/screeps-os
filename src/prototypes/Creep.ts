@@ -1,5 +1,9 @@
 import { config } from 'config';
 import {
+  BoostedPartAction,
+  getEffectiveBodyparts,
+} from 'utils/calculations/bodyParts/getEffectiveBodyParts';
+import {
   getStoreResources,
   getAnyStoreResource,
   hasStoreResource,
@@ -16,6 +20,10 @@ declare global {
     isInvader(): boolean;
     isSourceKeeper(): boolean;
     isNpc(): boolean;
+    getEffectiveBodyparts(
+      partType: BodyPartConstant,
+      action: BoostedPartAction
+    ): number;
   }
 }
 
@@ -65,6 +73,10 @@ export default (() => {
 
   Creep.prototype.isNpc = function () {
     return this.isInvader() || this.isSourceKeeper();
+  };
+
+  Creep.prototype.getEffectiveBodyparts = function (partType, action) {
+    return getEffectiveBodyparts(this, partType, action);
   };
 
   // -- Add a Creep.say() to each intent --
