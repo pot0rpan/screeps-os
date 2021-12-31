@@ -12,8 +12,12 @@ declare global {
   }
 }
 
+const UNBLOCK_SPAWN_TICKS = 3;
+
 export class SpawnQueueProcess extends ColonySubProcess {
   type: ProcessType = 'SPAWN_QUEUE';
+
+  private blockedSpawns: { [name: string]: number } = {};
 
   run() {
     // Make sure colony still exists
@@ -21,6 +25,8 @@ export class SpawnQueueProcess extends ColonySubProcess {
       this.complete = true;
       return;
     }
+
+    this.helpBlockedSpawns();
 
     this.logger.debug(
       this.colony.roomName,
@@ -143,5 +149,55 @@ export class SpawnQueueProcess extends ColonySubProcess {
     }
 
     return directions;
+  }
+
+  /**
+   *  Forcibly move a blocking creep if possible,
+   *  only move 1 creep per tick for cheap way to avoid collisions
+   */
+  private helpBlockedSpawns(): void {
+    // Clean up old entries
+    for (const name in this.blockedSpawns) {
+      if (Game.spawns[name].spawning?.remainingTime !== 0) {
+        delete this.blockedSpawns[name];
+      }
+    }
+
+    for (const spawn of this.colony!.spawns) {
+      if (spawn.spawning?.remainingTime !== 0) {
+        continue;
+      }
+
+      if (!this.blockedSpawns[spawn.name]) {
+        this.blockedSpawns[spawn.name] = Game.time;
+      }
+
+      if (
+        Game.time - this.blockedSpawns[spawn.name] + 1 <
+        UNBLOCK_SPAWN_TICKS
+      ) {
+        continue;
+      }
+
+      for (const creep of spawn.pos.findInRange(FIND_MY_CREEPS, 1)) {
+        // Make sure the creep is not already moving and is able to move for us
+        if (
+          (creep.memory._trav?.path?.length || 0) > 1 ||
+          creep.fatigue ||
+          !creep.getActiveBodyparts(MOVE)
+        ) {
+          continue;
+        }
+
+        const openPos = creep.pos.getAdjacentPositions(1, false, false)[0];
+
+        if (openPos) {
+          delete this.blockedSpawns[spawn.name];
+          creep.move(creep.pos.getDirectionTo(openPos));
+          creep.say('my bad!');
+          return;
+        }
+      }
+    }
   }
 }

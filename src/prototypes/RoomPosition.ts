@@ -5,7 +5,8 @@ declare global {
   interface RoomPosition {
     getAdjacentPositions(
       length?: number,
-      ignoreCreeps?: boolean
+      ignoreCreeps?: boolean,
+      ignoreStructures?: boolean
     ): RoomPosition[];
     getLinearRangeTo(pos: RoomPosition | _HasRoomPosition): number;
     findClosestWalkableRampart(
@@ -19,7 +20,8 @@ declare global {
 export default (() => {
   RoomPosition.prototype.getAdjacentPositions = function (
     length = 1,
-    ignoreCreeps = true
+    ignoreCreeps = true,
+    ignoreStructures = true
   ) {
     return cacheInTick(
       `${this}_getAdjacentPositions_${length}_${ignoreCreeps}`,
@@ -40,6 +42,28 @@ export default (() => {
 
               if (!ignoreCreeps && pos.lookFor(LOOK_CREEPS).length) {
                 continue;
+              }
+
+              if (!ignoreStructures) {
+                const structInTheWay = pos
+                  .lookFor(LOOK_STRUCTURES)
+                  .find(struct => {
+                    if (
+                      struct.structureType === STRUCTURE_RAMPART &&
+                      (struct as StructureRampart).my
+                    ) {
+                      return false;
+                    }
+                    if (
+                      struct.structureType === STRUCTURE_ROAD ||
+                      struct.structureType === STRUCTURE_CONTAINER
+                    ) {
+                      return false;
+                    }
+                    return true;
+                  });
+
+                if (structInTheWay) continue;
               }
 
               adjacentPositions.push(pos);
