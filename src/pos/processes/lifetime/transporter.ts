@@ -234,8 +234,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       if (!target) return false;
       if (
         target instanceof StructureContainer &&
-        target.store.getUsedCapacity(this.data.resType || RESOURCE_ENERGY) <
-          CARRY_CAPACITY
+        !target.store.getUsedCapacity(this.data.resType || RESOURCE_ENERGY)
       ) {
         return false;
       }
