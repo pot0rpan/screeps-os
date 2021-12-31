@@ -176,7 +176,13 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
 
         // Skip old plans from abandoned outposts, but don't remove them
         // That way it's already planned if we decide to use the outpost again
-        if (shouldStillAbandon(pos.roomName)) continue;
+        if (
+          shouldStillAbandon(pos.roomName) ||
+          !Memory.POS.colonies[this.colony!.roomName].outposts.includes(
+            pos.roomName
+          )
+        )
+          continue;
 
         // Make sure within RCL range if this plan has entry in plansRcl
         const plansRclKey = structureType + '_' + packPos(pos);
