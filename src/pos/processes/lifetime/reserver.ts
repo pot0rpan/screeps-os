@@ -45,6 +45,10 @@ export class LifetimeReserverProcess extends LifetimeProcess<LifetimeReserverPro
       return;
     }
 
+    if (creep.room.controller!.sign?.username !== Memory.username) {
+      creep.signController(creep.room.controller!, '🍳');
+    }
+
     this.fork<ReserveProcessData>(
       'RESERVE',
       this.name + '-RESERVE',
