@@ -1,9 +1,11 @@
 import { config } from 'config';
 import { packId, packPos, unpackId, unpackPos } from 'utils/packrat';
+import { isDamaged } from 'utils/structure';
 import { ProcessType } from '..';
 import { DropProcessData } from '../actions/drop';
 import { HarvestProcessData } from '../actions/harvest';
 import { MoveProcessData } from '../actions/move';
+import { RepairProcessData } from '../actions/repair';
 import { TransferProcessData } from '../actions/transfer';
 import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
@@ -39,8 +41,11 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
 
     const sourcePos = unpackPos(this.data.sourcePos);
 
-    // Initialize container data on first tick
-    if (this.data.container === undefined) {
+    // Initialize container data on first tick we have vision in the target room
+    if (
+      this.data.container === undefined &&
+      creep.room.name === sourcePos.roomName
+    ) {
       const container = this.colony?.sourceContainer(
         unpackId<Source>(this.data.source)
       );
@@ -52,8 +57,11 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
       }
     }
 
-    // Initialize link data on first tick
-    if (this.data.link === undefined) {
+    // Initialize link data on first tick we have vision in the target room
+    if (
+      this.data.link === undefined &&
+      creep.room.name === sourcePos.roomName
+    ) {
       const link = this.colony?.sourceLink(unpackId<Source>(this.data.source));
       this.data.link = link ? packId(link.id) : false;
     }
@@ -85,7 +93,16 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
           {
             creep: creep.name,
             pos: packPos(sourcePos),
-            opts: { range: 1, allowHostile: false },
+            opts: {
+              range:
+                // Stop 1 step short of source if we didn't have vision to see container/link pos yet
+                // That will allow us to path 1 step to get to the best position next tick
+                this.data.container === undefined &&
+                this.data.link === undefined
+                  ? 2
+                  : 1,
+              allowHostile: false,
+            },
           }
         );
       }
@@ -142,16 +159,33 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
           unpackId<StructureContainer>(this.data.container)
         )?.pos.isNearTo(creep)
       ) {
-        this.fork<TransferProcessData>(
-          'TRANSFER',
-          this.name + '-TRANSFER',
-          this.priority - 2,
-          {
-            creep: this.data.creep,
-            target: this.data.container,
-            type: RESOURCE_ENERGY,
-          }
-        );
+        // If we're full and container hits are low, repair it
+        // No sense making a mason walk all the way here when we have WORK parts
+        if (
+          isDamaged(
+            Game.getObjectById(
+              unpackId<StructureContainer>(this.data.container)
+            )!
+          )
+        ) {
+          this.fork<RepairProcessData>(
+            'REPAIR',
+            this.name + '-REPAIR',
+            this.priority - 2,
+            { creep: creep.name, target: this.data.container }
+          );
+        } else {
+          this.fork<TransferProcessData>(
+            'TRANSFER',
+            this.name + '-TRANSFER',
+            this.priority - 2,
+            {
+              creep: this.data.creep,
+              target: this.data.container,
+              type: RESOURCE_ENERGY,
+            }
+          );
+        }
       } else {
         this.fork<DropProcessData>(
           'DROP',
