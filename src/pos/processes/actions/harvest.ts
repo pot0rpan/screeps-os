@@ -55,6 +55,8 @@ export class HarvestProcess extends Process<HarvestProcessData> {
       ) {
         this.complete = true;
         this.resumeParent();
+      } else if (source instanceof Mineral) {
+        this.suspend = EXTRACTOR_COOLDOWN + 1;
       }
     } else {
       this.suspend = source.ticksToRegeneration;
