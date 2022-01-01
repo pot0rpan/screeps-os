@@ -65,9 +65,7 @@ export abstract class Process<T extends ProcessData = ProcessData> {
     this.logger.debug(this, 'started');
   }
 
-  run(): void {
-    this.logger.error(`Process ${this.type} run() not implemented!`);
-  }
+  abstract run(): void;
 
   serialize(): SerializedProcess {
     return {
@@ -105,6 +103,8 @@ export abstract class Process<T extends ProcessData = ProcessData> {
       this.parent.resume();
       if (!thisTick) {
         this.parent.ticked = Game.time;
+      } else if (this.parent.ticked !== Game.time) {
+        this.parent.ticked = Game.time - 1;
       }
     }
   }
