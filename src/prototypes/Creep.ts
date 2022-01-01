@@ -101,9 +101,17 @@ export default (() => {
     this.say('🗑️ ' + (amount || this.store.getUsedCapacity(resourceType)));
     return drop.call(this, resourceType, amount);
   };
-  Creep.prototype.harvest = function (...args) {
-    this.say('⛏️ ' + this.getActiveBodyparts(WORK) * HARVEST_POWER);
-    return harvest.call(this, ...args);
+  Creep.prototype.harvest = function (target) {
+    this.say(
+      '⛏️ ' +
+        this.getActiveBodyparts(WORK) *
+          (target instanceof Mineral
+            ? HARVEST_MINERAL_POWER
+            : target instanceof Deposit
+            ? HARVEST_DEPOSIT_POWER
+            : HARVEST_POWER)
+    );
+    return harvest.call(this, target);
   };
   Creep.prototype.repair = function (...args) {
     this.say('🔨 ' + this.getActiveBodyparts(WORK) * REPAIR_POWER);
