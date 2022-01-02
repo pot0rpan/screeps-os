@@ -126,8 +126,8 @@ export class MarketProcess extends Process {
 
         // Check if already in target range
         if (
-          amount > minResourceAmount(roomName, resourceType) &&
-          amount < maxResourceAmount(roomName, resourceType)
+          amount >= minResourceAmount(roomName, resourceType) &&
+          amount <= maxResourceAmount(roomName, resourceType)
         ) {
           continue;
         }
