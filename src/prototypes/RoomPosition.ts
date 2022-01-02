@@ -14,6 +14,7 @@ declare global {
       ignoreCreeps?: string[]
     ): StructureRampart | undefined;
     isNearEdge(distance?: number): boolean;
+    isWalkable(ignoreCreeps?: string[] | boolean): boolean;
   }
 }
 
@@ -104,5 +105,73 @@ export default (() => {
       this.y < distance ||
       this.y > 49 - distance
     );
+  };
+
+  RoomPosition.prototype.isWalkable = function (ignoreCreeps = true) {
+    // Wall?
+    if (
+      new Room.Terrain(this.roomName).get(this.x, this.y) ===
+        TERRAIN_MASK_WALL &&
+      !this.lookFor(LOOK_STRUCTURES).find(
+        struct => struct.structureType === STRUCTURE_ROAD
+      )
+    ) {
+      return false;
+    }
+
+    // Blocking creeps?
+    if (
+      this.lookFor(LOOK_CREEPS).find(creep => {
+        // If ignore is false, we found a blocking creep
+        if (ignoreCreeps === false) return true;
+
+        // If ignore is true, ignore all
+        if (ignoreCreeps === true) {
+          return false;
+        }
+
+        // Ignore is a list of creep names, check it
+        return !ignoreCreeps.includes(creep.name);
+      })
+    ) {
+      return false;
+    }
+
+    // Blocking structures?
+    if (
+      this.lookFor(LOOK_STRUCTURES).find(struct => {
+        if (struct instanceof StructureRampart) {
+          if (struct.my || struct.isPublic) {
+            return false;
+          }
+        } else if (
+          struct instanceof StructureRoad ||
+          struct instanceof StructureContainer
+        ) {
+          return false;
+        }
+
+        return true;
+      })
+    ) {
+      return false;
+    }
+
+    // Blocking construction sites?
+    if (
+      this.lookFor(LOOK_CONSTRUCTION_SITES).find(
+        site =>
+          // Not ours? We can stomp it
+          !site.my ||
+          // Is ours? Make sure it's not walkable
+          (site.structureType !== STRUCTURE_CONTAINER &&
+            site.structureType !== STRUCTURE_ROAD &&
+            site.structureType !== STRUCTURE_RAMPART)
+      )
+    ) {
+      return false;
+    }
+
+    return true;
   };
 })();

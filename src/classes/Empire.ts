@@ -37,6 +37,7 @@ export class Empire {
       },
       budgetMod: 1,
       outposts: [],
+      squads: {},
     };
   }
 

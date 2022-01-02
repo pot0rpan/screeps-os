@@ -18,6 +18,7 @@ import { MineralProcessData } from './mineral';
 import { packId, packPos } from 'utils/packrat';
 import { creepsNeeded } from 'utils/calculations/bodyParts';
 import { AlchemyManagementProcessData } from './alchemy';
+import { SquadsProcessData } from './squads';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -123,6 +124,15 @@ export class ColonyProcess extends Process<ColonyProcessData> {
         { alchemists: [], colonyProcess: this.name }
       );
     }
+
+    this.kernel.spawnProcessIfNotExists<SquadsProcessData>(
+      'SQUADS',
+      this.name + '-SQUADS',
+      config.priority.SQUADS,
+      {
+        colonyProcess: this.name,
+      }
+    );
 
     this.stats();
   }

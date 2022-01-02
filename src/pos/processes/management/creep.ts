@@ -21,7 +21,8 @@ export class CreepManagementProcess extends Process {
       // Generally we can recycle as the creep will still be adjacent to spawn
       if (
         !Game.creeps[name].spawning &&
-        !this.kernel.hasProcess('lifetime-' + name)
+        !this.kernel.hasProcess('lifetime-' + name) &&
+        !Game.creeps[name].memory.squad
       ) {
         const creep = Game.creeps[name];
         const spawn = creep.pos.findInRange(FIND_MY_SPAWNS, 1)[0];

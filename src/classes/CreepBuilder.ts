@@ -12,53 +12,111 @@ export type CreepType =
   | 'scout'
   | 'reserver'
   | 'assassin'
-  | 'operator';
+  | 'operator'
+  | 'blinker';
 
-export type BodyType = {
+interface BodyOpts {
   pattern: BodyPartConstant[];
   prefix?: BodyPartConstant[];
   suffix?: BodyPartConstant[];
   sizeLimit?: number;
+}
+
+export interface BodyType {
+  0: BodyOpts;
+  1?: BodyOpts;
+  2?: BodyOpts;
+  3?: BodyOpts;
   ordered?: boolean;
-};
+}
 
 export type BodyPartLimit = [BodyPartConstant, number];
 
+type Tiers = 0 | 1 | 2 | 3;
+
 const bodies: { [type in CreepType]: BodyType } = {
   harvester: {
-    pattern: [WORK, WORK, MOVE],
-    suffix: [CARRY],
-    sizeLimit: 3,
+    0: {
+      pattern: [WORK, WORK, MOVE],
+      suffix: [CARRY],
+      sizeLimit: 3,
+    },
     ordered: true,
   },
-  mineral_harvester: { pattern: [WORK, WORK, WORK, WORK, MOVE], ordered: true },
-  transporter: { pattern: [CARRY, CARRY, MOVE], ordered: true },
+  mineral_harvester: {
+    0: {
+      pattern: [WORK, WORK, WORK, WORK, MOVE],
+    },
+    ordered: true,
+  },
+  transporter: {
+    0: {
+      pattern: [CARRY, CARRY, MOVE],
+    },
+    ordered: true,
+  },
   builder: {
-    pattern: [WORK, CARRY, CARRY, MOVE],
-    suffix: [MOVE],
-    sizeLimit: 8,
+    0: {
+      pattern: [WORK, CARRY, CARRY, MOVE],
+      suffix: [MOVE],
+      sizeLimit: 8,
+    },
     ordered: true,
   },
   upgrader: {
-    pattern: [WORK, WORK, MOVE],
-    suffix: [CARRY],
-    sizeLimit: 8,
+    0: {
+      pattern: [WORK, WORK, MOVE],
+      suffix: [CARRY],
+      sizeLimit: 8,
+    },
     ordered: true,
   },
   mason: {
-    pattern: [WORK, CARRY, MOVE],
+    0: {
+      pattern: [WORK, CARRY, MOVE],
+    },
     ordered: true,
   },
-  defender: { pattern: [ATTACK, MOVE], ordered: true },
-  scout: { pattern: [MOVE], sizeLimit: 1 },
-  reserver: { pattern: [MOVE, CLAIM], sizeLimit: 3, ordered: true },
+  defender: {
+    0: {
+      pattern: [ATTACK, MOVE],
+    },
+    ordered: true,
+  },
+  scout: {
+    0: {
+      pattern: [MOVE],
+      sizeLimit: 1,
+    },
+  },
+  reserver: {
+    0: {
+      pattern: [MOVE, CLAIM],
+      sizeLimit: 3,
+    },
+    ordered: true,
+  },
   assassin: {
-    pattern: [ATTACK, MOVE],
-    suffix: [HEAL, MOVE],
-    sizeLimit: 10,
+    0: {
+      pattern: [ATTACK, MOVE],
+      suffix: [HEAL, MOVE],
+      sizeLimit: 10,
+    },
     ordered: true,
   },
-  operator: { pattern: [CARRY], sizeLimit: 16 },
+  operator: {
+    0: {
+      pattern: [CARRY],
+      sizeLimit: 16,
+    },
+  },
+  blinker: {
+    0: {
+      // pattern: [TOUGH, RANGED_ATTACK, HEAL, MOVE, MOVE, MOVE],
+      pattern: [MOVE],
+      sizeLimit: 1,
+    },
+  },
 };
 
 export class CreepBuilder {
@@ -66,16 +124,20 @@ export class CreepBuilder {
     type: CreepType,
     energy: number,
     /** Soft limit for a single body part type, rounds up to favor > limit over < limit */
-    limit?: BodyPartLimit
+    limit?: BodyPartLimit,
+    tier: Tiers = 0
   ): { body: BodyPartConstant[]; cost: number } {
-    return cacheInHeap(type + energy + limit, () => {
-      const defaults: Partial<BodyType> = {
+    return cacheInHeap(type + energy + limit + tier, () => {
+      const defaults: Partial<BodyType[typeof tier]> = {
         sizeLimit: Number.MAX_SAFE_INTEGER,
-        ordered: false,
+        // ordered: false,
         prefix: [],
         suffix: [],
       };
-      const opts = Object.assign(defaults, bodies[type]) as BodyType;
+
+      const opts = Object.assign(defaults, bodies[type][tier]);
+
+      const ordered = bodies[type].ordered;
 
       const body: BodyPartConstant[] = [];
       const prefixCost = bodyCost(opts.prefix!);
@@ -107,7 +169,7 @@ export class CreepBuilder {
         }
       }
 
-      if (opts.ordered) {
+      if (ordered) {
         for (const part of opts.pattern) {
           for (let i = 0; i < numRepeats; i++) {
             body.push(part);

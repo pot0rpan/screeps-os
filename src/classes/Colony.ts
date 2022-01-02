@@ -13,6 +13,7 @@ import { shouldStillAbandon } from 'utils/calculations/expansion';
 import { Census } from './Census';
 import { Kernel } from 'pos/os/Kernel';
 import { ColonyAlchemyMemory, Alchemy } from './Labs';
+import { SquadMemory, SquadOpts } from 'pos/processes/colony/squads';
 
 declare global {
   interface RoomMemory {
@@ -53,6 +54,9 @@ export interface ColonyMemory {
 
   /** Lab stuff */
   lab?: ColonyAlchemyMemory;
+
+  /** Squad stuff */
+  squads?: { [id: string]: SquadMemory };
 }
 
 export interface SpawnQueueItem {
@@ -110,9 +114,16 @@ export class Colony {
     this.alchemy = new Alchemy(this);
 
     // Backwards compat - remove later
-    if (!Memory.POS.colonies[this.roomName].linkQueue) {
-      Memory.POS.colonies[this.roomName].linkQueue = [];
+    if (!this.memory.linkQueue) {
+      this.memory.linkQueue = [];
     }
+    if (!this.memory.squads) {
+      this.memory.squads = {};
+    }
+  }
+
+  public get memory(): ColonyMemory {
+    return Memory.POS.colonies[this.roomName];
   }
 
   public get creeps(): Creep[] {
@@ -121,6 +132,24 @@ export class Colony {
         _.map(this.census.get(), names => names.map(name => Game.creeps[name]))
       ).filter(creep => !!creep)
     );
+  }
+
+  public get squads(): {
+    [id: string]: SquadMemory;
+  } {
+    if (!this.memory.squads) this.memory.squads = {};
+    return this.memory.squads;
+  }
+
+  /** Adds new squad and returns true unless squad ID is already taken */
+  public addSquad(id: string, opts: SquadOpts): boolean {
+    if (this.squads[id]) return false;
+    this.squads[id] = { creeps: [], ...opts };
+    return true;
+  }
+
+  public removeSquad(id: string): boolean {
+    return delete this.squads[id];
   }
 
   /** Get all sources in main room and outposts */
@@ -278,7 +307,7 @@ export class Colony {
   /** Get all outpost names for this colony */
   public get outpostNames(): string[] {
     // Filter out recently abandoned rooms
-    return Memory.POS.colonies[this.roomName].outposts.filter(
+    return this.memory.outposts.filter(
       roomName => !shouldStillAbandon(roomName)
     );
   }
@@ -357,7 +386,7 @@ export class Colony {
     opts: { limit?: BodyPartLimit } = {}
   ): void {
     if (!this.checkSpawnQueue(key)) {
-      Memory.POS.colonies[this.roomName].spawnQueue.push({
+      this.memory.spawnQueue.push({
         key,
         type,
         name,
@@ -372,9 +401,7 @@ export class Colony {
   public checkSpawnQueue(key: string): SpawnState {
     this.cleanSpawnQueue();
 
-    const foundInQueue = Memory.POS.colonies[this.roomName].spawnQueue.find(
-      item => item.key === key
-    );
+    const foundInQueue = this.memory.spawnQueue.find(item => item.key === key);
 
     if (foundInQueue) {
       return SPAWN_STATE_WAIT;
@@ -392,16 +419,16 @@ export class Colony {
   }
 
   public removeFromSpawnQueue(key: string): void {
-    Memory.POS.colonies[this.roomName].spawnQueue = Memory.POS.colonies[
-      this.roomName
-    ].spawnQueue.filter(item => item.key !== key);
+    this.memory.spawnQueue = this.memory.spawnQueue.filter(
+      item => item.key !== key
+    );
   }
 
   private cleanSpawnQueue(): void {
     cacheInTick(this.roomName + '_cleanSpawnQueue', () => {
-      Memory.POS.colonies[this.roomName].spawnQueue = Memory.POS.colonies[
-        this.roomName
-      ].spawnQueue.filter(({ _tick }) => Game.time - (_tick || 0) < 20);
+      this.memory.spawnQueue = this.memory.spawnQueue.filter(
+        ({ _tick }) => Game.time - (_tick || 0) < 20
+      );
     });
   }
 
@@ -410,7 +437,7 @@ export class Colony {
   ): SpawnQueueItem | undefined {
     this.cleanSpawnQueue();
 
-    let queue = Memory.POS.colonies[this.roomName].spawnQueue;
+    let queue = this.memory.spawnQueue;
 
     if (ignoreKeys.length) {
       queue = queue.filter(({ key }) => !ignoreKeys.includes(key));
@@ -445,8 +472,8 @@ export class Colony {
     delete Memory.rooms[roomName].avoid;
 
     // Add it to colony memory so we start using it
-    if (!Memory.POS.colonies[this.roomName].outposts.includes(roomName)) {
-      Memory.POS.colonies[this.roomName].outposts.push(roomName);
+    if (!this.memory.outposts.includes(roomName)) {
+      this.memory.outposts.push(roomName);
     }
 
     this.roomPlanner.planOutpostRoutes(roomName, this.rcl);
@@ -457,9 +484,9 @@ export class Colony {
   /** Stop using this room as an outpost */
   public removeOutpost(roomName: string): void {
     // Remove it from this colony's memory no matter what just in case
-    Memory.POS.colonies[this.roomName].outposts = Memory.POS.colonies[
-      this.roomName
-    ].outposts.filter(room => room !== roomName);
+    this.memory.outposts = this.memory.outposts.filter(
+      room => room !== roomName
+    );
 
     // Leave room memory entry alone if owned by a different colony
     if (
@@ -483,7 +510,7 @@ export class Colony {
    * @param to Packed link ID to transfer to
    */
   public queueLinkTransfer(from: string, to: string): void {
-    const queue = Memory.POS.colonies[this.roomName].linkQueue;
+    const queue = this.memory.linkQueue;
     const ix = queue.findIndex(item => item.from === from && item.to === to);
 
     // Update timestamp or add to queue
@@ -500,13 +527,13 @@ export class Colony {
    * @param to Packed link ID to transfer to
    */
   public cancelLinkTransfer(from: string, to: string): void {
-    Memory.POS.colonies[this.roomName].linkQueue = Memory.POS.colonies[
-      this.roomName
-    ].linkQueue.filter(item => item.from !== from && item.to !== to);
+    this.memory.linkQueue = this.memory.linkQueue.filter(
+      item => item.from !== from && item.to !== to
+    );
   }
 
   /** Get a _copy_ of the current link queue */
   public get linkQueue(): LinkQueueItem[] {
-    return [...Memory.POS.colonies[this.roomName].linkQueue];
+    return [...this.memory.linkQueue];
   }
 }

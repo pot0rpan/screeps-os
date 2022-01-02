@@ -41,6 +41,7 @@ import { MarketProcess } from './empire/market';
 import { EmpireProcess } from './empire/empire';
 import { LifetimeAlchemistProcess } from './lifetime/alchemist';
 import { AlchemyManagementProcess } from './colony/alchemy';
+import { SquadsProcess } from './colony/squads';
 
 export type SystemProcessType = 'INIT';
 
@@ -61,7 +62,8 @@ export type ColonyProcessType =
   | 'SPAWN_QUEUE'
   | 'LINK_QUEUE'
   | 'MINERAL'
-  | 'ALCHEMY';
+  | 'ALCHEMY'
+  | 'SQUADS';
 
 type BasicProcessType =
   | 'MOVE'
@@ -115,6 +117,7 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   LINK_QUEUE: LinkQueueProcess,
   MINERAL: MineralProcess,
   ALCHEMY: AlchemyManagementProcess,
+  SQUADS: SquadsProcess,
 
   // Management
   ENERGY_MGMT: EnergyManagementProcess,
