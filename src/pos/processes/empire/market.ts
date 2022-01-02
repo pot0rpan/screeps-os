@@ -216,7 +216,13 @@ export class MarketProcess extends Process {
 
       if (this.terminalsTransferring[roomName]) continue;
 
-      if ((Memory.POS.colonies![roomName]!.marketBudget ?? 0) <= 1000) continue;
+      // Only allow spending up to N% of total credits + this colony's balance
+      if (
+        (Memory.POS.colonies![roomName]!.marketBudget ?? 0) +
+          creditsRemaining * 0.05 <=
+        1000
+      )
+        continue;
       const terminal = Game.rooms[roomName].terminal;
       if (!terminal || terminal.cooldown) continue;
 

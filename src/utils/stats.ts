@@ -101,6 +101,13 @@ export function exportStats(kernel: Kernel) {
         roomStats.avgRampartHits = ramparts.length
           ? average(...ramparts.map(r => r.hits))
           : 0;
+
+        roomStats.resources = {};
+
+        for (const resource in room.terminal?.store) {
+          roomStats.resources[resource] =
+            room.terminal!.store[resource as ResourceConstant];
+        }
       }
     }
   }

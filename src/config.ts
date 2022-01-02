@@ -34,6 +34,7 @@ const priority: {
   ENERGY_MGMT: 76,
   SOURCE: 74,
   MINERAL: 73,
+  ALCHEMY: 73,
   CONTROLLER_MGMT: 72,
   OUTPOSTS_MGMT: 71,
   RESERVATION_MGMT: 70,
@@ -43,6 +44,7 @@ const priority: {
 
   FILLER: 67,
   OPERATOR: 66,
+  ALCHEMIST: 66,
   MASON: 65,
   DEFENDER: 65,
   ASSASSIN: 64,
@@ -57,7 +59,7 @@ const priority: {
 
 export const config = {
   /** Construction site limit for a single colony */
-  MAX_CONSTRUCTION_SITES: 5,
+  MAX_CONSTRUCTION_SITES: 3,
 
   /** When to start building ramparts */
   RAMPARTS_RCL: 6,

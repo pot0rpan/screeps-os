@@ -48,6 +48,7 @@ export class Census {
       SCOUT: [],
       TRANSPORTER: [],
       UPGRADER: [],
+      ALCHEMIST: [],
     };
 
     for (const name in Game.creeps) {

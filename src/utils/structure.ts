@@ -28,3 +28,25 @@ export function shouldRepair(struct: StructureWithHits): boolean {
 
   return true;
 }
+
+export function combineStores(
+  ...hasStore: { store: StoreDefinition }[]
+): Partial<StoreDefinition> {
+  const combinedStore: Partial<StoreDefinition> = {};
+
+  const stores = hasStore.map(has => has.store);
+
+  for (const store of stores) {
+    for (const resType in store) {
+      if (store[resType as ResourceConstant]) {
+        if (!combinedStore[resType as ResourceConstant]) {
+          combinedStore[resType as ResourceConstant] = 0;
+        }
+        combinedStore[resType as ResourceConstant]! +=
+          store[resType as ResourceConstant];
+      }
+    }
+  }
+
+  return combinedStore;
+}

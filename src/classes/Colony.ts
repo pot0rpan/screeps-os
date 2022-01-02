@@ -12,6 +12,7 @@ import { RoomIntel, SourceProto } from './RoomIntel';
 import { shouldStillAbandon } from 'utils/calculations/expansion';
 import { Census } from './Census';
 import { Kernel } from 'pos/os/Kernel';
+import { ColonyAlchemyMemory, Alchemy } from './Labs';
 
 declare global {
   interface RoomMemory {
@@ -47,8 +48,11 @@ export interface ColonyMemory {
   /** Link transfer queue */
   linkQueue: LinkQueueItem[];
 
-  /** Market budget, no colony gets to spend energy unless it has made energy */
+  /** Market budget, no colony gets to spend credits unless it has made credits */
   marketBudget?: number;
+
+  /** Lab stuff */
+  lab?: ColonyAlchemyMemory;
 }
 
 export interface SpawnQueueItem {
@@ -94,6 +98,7 @@ export class Colony {
   roomPlanner: RoomPlanner;
   budget: Budget;
   census: Census;
+  alchemy: Alchemy;
 
   constructor(roomName: string, empire: Empire, kernel: Kernel) {
     this.roomName = roomName;
@@ -102,6 +107,7 @@ export class Colony {
     this.roomPlanner = new RoomPlanner(this);
     this.budget = new Budget(this);
     this.census = new Census(this, kernel);
+    this.alchemy = new Alchemy(this);
 
     // Backwards compat - remove later
     if (!Memory.POS.colonies[this.roomName].linkQueue) {
@@ -292,9 +298,47 @@ export class Colony {
 
   public get ramparts(): StructureRampart[] {
     return this.room.find<StructureRampart>(FIND_MY_STRUCTURES, {
-      filter: struct => struct.structureType === STRUCTURE_RAMPART,
+      filter: struct =>
+        struct.structureType === STRUCTURE_RAMPART &&
+        (struct.pos.inRangeTo(this.roomPlanner.bunkerCenter!, 6) ||
+          struct.pos.isNearTo(this.controller)),
     });
   }
+
+  public get labs(): StructureLab[] {
+    return cacheInTick(this.roomName + '_labs', () =>
+      this.room.find<StructureLab>(FIND_MY_STRUCTURES, {
+        filter: struct =>
+          struct.structureType === STRUCTURE_LAB && struct.isActive(),
+      })
+    );
+  }
+
+  public get inputLabs(): StructureLab[] {
+    const inputLabPositions = (this.roomPlanner.plans?.lab || []).slice(0, 2);
+
+    // More loops this way, but they're at least always in the same order
+    return inputLabPositions
+      .map(pos => this.labs.find(lab => lab.pos.isEqualTo(pos)))
+      .filter(lab => !!lab) as StructureLab[];
+  }
+
+  public get outputLabs(): StructureLab[] {
+    // TODO: Filter out boost labs once implemented
+
+    return cacheInTick(this.roomName + '_outpostLabs', () => {
+      const inputLabPositions = (this.roomPlanner.plans?.lab || []).slice(0, 2);
+
+      return this.labs.filter(lab => {
+        for (const pos of inputLabPositions) {
+          if (lab.pos.isEqualTo(pos)) return false;
+        }
+        return true;
+      });
+    });
+  }
+
+  // TODO: public get boostLabs(): StructureLab[] {}
 
   public addToSpawnQueue(
     key: string,

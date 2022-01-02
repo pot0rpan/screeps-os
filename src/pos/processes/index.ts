@@ -39,6 +39,8 @@ import { LifetimeMineralHarvesterProcess } from './lifetime/harvesterMineral';
 import { MineralProcess } from './colony/mineral';
 import { MarketProcess } from './empire/market';
 import { EmpireProcess } from './empire/empire';
+import { LifetimeAlchemistProcess } from './lifetime/alchemist';
+import { AlchemyManagementProcess } from './colony/alchemy';
 
 export type SystemProcessType = 'INIT';
 
@@ -58,7 +60,8 @@ export type ColonyProcessType =
   | 'SOURCE'
   | 'SPAWN_QUEUE'
   | 'LINK_QUEUE'
-  | 'MINERAL';
+  | 'MINERAL'
+  | 'ALCHEMY';
 
 type BasicProcessType =
   | 'MOVE'
@@ -87,7 +90,8 @@ export type LifetimeProcessType =
   | 'SCOUT'
   | 'RESERVER'
   | 'ASSASSIN'
-  | 'OPERATOR';
+  | 'OPERATOR'
+  | 'ALCHEMIST';
 
 export type ProcessType =
   | SystemProcessType
@@ -110,6 +114,7 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   SPAWN_QUEUE: SpawnQueueProcess,
   LINK_QUEUE: LinkQueueProcess,
   MINERAL: MineralProcess,
+  ALCHEMY: AlchemyManagementProcess,
 
   // Management
   ENERGY_MGMT: EnergyManagementProcess,
@@ -150,4 +155,5 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   RESERVER: LifetimeReserverProcess,
   ASSASSIN: LifetimeAssassinProcess,
   OPERATOR: LifetimeOperatorProcess,
+  ALCHEMIST: LifetimeAlchemistProcess,
 };

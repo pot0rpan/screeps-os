@@ -17,6 +17,7 @@ import { LinkQueueProcessData } from './linkQueue';
 import { MineralProcessData } from './mineral';
 import { packId, packPos } from 'utils/packrat';
 import { creepsNeeded } from 'utils/calculations/bodyParts';
+import { AlchemyManagementProcessData } from './alchemy';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -107,6 +108,19 @@ export class ColonyProcess extends Process<ColonyProcessData> {
           harvesters: [],
           transporters: [],
         }
+      );
+    }
+
+    if (
+      this.colony.terminal instanceof StructureTerminal &&
+      this.colony.terminal.isActive() &&
+      this.colony.labs.length >= 3
+    ) {
+      this.kernel.spawnProcessIfNotExists<AlchemyManagementProcessData>(
+        'ALCHEMY',
+        this.name + '-ALCHEMY',
+        config.priority.ALCHEMY,
+        { alchemists: [], colonyProcess: this.name }
       );
     }
 
