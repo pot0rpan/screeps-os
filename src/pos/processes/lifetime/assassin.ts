@@ -1,4 +1,4 @@
-import { pursueAttack } from 'utils/combat';
+import { healNearbyFriendlies, pursueAttack } from 'utils/combat';
 import { packId, packPos, unpackId, unpackPos } from 'utils/packrat';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
@@ -51,16 +51,33 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
     if (!hostile) {
       // TODO: Have assassins handle all outposts instead of only handling 1
       delete creep.room.memory.defcon;
-      creep.suicide();
-      creep.say('peace');
+
+      const injuredFriendly = creep.pos.findClosestByRange(FIND_MY_CREEPS, {
+        filter: crp => crp.name !== creep.name && crp.hits < crp.hitsMax,
+      });
+
+      if (injuredFriendly) {
+        if (creep.pos.isNearTo(injuredFriendly)) {
+          creep.heal(injuredFriendly);
+        } else {
+          creep.travelTo(injuredFriendly, { range: 1 });
+        }
+      } else {
+        creep.say('peace');
+        creep.suicide();
+      }
       return;
     }
 
     this.data.target = packId(hostile.id);
     this.data.targetPos = packPos(hostile.pos);
 
-    if (!pursueAttack(creep, hostile) && creep.pos.inRangeTo(hostile, 3)) {
-      creep.heal(creep);
+    if (!pursueAttack(creep, hostile)) {
+      if (creep.pos.inRangeTo(hostile, 3)) {
+        creep.heal(creep);
+      } else {
+        healNearbyFriendlies(creep);
+      }
     }
   }
 

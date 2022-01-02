@@ -119,3 +119,22 @@ export function pursueAttack(creep: Creep, hostile: Creep): boolean {
     return false;
   }
 }
+
+/** Heal any injured friendlies within range, but don't pursue, returns true if we actually heal */
+export function healNearbyFriendlies(creep: Creep): boolean {
+  const injuredFriendlies = creep.pos.findInRange(FIND_MY_CREEPS, 3, {
+    filter: crp => crp.name !== creep.name,
+  });
+
+  if (!injuredFriendlies.length) return false;
+
+  const mostInjured = _.min(injuredFriendlies, 'hits');
+
+  if (creep.pos.isNearTo(mostInjured)) {
+    creep.heal(mostInjured);
+  } else {
+    creep.rangedHeal(mostInjured);
+  }
+
+  return true;
+}
