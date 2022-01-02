@@ -61,6 +61,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
 
   private spawnScouts(): void {
     // Spawn scouts at RCL 1 so everything is scouted by 2
+    // TODO: Use observer instead if we have one
     if (this.data.scouts.length < this.NUM_SCOUTS) {
       const creepName = this.spawnCreep(
         this.name + 'scout',
@@ -84,6 +85,8 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
           this.name
         );
       }
+    } else {
+      this.colony?.removeFromSpawnQueue(this.name + 'scout');
     }
   }
 
@@ -112,7 +115,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   private handleExpansion(): void {
     if (
       Memory.POS.colonies[this.colony!.roomName].outposts.length >=
-      this.targetOutpostAmount()
+      this.maxOutpostAmount()
     ) {
       return;
     }
@@ -210,19 +213,9 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
     return this.MIN_SCORE_HIGH_RCL;
   }
 
-  private targetOutpostAmount(): number {
+  /** Limit based on energy we want to be wasting on repairs */
+  private maxOutpostAmount(): number {
     switch (this.colony!.rcl) {
-      // case 3:
-      // case 4:
-      //   return 1;
-      // case 5:
-      //   return 2;
-      // case 6:
-      //   return 3;
-      // case 7:
-      //   return 5;
-      // case 8:
-      //   return 7;
       case 2:
       case 3:
         return 1;
