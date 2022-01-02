@@ -222,8 +222,8 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
         terminal.store.getUsedCapacity(resB)
       );
 
-      // Round up to the next multiple of 5, unless it already is
-      amount += 5 - (amount % 5 || 5);
+      // Round down to the next multiple of 5, unless it already is
+      amount -= amount % 5;
 
       // Max of lab capacity
       amount = Math.min(amount, LAB_MINERAL_CAPACITY);
