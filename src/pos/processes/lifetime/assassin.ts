@@ -59,7 +59,7 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
     this.data.target = packId(hostile.id);
     this.data.targetPos = packPos(hostile.pos);
 
-    if (!pursueAttack(creep, hostile)) {
+    if (!pursueAttack(creep, hostile) && creep.pos.inRangeTo(hostile, 3)) {
       creep.heal(creep);
     }
   }
