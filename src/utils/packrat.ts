@@ -38,6 +38,7 @@
  */
 
 import { isPserver } from 'utils';
+import { Codec } from './utf15';
 
 /* tslint:disable no-bitwise prefer-for-of */
 
@@ -101,6 +102,19 @@ export function packId(id: string): string {
   );
 }
 
+const id_codec = new Codec({ depth: 4, array: 1 });
+
+export function packId2(id: string): string {
+  const values: number[] = []; // array of hex numbers
+
+  for (let i = 0, len = id.length; i < len; ++i) {
+    const point = parseInt(id[i], 16);
+    values.push(point);
+  }
+
+  return id_codec.encode(values);
+}
+
 /**
  * Convert a compressed six-character UTF-encoded id back into the original 24-character format.
  *
@@ -125,6 +139,13 @@ export function unpackId<T extends _HasId>(packedId: string): Id<T> {
   }
 
   return id as Id<T>;
+}
+
+export function unpackId2<T extends _HasId>(packedId: string): Id<T> {
+  let dec = id_codec.decode(packedId);
+  if (!Array.isArray(dec)) dec = [dec];
+  const decoded_id = dec.reduce((acc, x) => acc + x.toString(16), '');
+  return decoded_id as Id<T>;
 }
 
 /**
@@ -406,3 +427,6 @@ global.packPos = packPos;
 global.unpackPos = unpackPos;
 global.packPosList = packPosList;
 global.unpackPosList = unpackPosList;
+
+global.packId2 = packId2;
+global.unpackId2 = unpackId2;
