@@ -78,7 +78,7 @@ export const config = {
     isPserver() || (isMMO() && Game.shard && Game.shard.name !== 'shard3'),
 
   /** Number of ticks to abandon an outpost after hostiles detected (not Invaders) */
-  ABANDON_OUTPOSTS_TICKS: 50000,
+  ABANDON_OUTPOSTS_TICKS: 10000,
 
   /** Lower threshold for deeming a link "empty" and ready to receive energy */
   MIN_LINK_ENERGY: 200,
