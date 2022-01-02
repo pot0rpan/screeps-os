@@ -76,7 +76,16 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
       }
     }
 
-    // console.log(JSON.stringify({ task: this.data.task }, null, 2));
+    this.logger.debug(
+      JSON.stringify(
+        {
+          task: this.data.task,
+          reaction: this.colony!.alchemy.getCurrentReaction(),
+        },
+        null,
+        2
+      )
+    );
 
     this.handleTask(creep, this.data.task);
   }
@@ -86,6 +95,16 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
     if ((creep.ticksToLive || 0) < 20) return;
 
     let task: AlchemistTask | undefined = undefined;
+
+    // If we completed a task and we're still holding resources, deposit them in terminal
+    if (creep.store.getUsedCapacity()) {
+      return {
+        from: [],
+        to: packId(this.terminal.id),
+        resourceType: creep.getAnyCarryingResource()!,
+        state: 'TRANSFER',
+      };
+    }
 
     if (!task) {
       task = this.findReactionTask();
@@ -99,9 +118,25 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
 
     if (!reaction) return;
 
-    // If more ingredients are needed, fill input labs
     const [labInA, labInB] = this.inputLabs;
 
+    // Empty input labs that are full of the wrong resource
+    if (labInA.mineralType && labInA.mineralType !== reaction.ingredient1) {
+      return {
+        from: [packId(labInA.id)],
+        to: packId(this.terminal.id),
+        resourceType: labInA.mineralType!,
+      };
+    }
+    if (labInB.mineralType && labInB.mineralType !== reaction.ingredient2) {
+      return {
+        from: [packId(labInB.id)],
+        to: packId(this.terminal.id),
+        resourceType: labInB.mineralType!,
+      };
+    }
+
+    // If more ingredients are needed, fill input labs
     const inAmountA = labInA.store[reaction.ingredient1] || 0;
     const inAmountB = labInB.store[reaction.ingredient2] || 0;
     const outputAmount = _.sum(
@@ -234,7 +269,7 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
             this.priority - 2,
             {
               creep: creep.name,
-              target: task.to,
+              target: packId(this.terminal.id),
               type: creep
                 .getCarryingResources()
                 .find(res => res !== task.resourceType)!,
@@ -299,7 +334,8 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
                 : undefined,
           }
         );
-        // We're now done with this `from`, remove it from the list
+        // We may be done with this `from`, remove it from the list if empty
+        // TODO: Only remove if it will be empty after withdrawing
         task.from = task.from.slice(1);
         if (!task.from.length) task.state = 'TRANSFER';
       } else {
@@ -326,6 +362,16 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
 
       if (!to) {
         creep.say('no to');
+        delete this.data.task;
+        return;
+      }
+
+      if (
+        to instanceof StructureLab &&
+        to.mineralType &&
+        to.mineralType !== task.resourceType
+      ) {
+        creep.say('lab wrong');
         delete this.data.task;
         return;
       }
