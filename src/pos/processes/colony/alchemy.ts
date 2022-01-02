@@ -246,9 +246,13 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
   private runReactions(reaction: LabReaction): void {
     if (!reaction) return;
 
+    const outputLabs = this.colony!.outputLabs;
+
+    // Early return if any labs in cooldown, keeps them in sync
+    if (outputLabs.find(lab => lab.cooldown)) return;
+
     const { ingredient1, ingredient2, output } = reaction;
     const [labInA, labInB] = this.colony!.inputLabs;
-    const outputLabs = this.colony!.outputLabs;
 
     let inputRemaining = Math.min(
       labInA.store.getUsedCapacity(ingredient1) || 0,
