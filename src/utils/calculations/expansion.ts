@@ -34,32 +34,35 @@ export function shouldStillAbandon(roomName: string): boolean {
 export function scoreRoomAsOutpost(
   roomName: string,
   bunkerCenter: RoomPosition
-): number {
+): { energy: number; spawnTime: number } {
   const mem = Memory.rooms[roomName];
 
+  const ret = { energy: AVOID, spawnTime: 0 };
+
   // Avoid if not scouted
-  if (!mem) return AVOID;
+  if (!mem) return ret;
 
   // Avoid if recently abandoned due to hostiles
   if (shouldStillAbandon(roomName)) {
-    return AVOID;
+    return ret;
   }
 
   const intel = new RoomIntel(roomName);
-  let score = 0;
 
   // Avoid highway and Invader rooms (for now?)
-  if (!intel.controller) return AVOID;
+  if (!intel.controller) return ret;
 
   // Avoid already owned or reserved rooms
-  if (intel.controller.owner || intel.controller.reservation) return AVOID;
+  if (intel.controller.owner || intel.controller.reservation) return ret;
 
   for (const source of intel.sources) {
     // Calculate energy/tick we can get from sources
-    score += SOURCE_ENERGY_CAPACITY / ENERGY_REGEN_TIME; // TODO: Update if we decide to use SK rooms
+    ret.energy += SOURCE_ENERGY_CAPACITY / ENERGY_REGEN_TIME; // TODO: Update if we decide to use SK rooms
 
     // Subtract harvester cost/tick, give high energy to ensure full size creep
-    score -= CreepBuilder.build('harvester', 10000).cost / CREEP_LIFE_TIME;
+    const harvester = CreepBuilder.build('harvester', 10000);
+    ret.energy -= harvester.cost / CREEP_LIFE_TIME;
+    ret.spawnTime += harvester.body.length * CREEP_SPAWN_TIME;
 
     // Subtract transporter cost needed
     // Assume transporters will always be 2:1 CARRY:MOVE
@@ -70,16 +73,19 @@ export function scoreRoomAsOutpost(
       BODYPART_COST[CARRY] * carryParts +
       BODYPART_COST[MOVE] * (carryParts / 2);
 
-    score -= transportersCost / CREEP_LIFE_TIME;
+    ret.energy -= transportersCost / CREEP_LIFE_TIME;
+    ret.spawnTime += carryParts * 1.5 * CREEP_SPAWN_TIME;
   }
 
   // Subtract the energy cost of CLAIM parts needed per tick
-  score -=
+  ret.energy -=
     (BODYPART_COST[CLAIM] + BODYPART_COST[MOVE]) /
     (CREEP_CLAIM_LIFE_TIME -
       getTravelDistance(bunkerCenter, intel.controller.pos, 1));
 
-  return score;
+  ret.spawnTime += [CLAIM, MOVE].length * CREEP_SPAWN_TIME;
+
+  return ret;
 }
 
 function getTravelDistance(

@@ -6,7 +6,8 @@ import { ColonySubProcess, ColonySubProcessData } from './colony';
 
 declare global {
   interface RoomMemory {
-    score?: { [colonyName: string]: number };
+    /** Each colony gets a tuple of [energyPerTick, spawnTime] */
+    score?: { [colonyName: string]: [number, number] };
   }
 }
 
@@ -151,14 +152,25 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
         roomMem.score = {};
       }
 
-      if (!roomMem.score[this.colony!.roomName]) {
-        roomMem.score[this.colony!.roomName] = scoreRoomAsOutpost(
+      if (
+        //! LEAVE THESE CHECKS TO CLEAN UP OLD MEMORY
+        !Array.isArray(roomMem.score[this.colony!.roomName]) ||
+        isNaN(roomMem.score[this.colony!.roomName][0]) ||
+        isNaN(roomMem.score[this.colony!.roomName][1])
+      ) {
+        const { energy, spawnTime } = scoreRoomAsOutpost(
           roomName,
           bunkerCenter
         );
+
+        roomMem.score[this.colony!.roomName] = [energy, spawnTime];
       }
 
-      return { roomName, score: roomMem.score[this.colony!.roomName] };
+      return {
+        roomName,
+        energyPerTick: roomMem.score[this.colony!.roomName][0],
+        spawnTime: roomMem.score[this.colony!.roomName][1],
+      };
     });
 
     this.logger.debug(
@@ -167,10 +179,27 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
       JSON.stringify(scored, null, 2)
     );
 
-    const max = _.max(scored, 'score');
+    const currentSpawnTime =
+      _.sum(this.colony!.creeps, creep => creep.body.length) * CREEP_SPAWN_TIME;
+    const maxSpawnTime = this.colony!.spawns.length * CREEP_LIFE_TIME;
+    const remainingSpawnTime = maxSpawnTime * 0.8 - currentSpawnTime; // Leave a small buffer
 
-    if (max.score < this.minScore()) return;
-    return max.roomName;
+    const sortedByEnergy = scored.sort(
+      (a, b) => b.energyPerTick - a.energyPerTick
+    );
+
+    for (const score of sortedByEnergy) {
+      // Sorted by max first, so if this is too low all of them are
+      if (score.energyPerTick < this.minScore()) return;
+
+      // Can't afford the spawn time, continue to next
+      if (score.spawnTime > remainingSpawnTime) continue;
+
+      // Found best room
+      return score.roomName;
+    }
+
+    return;
   }
 
   private minScore(): number {
@@ -222,19 +251,28 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
       );
       if (mem.score?.[this.colony!.roomName]) {
         Game.map.visual.text(
-          '' +
+          'E/T: ' +
             Math.max(
               -1,
-              Math.round(mem.score[this.colony!.roomName] * 100) / 100
+              Math.round(mem.score[this.colony!.roomName][0] * 100) / 100
             ),
           new RoomPosition(46, 4, roomName),
+          { align: 'right', fontSize: 5 }
+        );
+        Game.map.visual.text(
+          'ST: ' +
+            Math.max(
+              -1,
+              Math.round(mem.score[this.colony!.roomName][1] * 100) / 100
+            ),
+          new RoomPosition(46, 10, roomName),
           { align: 'right', fontSize: 5 }
         );
       }
       if (mem.abandoned) {
         Game.map.visual.text(
           '' + Math.max(-1, mem.abandoned - Game.time),
-          new RoomPosition(46, 10, roomName),
+          new RoomPosition(46, 16, roomName),
           { align: 'right', fontSize: 5, color: '#ffccee' }
         );
       }

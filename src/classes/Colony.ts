@@ -115,6 +115,14 @@ export class Colony {
     }
   }
 
+  public get creeps(): Creep[] {
+    return cacheInTick(this.roomName + '_creeps', () =>
+      _.flatten(
+        _.map(this.census.get(), names => names.map(name => Game.creeps[name]))
+      ).filter(creep => !!creep)
+    );
+  }
+
   /** Get all sources in main room and outposts */
   public get sources(): (Source | SourceProto)[] {
     return cacheInTick(this.roomName + '_colonySources', () => {
