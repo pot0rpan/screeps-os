@@ -322,6 +322,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
       if (creep.hits + heals >= creep.hitsMax) {
         creep = injuredCreeps.shift();
+        heals = 0;
       }
     }
   }
