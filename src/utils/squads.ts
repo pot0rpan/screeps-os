@@ -1,12 +1,31 @@
+import { clamp } from 'utils';
 import { cacheForTicks } from './cache';
 import { TravelToOptions } from './Traveler';
 
-const squadFormationOffsets = [
-  { x: 0, y: 0 },
-  { x: 1, y: 0 },
-  { x: 0, y: 1 },
-  { x: 1, y: 1 },
-];
+export type AnchorDirection = TOP_LEFT | BOTTOM_RIGHT;
+
+export const squadFormationOffsets: Record<
+  AnchorDirection,
+  { x: number; y: number }[]
+> = {
+  [TOP_LEFT]: [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: 1, y: 1 },
+  ],
+  [BOTTOM_RIGHT]: [
+    { x: 0, y: 0 },
+    { x: 0, y: -1 },
+    { x: -1, y: 0 },
+    { x: -1, y: -1 },
+  ],
+};
+
+const squadCmOffsets: Record<AnchorDirection, { dx: number; dy: number }> = {
+  [TOP_LEFT]: { dx: -1, dy: -1 },
+  [BOTTOM_RIGHT]: { dx: 1, dy: 1 },
+};
 
 /** Is each creep adjacent to the one before and after it in the array? */
 export function inSnakeFormation(creeps: Creep[]): boolean {
@@ -27,17 +46,20 @@ export function inSnakeFormation(creeps: Creep[]): boolean {
 }
 
 // Are all creeps in squad formation?
-export function inSquadFormation(creeps: Creep[]): boolean {
+export function inSquadFormation(
+  creeps: Creep[],
+  anchor: AnchorDirection
+): boolean {
   const anchorPos = creeps[0].pos;
 
   for (let i = 0; i < creeps.length; i++) {
     const creep = creeps[i];
 
-    if (creep.pos.isNearEdge(2)) continue;
+    if (creep.pos.isNearEdge(1)) continue;
 
     if (
-      creep.pos.x !== anchorPos.x + squadFormationOffsets[i].x ||
-      creep.pos.y !== anchorPos.y + squadFormationOffsets[i].y
+      creep.pos.x !== anchorPos.x + squadFormationOffsets[anchor][i].x ||
+      creep.pos.y !== anchorPos.y + squadFormationOffsets[anchor][i].y
     ) {
       return false;
     }
@@ -57,24 +79,26 @@ export function formSnake(creeps: Creep[]): void {
   }
 }
 
-export function formSquad(creeps: Creep[]): void {
+export function formSquad(creeps: Creep[], anchor: AnchorDirection): void {
   const anchorCreep = creeps[0];
 
-  for (let i = 0; i < creeps.length && i < squadFormationOffsets.length; i++) {
+  for (
+    let i = 0;
+    i < creeps.length && i < squadFormationOffsets[anchor].length;
+    i++
+  ) {
     const creep = creeps[i];
 
     const targetPos = new RoomPosition(
-      clamp(anchorCreep.pos.x + squadFormationOffsets[i].x, 0, 49),
-      clamp(anchorCreep.pos.y + squadFormationOffsets[i].y, 0, 49),
+      clamp(anchorCreep.pos.x + squadFormationOffsets[anchor][i].x, 0, 49),
+      clamp(anchorCreep.pos.y + squadFormationOffsets[anchor][i].y, 0, 49),
       anchorCreep.pos.roomName
     );
 
     if (!targetPos.isWalkable(creeps.map(creep => creep.name))) {
-      const newAnchorPos = anchorCreep.pos.getAdjacentPositions(
-        1,
-        false,
-        false
-      )[0];
+      const newAnchorPos = _.sample(
+        anchorCreep.pos.getAdjacentPositions(1, false, false)
+      );
 
       if (newAnchorPos) {
         anchorCreep.move(anchorCreep.pos.getDirectionTo(newAnchorPos));
@@ -89,7 +113,7 @@ export function formSquad(creeps: Creep[]): void {
       if (creep.pos.isNearTo(targetPos)) {
         creep.move(creep.pos.getDirectionTo(targetPos));
       } else {
-        creep.travelTo(targetPos, { ignoreCreeps: false });
+        creep.travelTo(targetPos);
       }
     }
   }
@@ -120,27 +144,57 @@ export function snakeMove(
   }
 }
 
+// https://screeps.admon.dev/building-planner/?share=N4IgdghgtgpiBcIQBoQHcD2AnANgEwRCigxRAGcALCLAxKmvABjKwGMcEAOVAIwFcAlvkFgA5uQSg2GMOQAuWfm3kw8AdQg5O8UAAcMk+AG1QADwQBGAMyoAnggBMTAL7JzVgCz2njtx-gbH3hHP3cQC0DHYMdrfwiraJAHELCAy0sYtITAzOSnS3jIjJjXcOKklOciq1t8kMLyxJjG9O966qbAgHZSmsCAVj6uywA2YfTx+ssATn7LXum5kZ4l+Zng2f7Yza5tupSF7fbD7v3N0e3KqzOu0N3tvMO9u6YHlff0jemXgOdN25-J43R4XK5gu7XQbnaYDGGHTzHTaIu4nKxw1EQv5DaaXTEdOJ3HFVFF-KZVDFkmJ4qkdQE5RzEpy-BkHJyk1kxQl-NENJEdbKRRy84X8qo0hlMkKUyXU7ZSxz0oUipVONkhVUhEUyoXqxnwpwSoVQxxG3wxTX3Dos3UxG3su0GkLLNotFwAXTcIAMaBgWAAynoIGgwFJvYYEMZPagsNAg1h5GGDEZTDlLCbBVY3gT5sCQty03nRSNsyT5nqC8U9RziiLK14YojoyAYGZVHJBLIkxGTAFeWN+lKB11+5qh5rLCKa+jG-MFfXAqX2bnZyMi3Fm1gMBA6Poe6nIuSrPb4ItDi6cqsqmUAt8qoVm+QgyHuyn0kv8-M6x6XL+gA
+/** Move as squad, returns `true` if pathing succeeds, anchor should be switched if `false` is returned */
 export function squadMove(
   creeps: Creep[],
   pos: RoomPosition,
+  anchor: AnchorDirection,
   opts: TravelToOptions = {}
-): void {
-  if (!inSquadFormation(creeps)) {
-    return formSquad(creeps);
+): boolean {
+  if (!inSquadFormation(creeps, anchor)) {
+    formSquad(creeps, anchor);
+    return true;
   }
 
-  if (creeps.find(creep => creep.fatigue)) return;
+  opts.range ||= 0;
 
-  const roomCallback: PathFinderOpts['roomCallback'] = (roomName: string) => {
+  // If all are in position, do nothing
+  console.log(
+    JSON.stringify(
+      creeps
+        .filter(creep => creep.pos.inRangeTo(pos, opts.range! + 1))
+        .map(creep => creep.name),
+      null,
+      2
+    )
+  );
+  if (
+    creeps.filter(creep => creep.pos.inRangeTo(pos, opts.range! + 1)).length ===
+    creeps.length
+  ) {
+    creeps[0].say('👍');
+    return true;
+  }
+
+  if (creeps.find(creep => creep.fatigue)) return true;
+
+  const roomCallback = (roomName: string): CostMatrix => {
+    let cm: CostMatrix;
+
     if (Game.rooms[roomName]) {
-      return getSquadCostMatrix(Game.rooms[roomName], creeps);
+      cm = getSquadCostMatrix(Game.rooms[roomName], creeps, anchor);
+    } else {
+      cm = new PathFinder.CostMatrix();
     }
-    return new PathFinder.CostMatrix();
+
+    return cm;
   };
 
+  // Path to +1 range away than we want
   const ret = PathFinder.search(
     creeps[0].pos,
-    { pos, range: opts.range || 0 },
+    { pos, range: opts.range + 1 },
     {
       maxRooms: opts.maxRooms,
       plainCost: opts.offRoad ? 1 : opts.ignoreRoads ? 1 : 2,
@@ -151,7 +205,37 @@ export function squadMove(
 
   if (ret.incomplete) {
     console.log('[squadMove]: Incomplete path!');
-    return;
+    return false;
+  }
+
+  // Try going closer if not all creeps in range 2
+  if (
+    !ret.incomplete &&
+    !ret.path.length &&
+    creeps.find(creep => !creep.pos.inRangeTo(pos, opts.range! + 1))
+  ) {
+    console.log('need to get closer');
+
+    const startPos = ret.path[ret.path.length - 1] || creeps[0].pos;
+
+    // Need to go 1 more
+    const ret2 = PathFinder.search(
+      startPos,
+      { pos, range: opts.range },
+      {
+        maxRooms: opts.maxRooms,
+        plainCost: opts.offRoad ? 1 : opts.ignoreRoads ? 1 : 2,
+        swampCost: opts.offRoad ? 1 : opts.ignoreRoads ? 5 : 10,
+        roomCallback: roomCallback,
+      }
+    );
+
+    if (!ret2.incomplete && ret2.path.length) {
+      console.log('1 more worked, should be in position now');
+      ret.path.push(ret2.path[0]);
+    } else {
+      return false;
+    }
   }
 
   if (ret.path.length) {
@@ -162,51 +246,59 @@ export function squadMove(
       creep.move(direction);
     }
   }
-}
 
-const squadCmOffsets = {
-  [TOP_LEFT]: { dx: -1, dy: -1 },
-  // [TOP_RIGHT]: { dx: 1, dy: -1 },
-  // [BOTTOM_LEFT]: { dx: -1, dy: 1 },
-  // [BOTTOM_RIGHT]: { dx: 1, dy: 1 },
-};
+  return true;
+}
 
 export function getSquadCostMatrix(
   room: Room,
-  creeps: Creep[]
-  // anchorPos: TOP_LEFT // | TOP_RIGHT | BOTTOM_LEFT | BOTTOM_RIGHT
+  creeps: Creep[],
+  anchor: AnchorDirection
 ): CostMatrix {
   const cpu = Game.cpu.getUsed();
 
-  const squadCm = cacheForTicks(room.name + creeps.toString(), 5, () => {
-    const cm = getCombatCostMatrix(room);
+  const squadCm = cacheForTicks(
+    room.name + anchor + creeps.toString(),
+    5,
+    () => {
+      const cm = getCombatCostMatrix(room).clone();
 
-    // Remove squad creeps, already know it's walkable if we're there
-    for (const creep of creeps) {
-      cm.set(creep.pos.x, creep.pos.y, 1);
-    }
+      // Remove squad creeps, already know it's walkable if we're there
+      for (const creep of creeps) {
+        cm.set(creep.pos.x, creep.pos.y, 1);
+      }
 
-    const { dx, dy } = squadCmOffsets[TOP_LEFT];
+      const { dx, dy } = squadCmOffsets[anchor];
 
-    // Clone it so we don't offset other offsets and make the entire thing 0xff
-    const squadCm = cm.clone();
-    const terrain = new Room.Terrain(room.name);
-    // Add offsets
-    for (let x = 0; x < 50; x++) {
-      for (let y = 0; y < 50; y++) {
-        if (cm.get(x, y) >= 0xff || terrain.get(x, y) === TERRAIN_MASK_WALL) {
-          room.visual.circle(x + dx, y + dy, { radius: 0.3, fill: 'red' });
-          room.visual.circle(x, y + dy, { radius: 0.3, fill: 'red' });
-          room.visual.circle(x + dx, y, { radius: 0.3, fill: 'red' });
-          squadCm.set(clamp(x + dx, 0, 49), clamp(y + dy, 0, 49), 0xff);
-          squadCm.set(clamp(x, 0, 49), clamp(y + dy, 0, 49), 0xff);
-          squadCm.set(clamp(x + dx, 0, 49), clamp(y, 0, 49), 0xff);
+      const terrain = new Room.Terrain(room.name);
+      // Add offsets
+      for (let x = 0; x < 50; x++) {
+        for (let y = 0; y < 50; y++) {
+          if (
+            /*cm.get(x, y) >= 0xff ||*/ terrain.get(x, y) === TERRAIN_MASK_WALL
+          ) {
+            room.visual.circle(x + dx, y + dy, {
+              radius: 0.3,
+              fill: anchor === TOP_LEFT ? 'red' : 'blue',
+            });
+            room.visual.circle(x, y + dy, {
+              radius: 0.3,
+              fill: anchor === TOP_LEFT ? 'red' : 'blue',
+            });
+            room.visual.circle(x + dx, y, {
+              radius: 0.3,
+              fill: anchor === TOP_LEFT ? 'red' : 'blue',
+            });
+            cm.set(clamp(x + dx, 0, 49), clamp(y + dy, 0, 49), 0xff);
+            cm.set(clamp(x, 0, 49), clamp(y + dy, 0, 49), 0xff);
+            cm.set(clamp(x + dx, 0, 49), clamp(y, 0, 49), 0xff);
+          }
         }
       }
-    }
 
-    return squadCm;
-  });
+      return cm;
+    }
+  );
 
   console.log(
     '[getSquadCostMatrix] CPU:',
@@ -214,10 +306,6 @@ export function getSquadCostMatrix(
   );
 
   return squadCm;
-}
-
-function clamp(num: number, min: number, max: number): number {
-  return Math.min(Math.max(num, min), max);
 }
 
 function getStructureMatrix(room: Room): CostMatrix {
