@@ -178,7 +178,7 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
         'transporter',
         config.priority.ALCHEMIST,
         this.name,
-        { limit: [CARRY, 6] }
+        { limit: [CARRY, 4] }
       );
 
       if (creepName) {
