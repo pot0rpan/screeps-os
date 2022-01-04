@@ -131,9 +131,15 @@ export class Budget {
       20,
       () =>
         _.sum(Object.values(this.colony.census.get()), roleCreeps =>
-          _.sum(roleCreeps, name =>
-            Game.creeps[name] ? bodyCostPerTick(Game.creeps[name]) : 0
-          )
+          _.sum(roleCreeps, name => {
+            const creep = Game.creeps[name];
+            if (!creep) return 0;
+            if ((creep.ticksToLive || Infinity) < creep.body.length) {
+              return 0;
+            }
+
+            return bodyCostPerTick(creep);
+          })
         )
     );
   }
