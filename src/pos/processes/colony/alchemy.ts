@@ -5,7 +5,7 @@ import { ProcessType } from '..';
 import { LifetimeAlchemistProcessData } from '../lifetime/alchemist';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 
-const TARGET_COMPOUND_AMOUNT = 5000;
+const TARGET_COMPOUND_AMOUNT = 10_000;
 const MIN_REACTION_AMOUNT = 1000;
 
 // T1: base mineral + O (alkalide) or H (acid)
@@ -209,17 +209,19 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
     const allAlchemyStores = combineStores(terminal, ...this.colony!.labs);
 
     for (const compound of compoundsToStock) {
+      const amountNeeded =
+        TARGET_COMPOUND_AMOUNT - (allAlchemyStores[compound] || 0);
+
       // Do we already have enough made?
-      if (allAlchemyStores[compound] || 0 >= TARGET_COMPOUND_AMOUNT) {
-        continue;
-      }
+      if (amountNeeded <= 0) continue;
 
       const [resA, resB] = COMPOUND_INGREDIENTS[compound];
 
       // Get max amount we can make with available input resources
       let amount = Math.min(
         terminal.store.getUsedCapacity(resA),
-        terminal.store.getUsedCapacity(resB)
+        terminal.store.getUsedCapacity(resB),
+        amountNeeded
       );
 
       // Round down to the next multiple of 5, unless it already is
