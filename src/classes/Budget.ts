@@ -28,7 +28,7 @@ export class Budget {
 
   private BUDGET_MOD_INC = 0.001;
   private BUDGET_MOD_MIN = 0;
-  private BUDGET_MOD_MAX = 0.9;
+  private BUDGET_MOD_MAX = 0.95;
 
   constructor(colony: Colony) {
     this.colony = colony;
