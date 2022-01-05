@@ -1,6 +1,14 @@
 import { clamp } from 'utils';
-import { cacheForTicks } from './cache';
+import { cacheInHeap } from './cache';
+import { packPos } from './packrat';
 import { TravelToOptions } from './Traveler';
+
+declare global {
+  interface CreepMemory {
+    /** [Tick, Direction] */
+    _moveDir?: [number, DirectionConstant];
+  }
+}
 
 export type AnchorDirection = TOP_LEFT | BOTTOM_RIGHT;
 
@@ -157,18 +165,9 @@ export function squadMove(
     return true;
   }
 
-  opts.range ||= 0;
+  opts.range ??= 0;
 
   // If all are in position, do nothing
-  console.log(
-    JSON.stringify(
-      creeps
-        .filter(creep => creep.pos.inRangeTo(pos, opts.range! + 1))
-        .map(creep => creep.name),
-      null,
-      2
-    )
-  );
   if (
     creeps.filter(creep => creep.pos.inRangeTo(pos, opts.range! + 1)).length ===
     creeps.length
@@ -180,21 +179,13 @@ export function squadMove(
   if (creeps.find(creep => creep.fatigue)) return true;
 
   const roomCallback = (roomName: string): CostMatrix => {
-    let cm: CostMatrix;
-
-    if (Game.rooms[roomName]) {
-      cm = getSquadCostMatrix(Game.rooms[roomName], creeps, anchor);
-    } else {
-      cm = new PathFinder.CostMatrix();
-    }
-
-    return cm;
+    return getSquadCostMatrix(roomName, creeps, anchor);
   };
 
-  // Path to +1 range away than we want
+  // Find a path
   const ret = PathFinder.search(
     creeps[0].pos,
-    { pos, range: opts.range + 1 },
+    { pos, range: opts.range },
     {
       maxRooms: opts.maxRooms,
       plainCost: opts.offRoad ? 1 : opts.ignoreRoads ? 1 : 2,
@@ -208,42 +199,20 @@ export function squadMove(
     return false;
   }
 
-  // Try going closer if not all creeps in range 2
-  if (
-    !ret.incomplete &&
-    !ret.path.length &&
-    creeps.find(creep => !creep.pos.inRangeTo(pos, opts.range! + 1))
-  ) {
-    console.log('need to get closer');
-
-    const startPos = ret.path[ret.path.length - 1] || creeps[0].pos;
-
-    // Need to go 1 more
-    const ret2 = PathFinder.search(
-      startPos,
-      { pos, range: opts.range },
-      {
-        maxRooms: opts.maxRooms,
-        plainCost: opts.offRoad ? 1 : opts.ignoreRoads ? 1 : 2,
-        swampCost: opts.offRoad ? 1 : opts.ignoreRoads ? 5 : 10,
-        roomCallback: roomCallback,
-      }
-    );
-
-    if (!ret2.incomplete && ret2.path.length) {
-      console.log('1 more worked, should be in position now');
-      ret.path.push(ret2.path[0]);
-    } else {
-      return false;
-    }
-  }
-
   if (ret.path.length) {
+    console.log('moving');
+
     const nextPos = ret.path[0];
     const direction = creeps[0].pos.getDirectionTo(nextPos);
 
-    for (const creep of creeps) {
+    for (let i = 0; i < creeps.length; i++) {
+      const creep = creeps[i];
       creep.move(direction);
+      creep.memory._moveDir = [Game.time, direction];
+      // creep.memory._targetPos = [
+      //   Game.time,
+      //   packPos(squadFormationOffsets[anchor]),
+      // ];
     }
   }
 
@@ -251,91 +220,138 @@ export function squadMove(
 }
 
 export function getSquadCostMatrix(
-  room: Room,
+  roomName: string,
   creeps: Creep[],
   anchor: AnchorDirection
 ): CostMatrix {
   const cpu = Game.cpu.getUsed();
 
-  const squadCm = cacheForTicks(
-    room.name + anchor + creeps.toString(),
-    5,
-    () => {
-      const cm = getCombatCostMatrix(room).clone();
-
-      // Remove squad creeps, already know it's walkable if we're there
-      for (const creep of creeps) {
-        cm.set(creep.pos.x, creep.pos.y, 1);
-      }
-
-      const { dx, dy } = squadCmOffsets[anchor];
-
-      const terrain = new Room.Terrain(room.name);
-      // Add offsets
-      for (let x = 0; x < 50; x++) {
-        for (let y = 0; y < 50; y++) {
-          if (
-            /*cm.get(x, y) >= 0xff ||*/ terrain.get(x, y) === TERRAIN_MASK_WALL
-          ) {
-            room.visual.circle(x + dx, y + dy, {
-              radius: 0.3,
-              fill: anchor === TOP_LEFT ? 'red' : 'blue',
-            });
-            room.visual.circle(x, y + dy, {
-              radius: 0.3,
-              fill: anchor === TOP_LEFT ? 'red' : 'blue',
-            });
-            room.visual.circle(x + dx, y, {
-              radius: 0.3,
-              fill: anchor === TOP_LEFT ? 'red' : 'blue',
-            });
-            cm.set(clamp(x + dx, 0, 49), clamp(y + dy, 0, 49), 0xff);
-            cm.set(clamp(x, 0, 49), clamp(y + dy, 0, 49), 0xff);
-            cm.set(clamp(x + dx, 0, 49), clamp(y, 0, 49), 0xff);
-          }
-        }
-      }
-
-      return cm;
-    }
-  );
+  const cm = getCombatCostMatrix(
+    roomName,
+    creeps.map(creep => creep.name),
+    anchor
+  ).clone();
 
   console.log(
     '[getSquadCostMatrix] CPU:',
     (Game.cpu.getUsed() - cpu).toFixed(3)
   );
 
-  return squadCm;
+  visualizeCostMatrix(roomName, cm, anchor === BOTTOM_RIGHT ? 'blue' : 'red');
+
+  return cm;
 }
 
-function getStructureMatrix(room: Room): CostMatrix {
-  return cacheForTicks(room.name + '_structureMatrix', 10, () =>
-    addStructuresToMatrix(room, new PathFinder.CostMatrix())
-  );
+/**
+ * Get a cost matrix populated with wall data, with optional squad offsets.
+ * Cached forever on heap since terrain won't change
+ */
+function getTerrainCostMatrix(
+  roomName: string,
+  anchor?: AnchorDirection
+): CostMatrix {
+  return cacheInHeap('getTerrainCostMatrix_' + roomName + anchor, () => {
+    const cm = new PathFinder.CostMatrix();
+    const terrain = new Room.Terrain(roomName);
+
+    // Add offsets
+    for (let x = 0; x < 50; x++) {
+      for (let y = 0; y < 50; y++) {
+        if (terrain.get(x, y) === TERRAIN_MASK_WALL) {
+          // Mark actual wall
+          cm.set(x, y, 0xff);
+
+          // Mark offset positions if anchor was provided
+          if (anchor) {
+            markOffsets(x, y, anchor, cm);
+          }
+        }
+      }
+    }
+
+    return cm;
+  }).clone();
+}
+
+/** Marks offsets for the provided anchor direction, **modifies CM in place** */
+function markOffsets(
+  x: number,
+  y: number,
+  anchor: AnchorDirection,
+  cm: CostMatrix,
+  cost = 0xff
+): CostMatrix {
+  const { dx, dy } = squadCmOffsets[anchor];
+
+  cm.set(clamp(x + dx, 0, 49), clamp(y + dy, 0, 49), cost);
+  cm.set(clamp(x, 0, 49), clamp(y + dy, 0, 49), cost);
+  cm.set(clamp(x + dx, 0, 49), clamp(y, 0, 49), cost);
+
+  return cm;
 }
 
 /**
  * Populate a cost matrix with all structures and creeps in the room
  */
-function getCombatCostMatrix(room: Room): CostMatrix {
-  let cm = getStructureMatrix(room);
+function getCombatCostMatrix(
+  roomName: string,
+  creeps: string[],
+  anchor?: AnchorDirection
+): CostMatrix {
+  const cpu = Game.cpu.getUsed();
+  let cm = getTerrainCostMatrix(roomName, anchor);
 
-  cm = addCreepsToMatrix(room, cm);
+  if (Game.rooms[roomName]) {
+    cm = addStructuresToMatrix(Game.rooms[roomName], cm, anchor);
+    cm = addCreepsToMatrix(Game.rooms[roomName], cm, creeps, anchor);
+  }
+
+  console.log(
+    '[getCombatCostMatrix] CPU:',
+    (Game.cpu.getUsed() - cpu).toFixed(3)
+  );
 
   return cm;
 }
 
-function addCreepsToMatrix(room: Room, cm: CostMatrix): CostMatrix {
-  cm = cm.clone();
-
+function addCreepsToMatrix(
+  room: Room,
+  cm: CostMatrix,
+  ignoreCreeps: string[],
+  anchor?: AnchorDirection
+): CostMatrix {
   for (const creep of room.find(FIND_CREEPS)) {
-    cm.set(creep.pos.x, creep.pos.y, 0xff);
+    if (!ignoreCreeps.includes(creep.name)) {
+      let pos = creep.pos;
+
+      // Mark where the creep is moving to this tick instead of where it is
+      if (
+        creep.my &&
+        creep.memory._moveDir &&
+        creep.memory._moveDir[0] === Game.time
+      ) {
+        const futurePos = creep.pos.positionAtDirection(
+          creep.memory._moveDir[1]
+        );
+        if (futurePos) pos = futurePos;
+      }
+
+      cm.set(pos.x, pos.y, 0xff);
+
+      if (anchor) {
+        markOffsets(pos.x, pos.y, anchor, cm);
+      }
+    }
   }
 
   return cm;
 }
 
-function addStructuresToMatrix(room: Room, cm: CostMatrix): CostMatrix {
+function addStructuresToMatrix(
+  room: Room,
+  cm: CostMatrix,
+  anchor?: AnchorDirection
+): CostMatrix {
   let obstacles: _HasRoomPosition[] = [];
 
   for (const structure of room.find(FIND_STRUCTURES)) {
@@ -355,6 +371,7 @@ function addStructuresToMatrix(room: Room, cm: CostMatrix): CostMatrix {
 
   for (const site of room.find(FIND_MY_CONSTRUCTION_SITES)) {
     if (
+      !site.my ||
       site.structureType === STRUCTURE_CONTAINER ||
       site.structureType === STRUCTURE_ROAD ||
       site.structureType === STRUCTURE_RAMPART
@@ -367,7 +384,139 @@ function addStructuresToMatrix(room: Room, cm: CostMatrix): CostMatrix {
 
   for (const obstacle of obstacles) {
     cm.set(obstacle.pos.x, obstacle.pos.y, 0xff);
+    if (anchor) {
+      markOffsets(obstacle.pos.x, obstacle.pos.y, anchor, cm);
+    }
   }
 
   return cm;
 }
+
+function visualizeCostMatrix(
+  roomName: string,
+  cm: CostMatrix,
+  color = 'red'
+): void {
+  const visual = new RoomVisual(roomName);
+
+  for (let x = 0; x < 50; x++) {
+    for (let y = 0; y < 50; y++) {
+      if (cm.get(x, y) === 0xff) {
+        visual.circle(x, y, { radius: 0.3, fill: color, opacity: 0.5 });
+      }
+    }
+  }
+}
+
+export function canFitSquad(
+  pos: RoomPosition,
+  anchor: AnchorDirection,
+  ignoreCreeps: string[]
+): boolean {
+  const offsets = squadFormationOffsets[anchor];
+
+  for (const offset of offsets) {
+    const checkPos = new RoomPosition(
+      pos.x + offset.x,
+      pos.y + offset.y,
+      pos.roomName
+    );
+
+    // Check terrain and structures
+    if (!checkPos.isWalkable(true)) {
+      return false;
+    }
+
+    // Check blocking creeps, taking other squad movement into account
+    if (
+      checkPos.findInRange(FIND_CREEPS, 1).find(creep => {
+        if (!creep.my) return true;
+
+        if (ignoreCreeps.includes(creep.name)) return false;
+
+        // Friendly creeps on position and not moving this tick
+        if (
+          creep.pos.isEqualTo(pos) &&
+          creep.memory._moveDir?.[0] !== Game.time
+        ) {
+          return true;
+        }
+
+        // Creeps adjacent to position but moving to it
+        if (
+          !creep.pos.isEqualTo(pos) &&
+          creep.memory._moveDir?.[0] === Game.time &&
+          creep.pos
+            .positionAtDirection(creep.memory._moveDir[1])
+            ?.isEqualTo(pos)
+        ) {
+          return true;
+        }
+
+        return false;
+      })
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/** Returns nearest available anchor position to the provided RoomPosition */
+export function closestSquadPosition(
+  targetPos: RoomPosition,
+  anchor: AnchorDirection,
+  creeps: string[],
+  /** Max range for front creep(s), not necessarily the anchor pos or all creeps */
+  maxRange: number
+): RoomPosition | undefined {
+  // Check provided position first
+  if (canFitSquad(targetPos, anchor, creeps)) {
+    return targetPos;
+  }
+
+  const offsets = squadFormationOffsets[anchor];
+
+  const positions = targetPos
+    .getAdjacentPositions(maxRange + 1) // add 1 to account for different anchors
+    .filter(
+      checkPos =>
+        canFitSquad(checkPos, anchor, creeps) &&
+        // Filter out the +1 if all creeps are now outside range
+        offsets.some(({ x, y }) =>
+          targetPos.inRangeTo(checkPos.x + x, checkPos.y + y, maxRange)
+        )
+    );
+
+  console.log(positions.length, 'adjacent positions found');
+
+  if (!positions.length) return;
+
+  return _.min(positions, checkPos =>
+    _.sum(offsets.slice(0, creeps.length), ({ x, y }) =>
+      targetPos.getLinearRangeTo(
+        new RoomPosition(checkPos.x + x, checkPos.y + y, targetPos.roomName)
+      )
+    )
+  );
+}
+
+// function* getAdjacentPositionsGenerator(pos: RoomPosition, range = 1):Generator<RoomPosition> {
+//   const startX = Math.max(pos.x - range, 1);
+//   const startY = Math.max(pos.y - range, 1);
+
+//   for (let x = startX; x <= pos.x + range && x < 49; x++) {
+//     for (let y = startY; y <= pos.y + range && y < 49; y++) {
+//       if (x === pos.x && y === pos.y) continue;
+
+//       if (new Room.Terrain(pos.roomName).get(x, y) !== TERRAIN_MASK_WALL) {
+//         const newPos = new RoomPosition(x, y, pos.roomName);
+
+//         if (newPos.isWalkable(true)) {
+//           yield newPos;
+//         }
+//       }
+//     }
+//   }
+// }

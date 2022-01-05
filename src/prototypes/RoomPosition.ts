@@ -1,4 +1,5 @@
 import { Colony } from 'classes/Colony';
+import { clamp } from 'utils';
 import { cacheInTick } from 'utils/cache';
 
 declare global {
@@ -15,6 +16,8 @@ declare global {
     ): StructureRampart | undefined;
     isNearEdge(distance?: number): boolean;
     isWalkable(ignoreCreeps?: string[] | boolean): boolean;
+    positionAtDirection(direction: DirectionConstant): RoomPosition | undefined;
+    clone(): RoomPosition;
   }
 }
 
@@ -162,16 +165,41 @@ export default (() => {
       this.lookFor(LOOK_CONSTRUCTION_SITES).find(
         site =>
           // Not ours? We can stomp it
-          !site.my ||
+          site.my &&
           // Is ours? Make sure it's not walkable
-          (site.structureType !== STRUCTURE_CONTAINER &&
-            site.structureType !== STRUCTURE_ROAD &&
-            site.structureType !== STRUCTURE_RAMPART)
+          site.structureType !== STRUCTURE_CONTAINER &&
+          site.structureType !== STRUCTURE_ROAD &&
+          site.structureType !== STRUCTURE_RAMPART
       )
     ) {
       return false;
     }
 
     return true;
+  };
+
+  const directionOffsets: Record<DirectionConstant, [number, number]> = {
+    [TOP]: [0, -1],
+    [TOP_RIGHT]: [1, -1],
+    [RIGHT]: [1, 0],
+    [BOTTOM_RIGHT]: [1, 1],
+    [BOTTOM]: [0, 1],
+    [BOTTOM_LEFT]: [-1, 1],
+    [LEFT]: [-1, 0],
+    [TOP_LEFT]: [-1, -1],
+  };
+
+  RoomPosition.prototype.positionAtDirection = function (direction) {
+    const offset = directionOffsets[direction];
+    const x = this.x + offset[0];
+    const y = this.y + offset[1];
+
+    if (x < 0 || x > 49 || y < 0 || y > 49) return;
+
+    return new RoomPosition(x, y, this.roomName);
+  };
+
+  RoomPosition.prototype.clone = function () {
+    return new RoomPosition(this.x, this.y, this.roomName);
   };
 })();

@@ -4,6 +4,7 @@ import { CreepType } from 'classes/CreepBuilder';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 import {
   AnchorDirection,
+  closestSquadPosition,
   formSnake,
   formSquad,
   inSnakeFormation,
@@ -12,7 +13,10 @@ import {
   squadFormationOffsets,
   squadMove,
 } from 'utils/squads';
-import { clamp, isNthTick } from 'utils';
+import { clamp } from 'utils';
+import { healSquad } from 'utils/combat/squad';
+import { cacheForTicks } from 'utils/cache';
+import { packPos } from 'utils/packrat';
 
 declare global {
   interface CreepMemory {
@@ -20,11 +24,18 @@ declare global {
   }
 }
 
+/** Only switch max once every N ticks */
+const SWITCH_ANCHOR_TICKS = 5;
+
 export type SquadType = 'blinky';
 export type SquadNum = 2 | 4;
 
 const squadTypes: Record<SquadType, CreepType> = {
   blinky: 'blinker',
+};
+
+const maxSquadRange: Record<SquadType, number> = {
+  blinky: 3,
 };
 
 export interface SquadOpts {
@@ -61,6 +72,9 @@ export interface SquadMemory extends SquadOpts {
 
   /** Anchor direction */
   anchor?: AnchorDirection;
+
+  /** [Tick, Packed target position] */
+  targetPos: [number, string];
 }
 
 export interface SquadsProcessData extends ColonySubProcessData {}
@@ -75,6 +89,10 @@ export class SquadsProcess extends ColonySubProcess<SquadsProcessData> {
       return;
     }
 
+    if (!Object.keys(this.colony.squads).length) return;
+
+    this.fixPartialSquads();
+
     next_squad: for (const squadId in this.colony.squads) {
       const squad = this.colony.squads[squadId];
 
@@ -88,7 +106,15 @@ export class SquadsProcess extends ColonySubProcess<SquadsProcessData> {
 
       console.log(JSON.stringify(squad, null, 2));
 
+      // Only spawn for a single squad at a time
+      let isAnySquadSpawning = false;
+
       if (squad.state === 'SPAWNING') {
+        if (isAnySquadSpawning) {
+          continue next_squad;
+        }
+        isAnySquadSpawning = true;
+
         for (const creep of creeps) {
           creep.say('spawning');
           // Mark this creep as in a squad so no lifetime process,
@@ -167,13 +193,10 @@ export class SquadsProcess extends ColonySubProcess<SquadsProcessData> {
             // Move to grouping room in snake formation
             creeps.forEach(creep => creep.say('🐍', true));
 
-            return snakeMove(
-              creeps,
-              new RoomPosition(25, 25, squad.groupRoom),
-              {
-                range: 19, // Move just inside grouping room enough for snake tail to be > 2 from edge
-              }
-            );
+            snakeMove(creeps, new RoomPosition(25, 25, squad.groupRoom), {
+              range: 19, // Move just inside grouping room enough for snake tail to be > 2 from edge
+            });
+            continue next_squad;
           } else {
             squad.attackState = 'ATTACK';
             creeps.forEach(creep => creep.say('attack!'));
@@ -186,25 +209,31 @@ export class SquadsProcess extends ColonySubProcess<SquadsProcessData> {
           if (!squad.anchor) squad.anchor = TOP_LEFT;
           const anchor = squad.anchor;
 
+          // Always heal
+          const isHealed = healSquad(creeps);
+
           // Get in squad formation, or snake if 2 or less left in squad
           if (useSquadFormation && !inSquadFormation(creeps, anchor)) {
-            return formSquad(creeps, anchor);
+            formSquad(creeps, anchor);
+            continue next_squad;
           } else if (!useSquadFormation && !inSnakeFormation(creeps)) {
-            if (isNthTick(2) && !creeps[0].pos.isNearEdge(3)) {
-              creeps[0].travelToRoom(squad.targetRoom);
-            }
-            return formSnake(creeps);
+            // if (isNthTick(2) && !creeps[0].pos.isNearEdge(3)) {
+            //   creeps[0].travelToRoom(squad.targetRoom);
+            // }
+            formSnake(creeps);
+            continue next_squad;
           }
 
           // In formation at this point, either squad or snake
 
+          const inTargetRoom = _.all(
+            creeps,
+            creep =>
+              creep.room.name === squad.targetRoom && !creep.pos.isNearEdge(1)
+          );
+
           // If we're still in grouping room, move to attack room
-          if (
-            creeps.find(
-              creep =>
-                creep.room.name !== squad.targetRoom || creep.pos.isNearEdge(1)
-            )
-          ) {
+          if (!inTargetRoom) {
             if (useSquadFormation) {
               if (
                 squadMove(
@@ -223,36 +252,86 @@ export class SquadsProcess extends ColonySubProcess<SquadsProcessData> {
                 range: 20,
               });
             }
-            return;
+            continue next_squad;
           }
 
           creeps[0]?.say('anchor');
 
           // In formation and in target room, attack!
 
-          // TODO: Actually find target and handle attacking/healing as well
-          const target = Game.rooms[squad.targetRoom]?.find(FIND_FLAGS)[0];
+          // Retreat if we can't outheal the damage
+          if (!isHealed) {
+            creeps.forEach(creep => creep.say('RETREAT'));
 
-          if (target) {
-            if (
-              creeps.find(
-                creep => !creep.pos.inRangeTo(target, creeps.length > 1 ? 2 : 1)
-              )
-            ) {
-              if (useSquadFormation) {
-                if (
-                  squadMove(creeps, target.pos, anchor, { range: 1 }) === false
-                ) {
-                  this.switchAnchor(squad, creeps);
+            squadMove(
+              creeps,
+              new RoomPosition(25, 25, squad.groupRoom!),
+              squad.anchor,
+              { range: 20 }
+            );
+
+            continue next_squad;
+          }
+
+          // TODO: Actually find target and attack
+          const targets = Game.rooms[squad.targetRoom]?.find(FIND_FLAGS);
+
+          if (!targets.length) {
+            creeps.forEach(creep => creep.say('...'));
+            continue next_squad;
+          }
+
+          let range = 0;
+          while (range < maxSquadRange[squad.type]) {
+            range++;
+            console.log('checking range:', range);
+
+            next_target: for (const target of targets) {
+              console.log('checking target:', target);
+
+              // Find closest open spot for this squad
+              const openPos = closestSquadPosition(
+                target.pos,
+                anchor,
+                creeps.map(creep => creep.name),
+                range
+              );
+
+              if (!openPos) continue next_target;
+
+              squad.targetPos = [Game.time, packPos(openPos)];
+
+              console.log('target and attack position found');
+
+              // Are we already in range?
+              if (
+                creeps.find(
+                  creep =>
+                    !creep.pos.inRangeTo(
+                      target,
+                      range + (creeps.length === 1 ? 0 : 1)
+                    )
+                )
+              ) {
+                if (useSquadFormation) {
+                  if (
+                    squadMove(creeps, openPos, anchor, {
+                      range: 0,
+                    }) === false
+                  ) {
+                    this.switchAnchor(squad, creeps);
+                  }
+                } else {
+                  snakeMove(creeps, openPos, {
+                    range: 0,
+                  });
                 }
               } else {
-                snakeMove(creeps, target.pos, { range: 1 });
+                creeps[0].say('👍');
               }
-            } else {
-              creeps[0].say('👍');
+
+              continue next_squad;
             }
-          } else {
-            creeps[0].say('no flag');
           }
         }
       }
@@ -260,35 +339,41 @@ export class SquadsProcess extends ColonySubProcess<SquadsProcessData> {
   }
 
   private switchAnchor(squad: SquadMemory, creeps: Creep[]): void {
-    let newAnchorDir: AnchorDirection;
+    return cacheForTicks(
+      '' + creeps + squad.anchor,
+      SWITCH_ANCHOR_TICKS,
+      () => {
+        let newAnchorDir: AnchorDirection;
 
-    if (squad.anchor === TOP_LEFT) {
-      newAnchorDir = BOTTOM_RIGHT;
-    } else {
-      newAnchorDir = TOP_LEFT;
-    }
+        if (squad.anchor === TOP_LEFT) {
+          newAnchorDir = BOTTOM_RIGHT;
+        } else {
+          newAnchorDir = TOP_LEFT;
+        }
 
-    const oldAnchor = creeps[0];
-    const newAnchor = creeps[squad.size - 1];
+        const oldAnchor = creeps[0];
+        const newAnchor = creeps[squad.size - 1];
 
-    oldAnchor.say('old');
-    newAnchor?.say('new');
+        oldAnchor.say('old');
+        newAnchor?.say('new');
 
-    if (oldAnchor && newAnchor) {
-      // Easy, just swap
-      oldAnchor.move(oldAnchor.pos.getDirectionTo(newAnchor));
-      newAnchor.move(newAnchor.pos.getDirectionTo(oldAnchor));
-    } else {
-      const oldAnchorNewPosXY = squadFormationOffsets[newAnchorDir][0];
-      const oldAnchorNewPos = new RoomPosition(
-        clamp(oldAnchor.pos.x + oldAnchorNewPosXY.x, 0, 49),
-        clamp(oldAnchor.pos.y + oldAnchorNewPosXY.y, 0, 49),
-        oldAnchor.pos.roomName
-      );
-      oldAnchor.move(oldAnchor.pos.getDirectionTo(oldAnchorNewPos));
-    }
+        if (oldAnchor && newAnchor) {
+          // Easy, just swap
+          oldAnchor.move(oldAnchor.pos.getDirectionTo(newAnchor));
+          newAnchor.move(newAnchor.pos.getDirectionTo(oldAnchor));
+        } else {
+          const oldAnchorNewPosXY = squadFormationOffsets[newAnchorDir][0];
+          const oldAnchorNewPos = new RoomPosition(
+            clamp(oldAnchor.pos.x + oldAnchorNewPosXY.x, 0, 49),
+            clamp(oldAnchor.pos.y + oldAnchorNewPosXY.y, 0, 49),
+            oldAnchor.pos.roomName
+          );
+          oldAnchor.move(oldAnchor.pos.getDirectionTo(oldAnchorNewPos));
+        }
 
-    squad.anchor = newAnchorDir;
+        squad.anchor = newAnchorDir;
+      }
+    );
   }
 
   private findGroupingRoom(targetRoom: string): string {
@@ -318,5 +403,74 @@ export class SquadsProcess extends ColonySubProcess<SquadsProcessData> {
 
     // Second to last room of path will be adjacent to target room
     return route.slice(-2, -1)[0].room;
+  }
+
+  /**
+   * Moves creeps between squads to make as many full ones as we can.
+   * Will only actually switch creeps if they're close enough, so it doesn't have to travel alone and die
+   */
+  private fixPartialSquads(): void {
+    const squads: (SquadMemory & { id: string })[] = Object.keys(
+      this.colony!.squads
+    ).map(id => ({
+      id,
+      ...this.colony!.squads[id],
+    }));
+
+    // Sort by lowest number of creeps first
+    const partialSquads = _.filter(
+      squads,
+      squad => squad.state === 'READY' && squad.creeps.length !== squad.size
+    ).sort((a, b) => a.creeps.length - b.creeps.length);
+
+    // Do nothing if none or only 1 squad is missing creeps
+    if (partialSquads.length <= 1) return;
+
+    // Group by the room the anchor is in
+    const squadsByRoom = _.groupBy(
+      partialSquads,
+      squad => Game.creeps[squad.creeps[0]].room.name
+    );
+
+    // We have 2+ partial squads at this point,
+    // Move creeps to most full squad until full, then continue to next room
+    // only move creeps that are within 2 to minimize lone creeps dying when trying to switch squads
+    for (const roomName in squadsByRoom) {
+      const squadsInRoom = squadsByRoom[roomName];
+      // If only 1 partial squad in the room, do nothing and leave it partial
+      if (squadsInRoom.length <= 1) continue;
+
+      // 2+ partial squads are in this room, move closest creeps to most full squad
+      const [mostFull, ...others] = squadsInRoom.sort(
+        (a, b) => a.creeps.length - b.creeps.length
+      );
+
+      const anchorPos = Game.creeps[mostFull.creeps[0]].pos;
+      let openSpots = mostFull.size - mostFull.creeps.length;
+      let otherCreeps = _.flatten(others.map(squad => squad.creeps))
+        .map(name => Game.creeps[name])
+        .filter(creep => creep.pos.inRangeTo(anchorPos, 2));
+
+      while (openSpots > 0 && otherCreeps.length > 0) {
+        const creepToMove = otherCreeps.shift()!;
+
+        const oldSquadId = squadsInRoom.find(squad =>
+          squad.creeps.includes(creepToMove.name)
+        )?.id;
+
+        if (!oldSquadId) continue; // Should never happen but just in case
+
+        // Remove from its current squad
+        this.colony!.squads[oldSquadId].creeps = this.colony!.squads[
+          oldSquadId
+        ].creeps.filter(name => name !== creepToMove.name);
+
+        // Add to its new squad
+        this.colony!.squads[mostFull.id].creeps.push(creepToMove.name);
+        creepToMove.memory.squad = mostFull.id;
+
+        openSpots--;
+      }
+    }
   }
 }

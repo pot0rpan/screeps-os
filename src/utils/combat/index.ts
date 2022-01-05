@@ -138,3 +138,5 @@ export function healNearbyFriendlies(creep: Creep): boolean {
 
   return true;
 }
+
+export function findTarget(startPos: RoomPosition) {}
