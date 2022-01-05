@@ -12,6 +12,7 @@ import {
 import { isSim } from 'utils';
 import { shouldStillAbandon } from 'utils/calculations/expansion';
 import { creepsNeeded } from 'utils/calculations/bodyParts';
+import { FlagCache } from 'classes/FlagCache';
 
 export interface ConstructionManagementProcessData
   extends ColonySubProcessData {
@@ -45,11 +46,10 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     // Plan rooms
     this.colony.roomPlanner.run();
 
-    const shouldVisualize = !!_.find(
-      Game.flags,
-      flag =>
-        flag.color === COLOR_GREY && flag.pos.roomName === this.colony!.roomName
-    );
+    const shouldVisualize = FlagCache.getByType(
+      'VISUALIZE_CONSTRUCTION',
+      this.colony.roomName
+    ).length;
 
     // Visualize plans if flag set
     if (shouldVisualize) {
