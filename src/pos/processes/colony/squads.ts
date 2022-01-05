@@ -74,7 +74,7 @@ export interface SquadMemory extends SquadOpts {
   anchor?: AnchorDirection;
 
   /** [Tick, Packed target position] */
-  targetPos: [number, string];
+  targetPos?: [number, string];
 }
 
 export interface SquadsProcessData extends ColonySubProcessData {}
