@@ -76,11 +76,11 @@ export class MarketProcess extends Process {
 
     const colonyNeeds = this.getColonyNeeds();
 
+    global.ex({ resources: this.resourceCache, colonyNeeds });
+
     this.handleColonyTransfers(colonyNeeds);
     this.handleBuyingLowResources(colonyNeeds);
     this.handleSellingExcessResources();
-
-    global.ex({ resources: this.resourceCache, colonyNeeds });
 
     this.suspend = config.ticks.MARKET || 100;
   }
@@ -221,8 +221,11 @@ export class MarketProcess extends Process {
         (Memory.POS.colonies![roomName]!.marketBudget ?? 0) +
           creditsRemaining * 0.05 <=
         1000
-      )
+      ) {
+        console.log(roomName + ' market budget exceeded, blocking purchases');
         continue;
+      }
+
       const terminal = Game.rooms[roomName].terminal;
       if (!terminal || terminal.cooldown) continue;
 
