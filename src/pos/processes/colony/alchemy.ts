@@ -1,3 +1,4 @@
+import { FlagCache } from 'classes/FlagCache';
 import { LabReaction } from 'classes/Labs';
 import { config } from 'config';
 import { combineStores } from 'utils/structure';
@@ -146,6 +147,8 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
       return;
     }
 
+    this.visualize();
+
     // Spawn 1 alchemist if we have stuff to do
     this.handleAlchemistSpawning();
 
@@ -289,6 +292,20 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
 
       labOut.runReaction(labInA, labInB);
       inputRemaining -= LAB_REACTION_AMOUNT;
+    }
+  }
+
+  private visualize(): void {
+    if (!FlagCache.getByType('VISUALIZE_LABS', this.colony!.roomName).length) {
+      return;
+    }
+
+    const visual = new RoomVisual(this.colony!.roomName);
+
+    for (const lab of this.colony!.labs) {
+      if (lab.mineralType) {
+        visual.resource(lab.mineralType, lab.pos.x, lab.pos.y);
+      }
     }
   }
 }
