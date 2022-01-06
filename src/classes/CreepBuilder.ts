@@ -67,6 +67,7 @@ const bodies: { [type in CreepType]: BodyType } = {
     0: {
       pattern: [WORK, WORK, MOVE],
       suffix: [CARRY],
+      sizeLimit: 12,
     },
     ordered: true,
   },
@@ -91,7 +92,7 @@ const bodies: { [type in CreepType]: BodyType } = {
   reserver: {
     0: {
       pattern: [MOVE, CLAIM],
-      sizeLimit: 3,
+      sizeLimit: 4,
     },
     ordered: true,
   },
