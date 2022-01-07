@@ -1,4 +1,6 @@
-import { generateBunkerPlans } from 'stamps/bunker';
+// import { generateBunkerPlans } from 'stamps/bunker';
+import { plans } from 'stamps/bunker2';
+import { generatePlans } from 'stamps/interpreter';
 import {
   packCoord,
   packPos,
@@ -83,7 +85,8 @@ export class RoomPlanner {
     }
 
     // Read plans from memory or generate if no plans in memory
-    if (!this.plans) {
+    // Assume if no spawn plans then there are no plans for anything
+    if (!this.plans?.[STRUCTURE_SPAWN]?.length) {
       this.plan();
     }
   }
@@ -104,7 +107,7 @@ export class RoomPlanner {
 
       if (spawnPos) {
         this.bunkerCenter = new RoomPosition(
-          spawnPos.x - 1,
+          spawnPos.x,
           spawnPos.y + 1,
           this.colony.roomName
         );
@@ -146,6 +149,7 @@ export class RoomPlanner {
       [STRUCTURE_OBSERVER]: [],
       [STRUCTURE_RAMPART]: [],
       [STRUCTURE_WALL]: [],
+      [STRUCTURE_POWER_SPAWN]: [],
     };
 
     this.plansRcl = {};
@@ -208,7 +212,7 @@ export class RoomPlanner {
   private planBunker(): void {
     this.plans = Object.assign(
       this.plans,
-      generateBunkerPlans(this.bunkerCenter!)
+      generatePlans(this.bunkerCenter!, plans)
     );
   }
 

@@ -2,7 +2,7 @@
 
 import { BuildingPlans } from 'classes/RoomPlanner';
 
-type BunkerPlan = { dx: number; dy: number };
+export type BunkerPlan = { dx: number; dy: number };
 
 const storage: BunkerPlan[] = [{ dx: 1, dy: 0 }];
 const terminal: BunkerPlan[] = [{ dx: -1, dy: 0 }];

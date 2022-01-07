@@ -394,7 +394,7 @@ export default (() => {
           fill: '#434C43',
           stroke: '#5D735F',
           strokeWidth: 0.1,
-          opacity: 0.1, // opts.opacity,
+          opacity: 0.2, // opts.opacity,
         });
         break;
       case STRUCTURE_WALL:
