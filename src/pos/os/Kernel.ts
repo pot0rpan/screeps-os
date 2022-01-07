@@ -43,10 +43,10 @@ export class Kernel {
     if (!Memory.POS) {
       // Reset ALL memory
       for (const prop in Memory) {
-        if (prop !== 'creeps' && prop !== 'rooms') {
-          delete Memory[prop as keyof Memory];
-        }
+        delete Memory[prop as keyof Memory];
       }
+      Memory.creeps = {};
+      Memory.rooms = {};
       Memory.POS = { processTable: [], colonies: {} };
     }
 
