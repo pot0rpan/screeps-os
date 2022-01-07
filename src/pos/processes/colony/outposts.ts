@@ -67,7 +67,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
         this.name + 'scout',
         'S',
         'scout',
-        config.priority.TRANSPORTER,
+        config.priority.TRANSPORTER - 1,
         this.name
       );
 
