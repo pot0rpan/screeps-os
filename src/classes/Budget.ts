@@ -49,7 +49,7 @@ export class Budget {
 
   private get budgetMod(): number {
     if (Memory.POS.colonies[this.colony.roomName].budgetMod === undefined) {
-      this.budgetMod = 0;
+      this.budgetMod = 1;
     }
     return Memory.POS.colonies[this.colony.roomName].budgetMod;
   }
