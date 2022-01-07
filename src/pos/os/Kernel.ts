@@ -4,6 +4,7 @@ import { Process, SerializedProcess } from './Process';
 import { processClasses, ProcessData, ProcessType } from '../processes';
 import { Logger } from 'utils/Logger';
 import { config } from 'config';
+import { resetMemory } from 'utils';
 
 declare global {
   interface Memory {
@@ -42,11 +43,7 @@ export class Kernel {
     // Initialize memory
     if (!Memory.POS) {
       // Reset ALL memory
-      for (const prop in Memory) {
-        delete Memory[prop as keyof Memory];
-      }
-      Memory.creeps = {};
-      Memory.rooms = {};
+      resetMemory();
       Memory.POS = { processTable: [], colonies: {} };
     }
 

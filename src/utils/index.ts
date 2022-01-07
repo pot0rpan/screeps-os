@@ -45,3 +45,13 @@ export function getUsername(): string | undefined {
 export function clamp(num: number, min: number, max: number): number {
   return Math.min(Math.max(num, min), max);
 }
+
+export function resetMemory(): void {
+  for (const prop in Memory) {
+    delete Memory[prop as keyof Memory];
+  }
+  Memory.creeps = {};
+  Memory.spawns = {};
+  Memory.rooms = {};
+  Memory.flags = {};
+}
