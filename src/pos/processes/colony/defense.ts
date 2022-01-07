@@ -80,6 +80,11 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       this.runTowers();
     }
 
+    //? Fix bug of spawning mason on first tick of respawn???
+    if (this.colony!.rcl <= 1) {
+      return;
+    }
+
     // Update energy priority
     if (this.getDefconLevel(colony.room) === DEFCON_RED) {
       // Main room under attack

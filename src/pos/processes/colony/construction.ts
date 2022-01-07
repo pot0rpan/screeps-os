@@ -155,7 +155,10 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
         case structureType === STRUCTURE_EXTRACTOR && this.colony!.rcl < 6:
         case structureType === STRUCTURE_TERMINAL && this.colony!.rcl < 6:
         case structureType === STRUCTURE_LAB && this.colony!.rcl < 6:
+        case structureType === STRUCTURE_FACTORY && this.colony!.rcl < 7:
         case structureType === STRUCTURE_OBSERVER && this.colony!.rcl < 8:
+        case structureType === STRUCTURE_NUKER && this.colony!.rcl < 8:
+        case structureType === STRUCTURE_POWER_SPAWN && this.colony!.rcl < 8:
         case structureType === STRUCTURE_WALL:
           continue;
       }
@@ -177,10 +180,11 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
         // Skip old plans from abandoned outposts, but don't remove them
         // That way it's already planned if we decide to use the outpost again
         if (
-          shouldStillAbandon(pos.roomName) ||
-          !Memory.POS.colonies[this.colony!.roomName].outposts.includes(
-            pos.roomName
-          )
+          pos.roomName !== this.colony!.roomName &&
+          (shouldStillAbandon(pos.roomName) ||
+            !Memory.POS.colonies[this.colony!.roomName].outposts.includes(
+              pos.roomName
+            ))
         )
           continue;
 
