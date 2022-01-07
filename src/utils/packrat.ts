@@ -89,7 +89,7 @@ function uint16ArrayToHex(array: Uint16Array): string {
  *
  * Benchmarking: average of 500ns to execute on shard2 public server, reduce stringified size by 75%
  */
-export function packId(id: string): string {
+export function packId_old(id: string): string {
   if (isPserver()) return id;
 
   return (
@@ -104,7 +104,9 @@ export function packId(id: string): string {
 
 const id_codec = new Codec({ depth: 4, array: 1 });
 
-export function packId2(id: string): string {
+export function packId(id: string): string {
+  if (isPserver() || id.length !== 24) return id;
+
   const values: number[] = []; // array of hex numbers
 
   for (let i = 0, len = id.length; i < len; ++i) {
@@ -120,7 +122,7 @@ export function packId2(id: string): string {
  *
  * Benchmarking: average of 1.3us to execute on shard2 public server
  */
-export function unpackId<T extends _HasId>(packedId: string): Id<T> {
+export function unpackId_old<T extends _HasId>(packedId: string): Id<T> {
   if (isPserver()) return packedId as Id<T>;
 
   let id = '';
@@ -141,7 +143,9 @@ export function unpackId<T extends _HasId>(packedId: string): Id<T> {
   return id as Id<T>;
 }
 
-export function unpackId2<T extends _HasId>(packedId: string): Id<T> {
+export function unpackId<T extends _HasId>(packedId: string): Id<T> {
+  if (isPserver()) return packedId as Id<T>;
+
   let dec = id_codec.decode(packedId);
   if (!Array.isArray(dec)) dec = [dec];
   const decoded_id = dec.reduce((acc, x) => acc + x.toString(16), '');
@@ -167,8 +171,18 @@ export function packIdList(ids: string[]): string {
  *
  * Benchmarking: average of 1.2us per id to execute on shard2 public server.
  */
-export function unpackIdList<T extends _HasId>(packedIds: string): Id<T>[] {
+export function unpackIdList_old<T extends _HasId>(packedIds: string): Id<T>[] {
   const length = isPserver() ? 15 : 6;
+
+  const ids: Id<T>[] = [];
+  for (let i = 0; i < packedIds.length; i += length) {
+    ids.push(unpackId<T>(packedIds.substr(i, length)));
+  }
+  return ids;
+}
+
+export function unpackIdList<T extends _HasId>(packedIds: string): Id<T>[] {
+  const length = isPserver() ? 15 : 8;
 
   const ids: Id<T>[] = [];
   for (let i = 0; i < packedIds.length; i += length) {
@@ -428,5 +442,5 @@ global.unpackPos = unpackPos;
 global.packPosList = packPosList;
 global.unpackPosList = unpackPosList;
 
-global.packId2 = packId2;
-global.unpackId2 = unpackId2;
+// global.packId2 = packId2;
+// global.unpackId2 = unpackId2;
