@@ -43,13 +43,17 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
 
     if (creep.spawning) {
       // Set spawn direction
-      (
-        creep.pos
-          .lookFor(LOOK_STRUCTURES)
-          .find(struct => struct.structureType === STRUCTURE_SPAWN) as
-          | StructureSpawn
-          | undefined
-      )?.spawning?.setDirections([BOTTOM_LEFT]);
+      const spawn = creep.pos
+        .lookFor(LOOK_STRUCTURES)
+        .find(struct => struct.structureType === STRUCTURE_SPAWN) as
+        | StructureSpawn
+        | undefined;
+
+      if (spawn && (spawn.spawning?.directions.length || 0) > 1) {
+        spawn.spawning?.setDirections([
+          spawn.pos.getDirectionTo(this.colony!.roomPlanner.bunkerCenter!),
+        ]);
+      }
 
       return;
     }
@@ -160,11 +164,9 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
   private findTask(): OperatorTask | undefined {
     const storage = this.colony!.storage as StructureStorage;
 
-    // Refill spawn
-    const spawn = this.colony!.spawns.find(
-      spawn =>
-        spawn.store.getFreeCapacity(RESOURCE_ENERGY) &&
-        spawn.pos.isNearTo(this.creep()!)
+    // Refill spawns
+    const spawn = this.colony!.spawns.find(spawn =>
+      spawn.store.getFreeCapacity(RESOURCE_ENERGY)
     );
 
     if (
@@ -178,30 +180,6 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
         type: RESOURCE_ENERGY,
         amount: spawn.store.getFreeCapacity(RESOURCE_ENERGY),
       };
-    }
-
-    // Refill towers
-    const towers = this.colony!.towers.filter(
-      tower =>
-        tower.store.getUsedCapacity(RESOURCE_ENERGY) < TOWER_CAPACITY * 0.6
-    );
-
-    if (towers.length) {
-      const tower = _.min(towers, tower =>
-        tower.store.getUsedCapacity(RESOURCE_ENERGY)
-      );
-
-      if (
-        storage.store.getUsedCapacity(RESOURCE_ENERGY) >
-        tower.store.getFreeCapacity(RESOURCE_ENERGY)
-      ) {
-        return {
-          from: packId(storage.id),
-          to: packId(tower.id),
-          type: RESOURCE_ENERGY,
-          amount: tower.store.getFreeCapacity(RESOURCE_ENERGY),
-        };
-      }
     }
 
     // Handle center link
@@ -272,7 +250,7 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
       };
     }
 
-    // Keep terminal stocked with ~10k energy
+    // Keep terminal stocked with some energy for transactions
     if (
       terminal.store.getUsedCapacity(RESOURCE_ENERGY) < this.MIN_TERMINAL_ENERGY
     ) {

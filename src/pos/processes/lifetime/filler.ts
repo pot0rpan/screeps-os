@@ -1,9 +1,6 @@
-import { config } from 'config';
 import { packId, packPos, unpackId } from 'utils/packrat';
-import { isDamaged } from 'utils/structure';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
-import { RepairProcessData } from '../actions/repair';
 import { TransferProcessData } from '../actions/transfer';
 import { WithdrawProcessData } from '../actions/withdraw';
 import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
@@ -198,33 +195,34 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
   }
 
   findWorkTarget(ignore?: string): WorkTarget | undefined {
-    const extensions = this.colony!.extensions.filter(
-      ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) && ext.id !== ignore
+    // Towers
+    let target: WorkTarget | undefined = this.colony!.towers.find(
+      tower =>
+        tower.store.getUsedCapacity(RESOURCE_ENERGY) < TOWER_CAPACITY * 0.6
     );
 
-    // Cheap adjacent look first before finding by path
-    let target: WorkTarget | undefined = extensions.find(ext =>
-      ext.pos.isNearTo(this.creep()!)
-    );
-
+    // Extensions
     if (!target) {
-      target =
-        this.creep()!.pos.findClosestByPath(extensions, {
-          range: 1,
-          ignoreCreeps: true,
-        }) ?? undefined;
+      const extensions = this.colony!.extensions.filter(
+        ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) && ext.id !== ignore
+      );
+
+      // Cheap adjacent look first before finding by path
+      target = extensions.find(ext => ext.pos.isNearTo(this.creep()!));
+
+      if (!target) {
+        target =
+          this.creep()!.pos.findClosestByPath(extensions, {
+            range: 1,
+            ignoreCreeps: true,
+          }) ?? undefined;
+      }
     }
 
-    if (!target) {
+    // Spawns if no operator
+    if (!target && !this.colony!.census.get().OPERATOR.length) {
       target = this.colony!.spawns.find(spawn =>
         spawn.store.getFreeCapacity(RESOURCE_ENERGY)
-      );
-    }
-
-    if (!target) {
-      target = this.colony!.towers.find(
-        tower =>
-          tower.store.getUsedCapacity(RESOURCE_ENERGY) < TOWER_CAPACITY * 0.8
       );
     }
 

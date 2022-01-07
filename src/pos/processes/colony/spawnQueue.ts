@@ -12,6 +12,17 @@ declare global {
   }
 }
 
+const directions: DirectionConstant[] = [
+  TOP,
+  TOP_RIGHT,
+  RIGHT,
+  BOTTOM_RIGHT,
+  BOTTOM,
+  BOTTOM_LEFT,
+  LEFT,
+  TOP_LEFT,
+];
+
 const UNBLOCK_SPAWN_TICKS = 3;
 
 export class SpawnQueueProcess extends ColonySubProcess {
@@ -62,14 +73,6 @@ export class SpawnQueueProcess extends ColonySubProcess {
 
       if (!nextToSpawn) break;
       ignoreKeys.push(nextToSpawn.key);
-
-      // TODO: Make this configurable
-      if (
-        nextToSpawn.type === 'operator' &&
-        !this.colony?.roomPlanner.bunkerCenter?.isNearTo(spawn.pos)
-      ) {
-        continue;
-      }
 
       this.logger.debug('nextToSpawn:', JSON.stringify(nextToSpawn, null, 2));
 
@@ -131,24 +134,14 @@ export class SpawnQueueProcess extends ColonySubProcess {
     spawn: StructureSpawn
   ): DirectionConstant[] | undefined {
     // Doesn't matter if no Operator yet
-    if (spawn.room.controller!.level < 5) return;
+    if (spawn.room.controller!.level < 5) return directions;
 
-    // Default directions for outer 2 spawns
-    let directions: DirectionConstant[] = [RIGHT, BOTTOM, BOTTOM_LEFT];
-
-    // Only spawn in directions that work with bunker layout
-    // if spawn is center spawn, only spawn to center if Operator
     const bunkerCenter =
       this.colony!.roomPlanner.bunkerCenter ||
       new RoomPosition(25, 25, this.colony!.roomName);
+    const centerDir = spawn.pos.getDirectionTo(bunkerCenter);
 
-    // If center spawn AVOID spawning to bunkerCenter
-    // Operator will override when it starts spawning
-    if (spawn.pos.getRangeTo(bunkerCenter) === 1) {
-      directions = [TOP, RIGHT, TOP_LEFT, BOTTOM_RIGHT];
-    }
-
-    return directions;
+    return directions.filter(dir => dir !== centerDir);
   }
 
   /**
