@@ -82,6 +82,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     //? Fix bug of spawning mason on first tick of respawn???
     if (this.colony!.rcl <= 1) {
+      this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NONE);
       return;
     }
 
