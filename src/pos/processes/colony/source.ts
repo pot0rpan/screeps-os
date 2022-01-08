@@ -184,6 +184,14 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
       if (source && this.harvestRate() >= this.maxHarvestRate(source)) {
         return false;
       }
+
+      // Not enough room?
+      if (
+        source &&
+        this.data.harvesters.length >= source.pos.getAdjacentPositions(1).length
+      ) {
+        return false;
+      }
     }
 
     return true;
