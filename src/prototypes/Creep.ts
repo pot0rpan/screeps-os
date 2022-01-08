@@ -24,6 +24,7 @@ declare global {
       partType: BodyPartConstant,
       action: BoostedPartAction
     ): number;
+    getSpawnTime(): number;
   }
 }
 
@@ -77,6 +78,10 @@ export default (() => {
 
   Creep.prototype.getEffectiveBodyparts = function (partType, action) {
     return getEffectiveBodyparts(this, partType, action);
+  };
+
+  Creep.prototype.getSpawnTime = function () {
+    return this.body.length * CREEP_SPAWN_TIME;
   };
 
   // -- Add a Creep.say() to each intent --
