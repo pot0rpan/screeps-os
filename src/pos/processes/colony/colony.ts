@@ -20,6 +20,7 @@ import { creepsNeeded } from 'utils/calculations/bodyParts';
 import { AlchemyManagementProcessData } from './alchemy';
 import { SquadsProcessData } from './squads';
 import { getUniqueNameForTick } from 'utils/nameGenerator';
+import { FlagCache } from 'classes/FlagCache';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -135,10 +136,14 @@ export class ColonyProcess extends Process<ColonyProcessData> {
       }
     );
 
-    this.stats();
+    this.visuals();
   }
 
-  stats(): void {
+  visuals(): void {
+    if (!FlagCache.getByType('VISUALIZE_COLONY', this.colony.roomName).length) {
+      return;
+    }
+
     const visual = new RoomVisual(this.colony.roomName);
     let x = 20;
     let y = 1.8;

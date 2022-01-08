@@ -5,6 +5,7 @@ import { processClasses, ProcessData, ProcessType } from '../processes';
 import { Logger } from 'utils/Logger';
 import { config } from 'config';
 import { resetMemory } from 'utils';
+import { FlagCache } from 'classes/FlagCache';
 
 declare global {
   interface Memory {
@@ -251,6 +252,10 @@ export class Kernel {
   }
 
   private visualize(): void {
+    if (!FlagCache.getByType('VISUALIZE_PROCS').length) {
+      return;
+    }
+
     const procs = Object.entries(this.processTable)
       .sort((a, b) => b[1].priority - a[1].priority)
       .map(([name, proc]) => ({
