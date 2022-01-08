@@ -364,7 +364,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     const creepName = this.spawnCreep(
       key,
-      'MN',
+      'N',
       'mason',
       config.priority.MASON - this.data.masons.length,
       this.name,

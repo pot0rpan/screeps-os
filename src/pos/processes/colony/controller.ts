@@ -94,7 +94,7 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     if (shouldSpawn) {
       const creepName = this.spawnCreep(
         this.name + 'transporter',
-        'TC',
+        'T',
         'transporter',
         config.priority.TRANSPORTER - this.data.transporters.length * 3,
         this.name

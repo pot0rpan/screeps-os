@@ -19,6 +19,7 @@ import { packId, packPos } from 'utils/packrat';
 import { creepsNeeded } from 'utils/calculations/bodyParts';
 import { AlchemyManagementProcessData } from './alchemy';
 import { SquadsProcessData } from './squads';
+import { getUniqueNameForTick } from 'utils/nameGenerator';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -271,12 +272,7 @@ export abstract class ColonySubProcess<
         key
       );
 
-      const creepName =
-        this.colony.roomName +
-        '-' +
-        baseName +
-        '-' +
-        String.fromCharCode((Game.time % 10000) + 41);
+      const creepName = baseName + getUniqueNameForTick();
 
       this.colony.addToSpawnQueue(
         key,

@@ -63,7 +63,7 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     if (this.shouldSpawnHarvester(roomName, source)) {
       const creepName = this.spawnCreep(
         this.name + 'harvester',
-        'H-' + this.data.source,
+        'H',
         'harvester',
         config.priority.HARVESTER +
           spawnPriorityBoost -
@@ -110,7 +110,7 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     if (shouldSpawnTransporter && carryPartsNeeded) {
       const creepName = this.spawnCreep(
         this.name + 'transporter',
-        'T-' + this.data.source,
+        'T',
         'transporter',
         config.priority.TRANSPORTER +
           spawnPriorityBoost -
