@@ -36,15 +36,31 @@ export class Budget {
 
   /** Get total energy available per tick */
   public getTotalEnergy(): number {
-    return cacheInTick(
-      this.colony.roomName + '_budget_getTotalEnergy',
-      () =>
+    return cacheInTick(this.colony.roomName + '_budget_getTotalEnergy', () => {
+      const sourceEnergyPerTick =
         this.colony.sources.reduce(
           (total, source) =>
             total + (source instanceof Source ? source.energyCapacity : 0),
           0
-        ) / ENERGY_REGEN_TIME
-    );
+        ) / ENERGY_REGEN_TIME;
+
+      // Account for possibly not harvesting all energy per tick at low RCL
+      if (this.colony.rcl <= 2) {
+        return Math.min(
+          this.colony.census
+            .get()
+            .HARVESTER.reduce(
+              (energyPerTick, name) =>
+                energyPerTick +
+                (Game.creeps[name]?.getActiveBodyparts(WORK) || 0),
+              0
+            ) * HARVEST_POWER,
+          sourceEnergyPerTick
+        );
+      } else {
+        return sourceEnergyPerTick;
+      }
+    });
   }
 
   private get budgetMod(): number {
