@@ -436,6 +436,20 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       return;
     }
 
+    // Limit throughput when dropping on the ground at early RCL
+    // otherwise budget hangs at 0 with 5k sitting at controller
+    if (
+      container instanceof RoomPosition &&
+      _.sum(
+        container.findInRange(FIND_DROPPED_RESOURCES, 1, {
+          filter: res => res.resourceType === RESOURCE_ENERGY,
+        }),
+        'amount'
+      ) >= 1000
+    ) {
+      return;
+    }
+
     if (container) {
       return { obj: container, resType: RESOURCE_ENERGY };
     }
