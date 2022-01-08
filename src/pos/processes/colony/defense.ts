@@ -177,7 +177,8 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     // Can be overridden later by higher defcon level needs
     if (
       defconLevel !== DEFCON_YELLOW && // Budget raises with defcon, it'll go back shortly if yellow
-      this.repairRate() < this.getBudget('DEFENSE')
+      this.repairRate() < this.getBudget('DEFENSE') &&
+      this.colony!.rcl > 2
     ) {
       this.handleMasonSpawning(room, true, this.getBudget('DEFENSE'));
     } else {

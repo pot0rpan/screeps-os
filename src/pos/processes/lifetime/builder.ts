@@ -157,8 +157,11 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
   }
 
   findFillupTarget(): FillupTarget | undefined {
-    // Containers and dropped if in outpost
-    if (this.creep()!.room.name !== this.colony!.roomName) {
+    // Containers and dropped if in outpost or no storage yet
+    if (
+      this.creep()!.room.name !== this.colony!.roomName ||
+      this.colony!.rcl < 4
+    ) {
       const dropped = this.creep()!.pos.findClosestByRange(
         FIND_DROPPED_RESOURCES,
         {
