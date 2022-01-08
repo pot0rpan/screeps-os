@@ -251,11 +251,16 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       maxDamage + maxTowerDamage < maxHostileHeal + maxHostileDamage
     );
 
-    // Spawn extra masons if needed
-    const masons = this.inflateCreeps(this.data.masons);
-    const maxRepair = getMaxRepair(masons);
+    // Spawn extra masons if needed, stop spawning if we don't have ramparts yet
+    // in that case we only want defenders
+    if (this.colony!.ramparts.length) {
+      const masons = this.inflateCreeps(this.data.masons);
+      const maxRepair = getMaxRepair(masons);
 
-    this.handleMasonSpawning(room, maxRepair < maxHostileDamage);
+      this.handleMasonSpawning(room, maxRepair < maxHostileDamage);
+    } else {
+      this.handleMasonSpawning(room, false);
+    }
   }
 
   private handleOutpostRoom(roomName: string, defconLevel: DefconLevel): void {
