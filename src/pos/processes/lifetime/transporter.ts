@@ -445,7 +445,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
           filter: res => res.resourceType === RESOURCE_ENERGY,
         }),
         'amount'
-      ) >= 1000
+      ) >= 500
     ) {
       return;
     }

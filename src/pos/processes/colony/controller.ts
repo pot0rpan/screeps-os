@@ -46,6 +46,8 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
       priority = BUDGET_PRIORITY_NONE;
     } else if (this.colony.rcl === 8) {
       priority = BUDGET_PRIORITY_LOW;
+    } else if (this.colony.constructionSites.length) {
+      priority = BUDGET_PRIORITY_LOW;
     } else {
       priority = BUDGET_PRIORITY_HIGH;
     }
