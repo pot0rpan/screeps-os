@@ -13,7 +13,7 @@ const ticks: { [procType in ProcessType]?: number | false } = {
   CONSTRUCTION_MGMT: 30,
   TRANSPORTER: 6, // Controller transporters get this * 2
   MASON: 12, // Match controller transporters
-  BUILDER: 12, // Match controller transporters
+  BUILDER: 8, // Slightly less than controller transporters
 };
 
 const priority: {
