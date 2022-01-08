@@ -67,7 +67,10 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
         this.name + 'scout',
         'S',
         'scout',
-        config.priority.TRANSPORTER - 1,
+        // Boost spawn priority for rcl 1 only to scout rooms by rcl 2
+        this.colony!.rcl <= 1
+          ? config.priority.TRANSPORTER - 1
+          : config.priority.SCOUT,
         this.name
       );
 
