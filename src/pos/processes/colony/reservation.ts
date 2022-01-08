@@ -1,4 +1,5 @@
 import { CreepBuilder } from 'classes/CreepBuilder';
+import { TravelTracker } from 'classes/TravelTracker';
 import { config } from 'config';
 import { ProcessType } from '..';
 import { LifetimeReserverProcessData } from '../lifetime/reserver';
@@ -77,14 +78,39 @@ export class ReservationManagementProcess extends ColonySubProcess<ReservationMa
       return false;
     }
 
-    // Max of 1 reserver for now
-    if (this.data.reservers.length) return false;
+    // Max of 1 reserver for now, plus 1 in transit
+    if (this.data.reservers.length > 1) return false;
 
     const controller = Game.rooms[this.data.roomName]?.controller;
 
     // If we don't have visibility, go ahead and spawn a reserver
     // It may not be needed, or it may be the only way to get vision again
-    if (!controller) return true;
+    if (!controller) {
+      if (this.data.reservers.length) return false;
+      return true;
+    }
+
+    let ticksToEnd = controller.reservation?.ticksToEnd || 0;
+
+    // Handle timing for low rcl
+    if (ticksToEnd === 1 && this.data.reservers.length === 1) {
+      const travelTime = TravelTracker.getTravelTime(this.data.reservers[0]);
+      const creep = Game.creeps[this.data.reservers[0]];
+      if (creep.spawning) return false;
+
+      if (
+        travelTime &&
+        creep.ticksToLive! <=
+          Math.round(travelTime * 1.1) + creep.getSpawnTime()
+      ) {
+        return true;
+      }
+      return false;
+    }
+
+    if (ticksToEnd === 0 && this.data.reservers.length) {
+      return false;
+    }
 
     return (
       (controller.reservation?.ticksToEnd || 0) < this.MIN_RESERVE_THRESHOLD

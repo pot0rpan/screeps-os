@@ -1,4 +1,5 @@
 import { RoomIntel } from 'classes/RoomIntel';
+import { TravelTracker } from 'classes/TravelTracker';
 import { packId, packPos } from 'utils/packrat';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
@@ -48,6 +49,8 @@ export class LifetimeReserverProcess extends LifetimeProcess<LifetimeReserverPro
     if (creep.room.controller!.sign?.username !== Memory.username) {
       creep.signController(creep.room.controller!, '🍳');
     }
+
+    TravelTracker.creepReachedDestination(creep);
 
     this.fork<ReserveProcessData>(
       'RESERVE',
