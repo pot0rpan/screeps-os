@@ -313,6 +313,12 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
 
     if (!storage) return;
 
+    // Fix for early RCL, don't continue taking energy if no upgraders
+    // otherwise it unnecessarily kills the budget for everything
+    if (!this.colony?.census.get().UPGRADER.length) {
+      return;
+    }
+
     const dropped = storage
       .findInRange(FIND_DROPPED_RESOURCES, 1)
       .find(res => res.resourceType === RESOURCE_ENERGY);
@@ -320,6 +326,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     if (dropped) {
       return { obj: dropped, resType: RESOURCE_ENERGY };
     }
+
     return;
   }
 
