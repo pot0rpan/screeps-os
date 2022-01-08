@@ -208,7 +208,7 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     return workRate(
       this.data.harvesters.filter(name => {
         const creep = Game.creeps[name];
-        return creep && (creep.ticksToLive || Infinity) > creep.body.length * 3;
+        return creep && (creep.ticksToLive || Infinity) > creep.getSpawnTime();
       }),
       WORK,
       HARVEST_POWER

@@ -35,7 +35,7 @@ export function bodyCostPerTick(creep: Creep | string): number {
       if (part.type === CLAIM) lifetime = CREEP_CLAIM_LIFE_TIME;
     }
 
-    lifetime -= creep.body.length * 3;
+    lifetime -= creep.getSpawnTime();
 
     return bodyCost / lifetime;
   });

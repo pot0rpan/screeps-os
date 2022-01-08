@@ -135,7 +135,7 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
         this.data.fillers.find(
           name =>
             (Game.creeps[name]?.ticksToLive || Infinity) <
-            Game.creeps[name]?.body.length * 3
+            Game.creeps[name]?.getSpawnTime()
         )
       ) {
         return true;
@@ -149,7 +149,7 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
     const haveOperator = this.data.operators.some(name => {
       const creep = Game.creeps[name];
       if (creep.spawning) return true;
-      if (creep.ticksToLive! > creep.body.length * 3) return true;
+      if (creep.ticksToLive! > creep.getSpawnTime()) return true;
       return false;
     });
 
