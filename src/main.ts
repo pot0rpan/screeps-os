@@ -11,6 +11,7 @@ import 'prototypes/Structure';
 
 import 'utils/Traveler';
 import { exportStats } from 'utils/stats';
+import { Cli } from 'classes/Cli';
 
 declare global {
   namespace NodeJS {
@@ -18,6 +19,7 @@ declare global {
       kernel: Kernel;
       json(object: Object): string;
       ex(object: Object): void;
+      cli: Cli;
     }
   }
 
@@ -28,6 +30,7 @@ declare global {
 
 global.json = json;
 global.ex = ex;
+global.cli = Cli;
 
 const kernel = (global.kernel = new Kernel());
 
