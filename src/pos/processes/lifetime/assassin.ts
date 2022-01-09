@@ -31,6 +31,25 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
       return;
     }
 
+    // Retreat if needed, mostly for very low RCL
+    if (!creep.getActiveBodyparts(ATTACK)) {
+      creep.say('AHHHH');
+      creep.travelToRoom(this.colony.roomName);
+      if (creep.getActiveBodyparts(HEAL)) {
+        creep.heal(creep);
+      }
+      return;
+    }
+
+    if (
+      creep.room.name === this.colony.roomName &&
+      creep.hits < creep.hitsMax
+    ) {
+      creep.say('🤕');
+      creep.heal(creep);
+      return;
+    }
+
     // Move to target room
     if (creep.pos.roomName !== this.data.roomName) {
       this.fork<MoveProcessData>(
