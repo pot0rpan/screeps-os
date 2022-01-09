@@ -1,3 +1,4 @@
+import { decayAmountPerTick } from 'utils';
 import { cacheForTicks, cacheInTick } from 'utils/cache';
 import { bodyCostPerTick } from 'utils/calculations/energy';
 import { Colony } from './Colony';
@@ -75,7 +76,7 @@ export class Budget {
           storage.findInRange(FIND_DROPPED_RESOURCES, 1, {
             filter: res => res.resourceType === RESOURCE_ENERGY,
           }),
-          res => Math.ceil(res.amount / 1000)
+          res => decayAmountPerTick(res.amount)
         );
 
         sourceEnergyPerTick -= droppedDecay;

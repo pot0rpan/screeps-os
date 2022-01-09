@@ -55,3 +55,8 @@ export function resetMemory(): void {
   Memory.rooms = {};
   Memory.flags = {};
 }
+
+/** Amount this dropped resource will lose each tick due to decay */
+export function decayAmountPerTick(resourceAmount: number): number {
+  return Math.ceil(resourceAmount / ENERGY_DECAY);
+}
