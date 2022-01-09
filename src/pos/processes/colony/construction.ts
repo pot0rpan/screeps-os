@@ -146,8 +146,8 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
 
     for (const structureType in plans) {
       switch (true) {
-        case structureType === STRUCTURE_CONTAINER && this.colony!.rcl < 3:
         case structureType === STRUCTURE_TOWER && this.colony!.rcl < 3:
+        case structureType === STRUCTURE_CONTAINER && this.colony!.rcl < 4:
         case structureType === STRUCTURE_ROAD && this.colony!.rcl < 4:
         case structureType === STRUCTURE_STORAGE && this.colony!.rcl < 4:
         case structureType === STRUCTURE_LINK && this.colony!.rcl < 5:
