@@ -36,7 +36,7 @@ export class Budget {
     // Account for early rcl inconsistencies
     // Better to use too little consistently than bounce between too litte and too much
     if (this.colony.rcl < 4) {
-      this.BUDGET_MOD_MAX = 0.9;
+      this.BUDGET_MOD_MAX = 0.8;
     }
   }
 
