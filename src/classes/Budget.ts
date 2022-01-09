@@ -32,6 +32,12 @@ export class Budget {
 
   constructor(colony: Colony) {
     this.colony = colony;
+
+    // Account for early rcl inconsistencies
+    // Better to use too little consistently than bounce between too litte and too much
+    if (this.colony.rcl < 4) {
+      this.BUDGET_MOD_MAX = 0.9;
+    }
   }
 
   /** Get total energy available per tick */
