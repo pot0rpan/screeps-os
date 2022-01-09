@@ -25,7 +25,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
 
   private NUM_SCOUTS = 1;
   private MIN_SCORE_LOW_RCL = 10;
-  private MIN_SCORE_HIGH_RCL = 6.5;
+  private MIN_SCORE_HIGH_RCL = 5.5;
 
   run() {
     // Stop process if colony ended
