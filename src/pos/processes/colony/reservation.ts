@@ -94,7 +94,8 @@ export class ReservationManagementProcess extends ColonySubProcess<ReservationMa
 
     // Handle timing for low rcl
     if (ticksToEnd === 1 && this.data.reservers.length === 1) {
-      const travelTime = TravelTracker.getTravelTime(this.data.reservers[0]);
+      const travelTime =
+        TravelTracker.getTravelTime(this.data.reservers[0]) || 50;
       const creep = Game.creeps[this.data.reservers[0]];
       if (creep.spawning) return false;
 
