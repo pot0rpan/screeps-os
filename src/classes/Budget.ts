@@ -43,7 +43,10 @@ export class Budget {
   /** Get total energy available per tick */
   public getTotalEnergy(): number {
     return cacheInTick(this.colony.roomName + '_budget_getTotalEnergy', () => {
-      const sourceEnergyPerTick =
+      const storage = this.colony.storage;
+      const numHarvesters = this.colony.census.get().HARVESTER.length;
+
+      let sourceEnergyPerTick =
         this.colony.sources.reduce(
           (total, source) =>
             total + (source instanceof Source ? source.energyCapacity : 0),
@@ -52,7 +55,7 @@ export class Budget {
 
       // Account for possibly not harvesting all energy per tick at low RCL
       if (this.colony.rcl <= 2) {
-        return Math.min(
+        sourceEnergyPerTick = Math.min(
           this.colony.census
             .get()
             .HARVESTER.reduce(
@@ -63,9 +66,29 @@ export class Budget {
             ) * HARVEST_POWER,
           sourceEnergyPerTick
         );
-      } else {
-        return sourceEnergyPerTick;
       }
+
+      // Account for energy decay when no storage/containers
+      if (storage instanceof RoomPosition) {
+        // Subtract exact decay amount of dropped resources near storage pos
+        const droppedDecay = _.sum(
+          storage.findInRange(FIND_DROPPED_RESOURCES, 1, {
+            filter: res => res.resourceType === RESOURCE_ENERGY,
+          }),
+          res => Math.ceil(res.amount / 1000)
+        );
+
+        sourceEnergyPerTick -= droppedDecay;
+
+        // Assume we don't have containers yet either,
+        // which means energy decays min of 1 e/t per harvester pile
+        sourceEnergyPerTick -= numHarvesters;
+
+        // Same for controller
+        sourceEnergyPerTick -= 1;
+      }
+
+      return sourceEnergyPerTick;
     });
   }
 
