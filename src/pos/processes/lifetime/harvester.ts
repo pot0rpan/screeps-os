@@ -1,3 +1,4 @@
+import { TravelTracker } from 'classes/TravelTracker';
 import { config } from 'config';
 import { packId, packPos, unpackId, unpackPos } from 'utils/packrat';
 import { isDamaged } from 'utils/structure';
@@ -74,7 +75,14 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
             ?.pos
         : undefined;
 
-      if (containerPos && !containerPos.lookFor(LOOK_CREEPS).length) {
+      if (
+        containerPos &&
+        !containerPos.lookFor(LOOK_CREEPS).find(
+          // Ignore creeps that will be dead by the time we get there
+          crp =>
+            crp.ticksToLive! <= crp.memory._travelTicks! + crp.getSpawnTime()
+        )
+      ) {
         this.fork<MoveProcessData>(
           'MOVE',
           this.name + '-MOVE',
@@ -113,6 +121,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
       creep.store.getFreeCapacity(RESOURCE_ENERGY) >=
       creep.getActiveBodyparts(WORK) * HARVEST_POWER
     ) {
+      TravelTracker.creepReachedDestination(creep);
       this.fork<HarvestProcessData>(
         'HARVEST',
         this.name + '-HARVEST',

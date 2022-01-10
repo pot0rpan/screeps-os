@@ -1,4 +1,3 @@
-import { decayAmountPerTick } from 'utils';
 import { cacheForTicks, cacheInTick } from 'utils/cache';
 import { bodyCostPerTick } from 'utils/calculations/energy';
 import { Colony } from './Colony';
@@ -34,18 +33,18 @@ export class Budget {
   constructor(colony: Colony) {
     this.colony = colony;
 
-    // Account for early rcl inconsistencies
-    // Better to use too little consistently than bounce between too litte and too much
-    if (this.colony.rcl < 4) {
-      this.BUDGET_MOD_MAX = 0.8;
-    }
+    //? Taking decay into account probably makes this unnecessary
+    // // Account for early rcl inconsistencies
+    // // Better to use too little consistently than bounce between too litte and too much
+    // if (this.colony.rcl < 4) {
+    //   this.BUDGET_MOD_MAX = 0.8;
+    // }
   }
 
   /** Get total energy available per tick */
   public getTotalEnergy(): number {
     return cacheInTick(this.colony.roomName + '_budget_getTotalEnergy', () => {
       const storage = this.colony.storage;
-      const numHarvesters = this.colony.census.get().HARVESTER.length;
 
       let sourceEnergyPerTick =
         this.colony.sources.reduce(
@@ -71,22 +70,18 @@ export class Budget {
 
       // Account for energy decay when no storage/containers
       if (storage instanceof RoomPosition) {
-        // Subtract exact decay amount of dropped resources near storage pos
-        const droppedDecay = _.sum(
-          storage.findInRange(FIND_DROPPED_RESOURCES, 1, {
-            filter: res => res.resourceType === RESOURCE_ENERGY,
-          }),
-          res => decayAmountPerTick(res.amount)
-        );
-
-        sourceEnergyPerTick -= droppedDecay;
+        // Subtract rough decay amount of dropped resources near storage pos,
+        // assuming 3 piles of < 1000
+        let droppedDecay = 3;
 
         // Assume we don't have containers yet either,
         // which means energy decays min of 1 e/t per harvester pile
-        sourceEnergyPerTick -= numHarvesters;
+        droppedDecay += this.colony.census.get().HARVESTER.length;
 
-        // Same for controller
-        sourceEnergyPerTick -= 1;
+        // Same for controller, assume 2 piles?
+        droppedDecay += 2;
+
+        sourceEnergyPerTick -= droppedDecay;
       }
 
       return sourceEnergyPerTick;

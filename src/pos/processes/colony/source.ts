@@ -6,6 +6,7 @@ import { config } from 'config';
 import { LifetimeTransporterProcessData } from '../lifetime/transporter';
 import { workRate } from 'utils/calculations/bodyParts';
 import { shouldStillAbandon } from 'utils/calculations/expansion';
+import { TravelTracker } from 'classes/TravelTracker';
 
 export interface SourceProcessData extends ColonySubProcessData {
   /** Packed source ID */
@@ -208,7 +209,11 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     return workRate(
       this.data.harvesters.filter(name => {
         const creep = Game.creeps[name];
-        return creep && (creep.ticksToLive || Infinity) > creep.getSpawnTime();
+        return (
+          creep &&
+          (creep.ticksToLive || Infinity) >
+            creep.getSpawnTime() + TravelTracker.getTravelTime(creep.name)
+        );
       }),
       WORK,
       HARVEST_POWER
