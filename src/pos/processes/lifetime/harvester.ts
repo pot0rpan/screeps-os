@@ -80,7 +80,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
         !containerPos.lookFor(LOOK_CREEPS).find(
           // Ignore creeps that will be dead by the time we get there
           crp =>
-            crp.ticksToLive! <= crp.memory._travelTicks! + crp.getSpawnTime()
+            crp.ticksToLive! > crp.memory._travelTicks! + crp.getSpawnTime()
         )
       ) {
         this.fork<MoveProcessData>(
