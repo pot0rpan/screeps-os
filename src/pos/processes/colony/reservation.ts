@@ -109,7 +109,7 @@ export class ReservationManagementProcess extends ColonySubProcess<ReservationMa
       return false;
     }
 
-    if (ticksToEnd === 0 && this.data.reservers.length) {
+    if (this.data.reservers.length) {
       return false;
     }
 
