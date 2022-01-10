@@ -272,6 +272,8 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     );
     if (!source) return;
 
+    if (Memory.rooms[source.pos.roomName].defcon) return;
+
     const container = this.colony!.sourceContainer(source.id);
 
     if (
