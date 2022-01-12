@@ -179,7 +179,9 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     if (
       defconLevel !== DEFCON_YELLOW && // Budget raises with defcon, it'll go back shortly if yellow
       this.repairRate() < this.getBudget('DEFENSE') &&
-      this.colony!.rcl > 2
+      this.colony!.rcl > 2 &&
+      // If we don't have ramparts yet, we shouldn't need more than 1 mason
+      (this.colony!.ramparts.length || !this.data.masons.length)
     ) {
       this.handleMasonSpawning(room, true, this.getBudget('DEFENSE'));
     } else {
