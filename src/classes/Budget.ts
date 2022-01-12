@@ -82,6 +82,14 @@ export class Budget {
         droppedDecay += 2;
 
         sourceEnergyPerTick -= droppedDecay;
+      } else if (
+        storage instanceof StructureStorage &&
+        storage.store.getUsedCapacity(RESOURCE_ENERGY) > 100_000
+      ) {
+        // Add the amount needed to use up all excess within N ticks
+        sourceEnergyPerTick += Math.round(
+          (storage.store.getUsedCapacity(RESOURCE_ENERGY) - 100_000) / 5_000
+        );
       }
 
       return sourceEnergyPerTick;
