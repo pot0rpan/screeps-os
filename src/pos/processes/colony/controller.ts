@@ -86,7 +86,7 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     const shouldSpawn =
       !this.colony.controllerLink &&
       this.carryPartsNeeded(
-        this.getBudget('CONTROLLER'),
+        Math.max(this.upgradesPerTick(), this.getBudget('CONTROLLER')),
         this.data.transporters,
         this.colony.storage,
         this.colony.controllerContainer
