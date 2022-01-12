@@ -41,7 +41,7 @@ const lab: BunkerPlan[] = [
 ];
 
 const road: BunkerPlan[] = [
-  { dx: 0, dy: 3 },
+  { dx: 0, dy: -3 },
   { dx: 1, dy: -2 },
   { dx: -1, dy: -2 },
   { dx: 2, dy: -1 },
