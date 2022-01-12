@@ -105,6 +105,9 @@ export class SpawnQueueProcess extends ColonySubProcess {
       const res = spawn.spawnCreep(body, nextToSpawn.name, {
         memory: { homeRoom: this.colony.roomName },
         directions: this.getSpawnDirections(spawn),
+        energyStructures: (
+          this.colony.spawns as (StructureSpawn | StructureExtension)[]
+        ).concat(this.colony.extensions),
       });
 
       if (res === ERR_NAME_EXISTS) {

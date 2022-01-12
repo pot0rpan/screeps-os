@@ -95,12 +95,13 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NORMAL);
     } else if (
       this.colony!.rcl >= 4 &&
-      this.colony!.allRooms.find(
-        room =>
-          room.find(FIND_STRUCTURES, {
-            filter: struct =>
-              struct.structureType !== STRUCTURE_WALL && shouldRepair(struct),
-          }).length
+      this.colony!.allRooms.find(room =>
+        room
+          .find(FIND_STRUCTURES)
+          .find(
+            struct =>
+              struct.structureType !== STRUCTURE_WALL && shouldRepair(struct)
+          )
       )
     ) {
       // Low rcl but have some stuff to repair
