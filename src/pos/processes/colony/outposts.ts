@@ -1,4 +1,5 @@
 import { config } from 'config';
+import { isNthTick } from 'utils';
 import { scoreRoomAsOutpost } from 'utils/calculations/expansion';
 import { ProcessType } from '..';
 import { LifetimeScoutProcessData } from '../lifetime/scout';
@@ -6,8 +7,10 @@ import { ColonySubProcess, ColonySubProcessData } from './colony';
 
 declare global {
   interface RoomMemory {
-    /** Each colony gets a tuple of [energyPerTick, spawnTime] */
-    score?: { [colonyName: string]: [number, number] };
+    /** Each colony gets an array of [energyPerTick, spawnTime, tick] */
+    score?: {
+      [colonyName: string]: [number, number, number];
+    };
   }
 }
 
@@ -25,7 +28,8 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
 
   private NUM_SCOUTS = 1;
   private MIN_SCORE_LOW_RCL = 10;
-  private MIN_SCORE_HIGH_RCL = 5.5;
+  private MIN_SCORE_HIGH_RCL = 5;
+  private RESCORE_OUTPOST = 5000;
 
   run() {
     // Stop process if colony ended
@@ -53,7 +57,9 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
     this.spawnScouts();
 
     // Handle expansion
-    this.handleExpansion();
+    if (isNthTick(50)) {
+      this.handleExpansion();
+    }
 
     // Visualize scout data
     this.mapVisuals();
@@ -162,14 +168,17 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
         //! LEAVE THESE CHECKS TO CLEAN UP OLD MEMORY
         !Array.isArray(roomMem.score[this.colony!.roomName]) ||
         isNaN(roomMem.score[this.colony!.roomName][0]) ||
-        isNaN(roomMem.score[this.colony!.roomName][1])
+        isNaN(roomMem.score[this.colony!.roomName][1]) ||
+        isNaN(roomMem.score[this.colony!.roomName][2]) ||
+        Game.time - roomMem.score[this.colony!.roomName][2] >
+          this.RESCORE_OUTPOST
       ) {
         const { energy, spawnTime } = scoreRoomAsOutpost(
           roomName,
           bunkerCenter
         );
 
-        roomMem.score[this.colony!.roomName] = [energy, spawnTime];
+        roomMem.score[this.colony!.roomName] = [energy, spawnTime, Game.time];
       }
 
       return {
@@ -188,7 +197,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
     const currentSpawnTime =
       _.sum(this.colony!.creeps, creep => creep.body.length) * CREEP_SPAWN_TIME;
     const maxSpawnTime = this.colony!.spawns.length * CREEP_LIFE_TIME;
-    const remainingSpawnTime = maxSpawnTime * 0.8 - currentSpawnTime; // Leave a small buffer
+    const remainingSpawnTime = maxSpawnTime * 0.9 - currentSpawnTime; // Leave a small buffer
 
     const sortedByEnergy = scored.sort(
       (a, b) => b.energyPerTick - a.energyPerTick
@@ -219,13 +228,13 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   /** Limit based on energy we want to be wasting on repairs */
   private maxOutpostAmount(): number {
     switch (this.colony!.rcl) {
+      case 1:
       case 2:
       case 3:
-        return 1;
-      case 4:
         return 2;
-      case 5:
+      case 4:
         return 3;
+      case 5:
       case 6:
         return 4;
       case 7:

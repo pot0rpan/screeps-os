@@ -404,6 +404,10 @@ export class Colony {
     const foundInQueue = this.memory.spawnQueue.find(item => item.key === key);
 
     if (foundInQueue) {
+      // Assume calling proc still wants to spawn this creep, so update tick to avoid cleaning
+      // If they don't want to spawn anymore, they can handle removing from queue
+      foundInQueue._tick = Game.time;
+
       return SPAWN_STATE_WAIT;
     }
 

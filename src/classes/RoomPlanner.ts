@@ -8,6 +8,7 @@ import {
   unpackCoordAsPos,
   unpackPosList,
 } from 'utils/packrat';
+import { Traveler } from 'utils/Traveler';
 import { Colony } from './Colony';
 import { RoomIntel, SourceProto } from './RoomIntel';
 
@@ -464,6 +465,11 @@ export class RoomPlanner {
         maxOps: 5000,
         roomCallback: _roomName => {
           const cm = this.getPlanCostMatrix(undefined, _roomName);
+
+          // Fix stupid shit like building roads through previous owner's walls
+          if (_roomName === this.colony.roomName) {
+            Traveler.addStructuresToMatrix(this.colony.room, cm, 1);
+          }
 
           // Avoid getting too close to other sources
           if (roomName === _roomName) {

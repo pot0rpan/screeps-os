@@ -90,9 +90,9 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     if (this.getDefconLevel(colony.room) === DEFCON_RED) {
       // Main room under attack
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
-    } else if (this.colony!.rcl >= 6) {
-      // We basically always have stuff to repair like roads to outposts
-      this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NORMAL);
+      // } else if (this.colony!.rcl >= 6) {
+      //   // We basically always have stuff to repair like roads to outposts
+      //   this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NORMAL);
     } else if (
       this.colony!.rcl >= 4 &&
       this.colony!.allRooms.find(room =>
@@ -114,8 +114,9 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
   private updateDefconLevel(room: Room): number {
     let hostiles = room.findHostiles();
+    const isColonyRoom = room.name === this.colony!.roomName;
 
-    if (room.name === this.colony!.roomName) {
+    if (isColonyRoom) {
       if (room.controller?.safeMode) {
         room.memory.defcon = { level: DEFCON_WHITE, lastTick: Game.time };
         return room.memory.defcon.level;
@@ -131,7 +132,15 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     }
 
     if (hostiles.length) {
-      if (hostiles.find(creep => !creep.isNpc() && creep.isDangerous())) {
+      if (
+        hostiles.find(
+          creep =>
+            !creep.isNpc() &&
+            (isColonyRoom
+              ? creep.isDangerous()
+              : creep.isViolent() || creep.getActiveBodyparts(CLAIM)) // Ignore WORK parts in outposts
+        )
+      ) {
         // Actual hostiles, set red
         room.memory.defcon = { level: DEFCON_RED, lastTick: Game.time };
       } else if (hostiles.find(creep => creep.isDangerous())) {
