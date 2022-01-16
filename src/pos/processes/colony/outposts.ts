@@ -1,3 +1,4 @@
+import { FlagCache } from 'classes/FlagCache';
 import { config } from 'config';
 import { isNthTick } from 'utils';
 import { scoreRoomAsOutpost } from 'utils/calculations/expansion';
@@ -247,6 +248,12 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   }
 
   private mapVisuals(): void {
+    if (
+      !FlagCache.getByType('VISUALIZE_OUTPOSTS', this.colony!.roomName).length
+    ) {
+      return;
+    }
+
     for (const roomName of this.data.candidates!) {
       const mem = Memory.rooms[roomName];
       if (!mem?.tick) continue;
