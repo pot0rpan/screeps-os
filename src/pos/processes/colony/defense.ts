@@ -48,8 +48,10 @@ export interface ColonyDefenseProcessData extends ColonySubProcessData {
 }
 
 export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessData> {
-  private DELAY_TICKS = 10;
   type: ProcessType = 'DEFENSE_MGMT';
+
+  private DELAY_TICKS_VISIBLE = 10;
+  private DELAY_TICKS_INVISIBLE = 300;
 
   run() {
     const colony = this.colony;
@@ -66,12 +68,8 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     let totalDefconLevel = 0;
 
     for (const roomName of colony.outpostNames.concat(colony.room.name)) {
-      const room = Game.rooms[roomName];
-      if (room) {
-        totalDefconLevel += this.updateDefconLevel(room);
-      } else {
-        totalDefconLevel += this.getDefconLevel(roomName);
-      }
+      totalDefconLevel += this.updateDefconLevel(roomName);
+
       this.handleRoom(roomName);
     }
 
@@ -112,7 +110,20 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     }
   }
 
-  private updateDefconLevel(room: Room): number {
+  private updateDefconLevel(roomName: string): number {
+    const room = Game.rooms[roomName] as Room | undefined;
+
+    // If no visibility, delay longer then remove
+    // Defcon will be resumed below if still hostiles once visibility gained by scout or other
+    if (!room) {
+      const defcon = Memory.rooms[roomName].defcon;
+      if (!defcon) return DEFCON_WHITE;
+      if (Game.time - defcon.lastTick > this.DELAY_TICKS_INVISIBLE) {
+        delete Memory.rooms[roomName].defcon;
+      }
+      return this.getDefconLevel(roomName);
+    }
+
     let hostiles = room.findHostiles();
     const isColonyRoom = room.name === this.colony!.roomName;
 
@@ -148,7 +159,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
         room.memory.defcon = { level: DEFCON_YELLOW, lastTick: Game.time };
       } else if (
         room.memory.defcon?.lastTick &&
-        Game.time - room.memory.defcon.lastTick > this.DELAY_TICKS
+        Game.time - room.memory.defcon.lastTick > this.DELAY_TICKS_VISIBLE
       ) {
         // False alarm, remove if enough time passed
         delete room.memory.defcon;
@@ -156,7 +167,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     } else {
       if (
         room.memory.defcon?.lastTick &&
-        Game.time - room.memory.defcon.lastTick > this.DELAY_TICKS
+        Game.time - room.memory.defcon.lastTick > this.DELAY_TICKS_VISIBLE
       ) {
         delete room.memory.defcon;
       }
@@ -278,6 +289,8 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
   private handleOutpostRoom(roomName: string, defconLevel: DefconLevel): void {
     // Just abandon if RED (for now?)
     if (defconLevel === DEFCON_RED) {
+      console.log('ABANDONING', roomName);
+
       this.colony!.removeOutpost(roomName);
       this.handleAssassinSpawning(roomName, false);
       return;

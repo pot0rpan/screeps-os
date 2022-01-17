@@ -40,7 +40,9 @@ export function scoreRoomAsOutpost(
   const ret = { energy: AVOID, spawnTime: 0 };
 
   // Avoid if not scouted
-  if (!mem) return ret;
+  if (!mem) {
+    return ret;
+  }
 
   // Avoid if recently abandoned due to hostiles
   if (shouldStillAbandon(roomName)) {
@@ -50,10 +52,18 @@ export function scoreRoomAsOutpost(
   const intel = new RoomIntel(roomName);
 
   // Avoid highway and Invader rooms (for now?)
-  if (!intel.controller) return ret;
+  if (!intel.controller) {
+    return ret;
+  }
 
   // Avoid already owned or reserved rooms
-  if (intel.controller.owner || intel.controller.reservation) return ret;
+  if (
+    intel.controller.owner ||
+    (intel.controller.reservation &&
+      intel.controller.reservation.username !== Memory.username)
+  ) {
+    return ret;
+  }
 
   for (const source of intel.sources) {
     // Calculate energy/tick we can get from sources

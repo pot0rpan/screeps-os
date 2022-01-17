@@ -439,6 +439,10 @@ export class RoomPlanner {
 
   /** Plan routes, called by Colony.addRoom() */
   public planOutpostRoutes(roomName: string, minRcl: number): void {
+    // Delete previous container plans in this outpost if any
+    this.plans!.container =
+      this.plans!.container?.filter(plan => plan.roomName !== roomName) || [];
+
     const bunkerCenter = this.bunkerCenter!;
 
     // const sources = this.colony.sources

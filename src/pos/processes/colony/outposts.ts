@@ -30,7 +30,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   private NUM_SCOUTS = 1;
   private MIN_SCORE_LOW_RCL = 10;
   private MIN_SCORE_HIGH_RCL = 5;
-  private RESCORE_OUTPOST = 5000;
+  private RESCORE_OUTPOST = 5; // 5000;
 
   run() {
     // Stop process if colony ended
@@ -257,10 +257,28 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
     for (const roomName of this.data.candidates!) {
       const mem = Memory.rooms[roomName];
       if (!mem?.tick) continue;
+
+      // Last scouting tick
       Game.map.visual.text(
         '' + (mem.tick - Game.time),
         new RoomPosition(25, 25, roomName)
       );
+
+      if (mem.colony && mem.colony !== this.colony!.roomName) continue;
+
+      // Colony it belongs to
+      if (mem.colony) {
+        Game.map.visual.text(mem.colony, new RoomPosition(3, 46, roomName), {
+          fontSize: 4,
+          color: '#b99cfb',
+          align: 'left',
+          opacity: 0.9,
+        });
+      }
+
+      let y = 4;
+
+      // Scores
       if (mem.score?.[this.colony!.roomName]) {
         Game.map.visual.text(
           'E/T: ' +
@@ -268,25 +286,36 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
               -1,
               Math.round(mem.score[this.colony!.roomName][0] * 100) / 100
             ),
-          new RoomPosition(46, 4, roomName),
+          new RoomPosition(46, y, roomName),
           { align: 'right', fontSize: 5 }
         );
+        y += 6;
         Game.map.visual.text(
           'ST: ' +
             Math.max(
               -1,
               Math.round(mem.score[this.colony!.roomName][1] * 100) / 100
             ),
-          new RoomPosition(46, 10, roomName),
+          new RoomPosition(46, y, roomName),
           { align: 'right', fontSize: 5 }
         );
+        y += 6;
+        Game.map.visual.text(
+          'LS: ' + (mem.score[this.colony!.roomName][2] - Game.time),
+          new RoomPosition(46, y, roomName),
+          { align: 'right', fontSize: 5 }
+        );
+        y += 6;
       }
+
+      // Abandoned ticks
       if (mem.abandoned) {
         Game.map.visual.text(
-          '' + Math.max(-1, mem.abandoned - Game.time),
-          new RoomPosition(46, 16, roomName),
-          { align: 'right', fontSize: 5, color: '#ffccee' }
+          '' + Math.max(mem.abandoned - Game.time),
+          new RoomPosition(46, y, roomName),
+          { align: 'right', fontSize: 5, color: '#ffaacc' }
         );
+        y += 6;
       }
     }
 

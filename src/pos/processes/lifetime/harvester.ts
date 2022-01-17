@@ -80,6 +80,7 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
         !containerPos.lookFor(LOOK_CREEPS).find(
           // Ignore creeps that will be dead by the time we get there
           crp =>
+            crp.name !== creep.name &&
             crp.ticksToLive! > crp.memory._travelTicks! + crp.getSpawnTime()
         )
       ) {

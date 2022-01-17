@@ -90,10 +90,10 @@ export class RoomIntel {
 
   public get controller(): StructureController | ControllerProto | undefined {
     return cacheInTick(this.roomName + '_intel_controller', () => {
-      this.updateMemoryTick();
-
       // If we have visibility, add new entry or update owner/reserver
       if (this.room) {
+        this.updateMemoryTick();
+
         if (this.memory.controller !== false) {
           const controller = this.room.controller;
 
@@ -162,11 +162,12 @@ export class RoomIntel {
   public get sources(): (Source | SourceProto)[] {
     return cacheInTick(this.roomName + '_intel_sources', () => {
       const room = this.room;
-      this.updateMemoryTick();
 
       // Populate memory if not defined, or return if no vision
       if (!this.memory.sources) {
         if (!room) return [];
+
+        this.updateMemoryTick();
 
         const sources = room.find(FIND_SOURCES);
 
@@ -201,13 +202,13 @@ export class RoomIntel {
   /** Get mineral in this room if available */
   public get mineral(): Mineral | MineralProto | undefined {
     return cacheInTick(this.roomName + '_intel_mineral', () => {
-      this.updateMemoryTick();
-
       const room = this.room;
 
       // Populate memory if not defined, or return if no vision
       if (this.memory.mineral === undefined) {
         if (!room) return;
+
+        this.updateMemoryTick();
 
         const mineral = room.find(FIND_MINERALS)[0];
 
