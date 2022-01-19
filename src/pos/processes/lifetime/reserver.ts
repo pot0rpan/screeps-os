@@ -23,8 +23,11 @@ export class LifetimeReserverProcess extends LifetimeProcess<LifetimeReserverPro
       return;
     }
 
+    if (creep.spawning) return;
+
     //? Check ticksToLive so we don't try to move back in place once our replacement takes our place
-    if (creep.spawning || creep.ticksToLive! < 50) {
+    if (creep.ticksToLive! < 50) {
+      creep.suicide();
       return;
     }
 

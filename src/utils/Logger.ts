@@ -22,7 +22,7 @@ export class Logger {
     this.prefix = prefix;
 
     if (!Memory.logLevel) {
-      Memory.logLevel = isSim() || isPserver() ? 'debug' : 'info';
+      Memory.logLevel = 'info';
     }
   }
 

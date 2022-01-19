@@ -46,6 +46,7 @@ export interface TravelToOptions {
   allowSK?: boolean;
   range?: number;
   obstacles?: { pos: RoomPosition }[];
+  softObstacles?: { pos: RoomPosition }[];
   roomCallback?: (roomName: string, matrix: CostMatrix) => CostMatrix | boolean;
   routeCallback?: (roomName: string) => number;
   returnData?: TravelToReturnData;
@@ -148,7 +149,7 @@ export class Traveler {
       Traveler.circle(creep.pos, 'magenta', state.stuckCount * 0.2);
 
       // If we're stuck because of our own creep, make them move
-      if (state.stuckCount > 1 && travelData.path?.length) {
+      if (state.stuckCount && travelData.path?.length) {
         const nextPos = Traveler.positionAtDirection(
           creep.pos,
           +travelData.path[0]
@@ -185,6 +186,7 @@ export class Traveler {
     if (state.stuckCount >= options.stuckValue && Math.random() > 0.5) {
       options.ignoreCreeps = false;
       options.freshMatrix = true;
+      state.stuckCount = 0;
       delete travelData.path;
     }
 
@@ -450,6 +452,16 @@ export class Traveler {
               continue;
             }
             matrix.set(obstacle.pos.x, obstacle.pos.y, 0xff);
+          }
+        }
+
+        if (options.softObstacles) {
+          matrix = matrix.clone();
+          for (let obstacle of options.softObstacles) {
+            if (obstacle.pos.roomName !== roomName) {
+              continue;
+            }
+            matrix.set(obstacle.pos.x, obstacle.pos.y, 5);
           }
         }
       }
@@ -889,8 +901,10 @@ Creep.prototype.travelTo = function (
   const bunkerCenter = global.kernel.data.empire.getColony(this.memory.homeRoom)
     ?.roomPlanner.bunkerCenter;
 
+  if (!options) options = {};
+
+  // Avoid bunker center
   if (bunkerCenter) {
-    if (!options) options = {};
     if (!options.obstacles) options.obstacles = [];
     options.obstacles.push({ pos: bunkerCenter });
   }

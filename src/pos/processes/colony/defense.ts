@@ -85,7 +85,10 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     }
 
     // Update energy priority
-    if (this.getDefconLevel(colony.room) === DEFCON_RED) {
+    if (this.colony!.rcl === 8) {
+      // Controller is low priority at rcl 8, so use as much on ramparts as we can
+      this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
+    } else if (this.getDefconLevel(colony.room) === DEFCON_RED) {
       // Main room under attack
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
       // } else if (this.colony!.rcl >= 6) {
@@ -459,12 +462,23 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       return this.colony!.removeFromSpawnQueue(key);
     }
 
+    let limit: number | undefined = undefined;
+    const hostiles = Game.rooms[roomName]?.findHostiles();
+    if (hostiles) {
+      limit = Math.ceil(
+        (getMaxDamage(hostiles) + getMaxHeal(hostiles)) / ATTACK_POWER
+      );
+    }
+
     const creepName = this.spawnCreep(
       key,
       'A',
       'assassin',
       config.priority.ASSASSIN - this.data.assassins.length,
-      this.name
+      this.name,
+      {
+        limit: limit ? [ATTACK, limit] : undefined,
+      }
     );
 
     if (creepName) {

@@ -6,7 +6,7 @@ import {
 import { Process } from 'pos/os/Process';
 import { LifetimeProcessType, ProcessData, ProcessType } from '..';
 import { EnergyManagementProcessData } from './energy';
-import { BodyPartLimit, CreepBuilder, CreepType } from 'classes/CreepBuilder';
+import { BodyPartLimit, BodyTier, CreepType } from 'classes/CreepBuilder';
 import { config } from 'config';
 import { ColonyBudgetKey, ColonyBudgetPriority } from 'classes/Budget';
 import { cacheInTick } from 'utils/cache';
@@ -261,7 +261,7 @@ export abstract class ColonySubProcess<
     type: CreepType,
     priority: number,
     suspendProc: string,
-    opts: { limit?: BodyPartLimit; notify?: boolean } = {}
+    opts: { limit?: BodyPartLimit; notify?: boolean; tier?: BodyTier } = {}
   ): string | false {
     if (!this.colony) return false;
 
@@ -323,12 +323,13 @@ export abstract class ColonySubProcess<
     resourcePerTick: number,
     transporters: string[],
     from?: RoomPosition | _HasRoomPosition,
-    to?: RoomPosition | _HasRoomPosition
+    to?: RoomPosition | _HasRoomPosition,
+    opts: { carryRatio: 1 | 2 } = { carryRatio: 2 }
   ): number {
     return cacheInTick(this.name + '_carryPartsNeeded', () => {
       if (!from || !to) return 0;
 
-      const partsNeeded = carryPartsNeeded(resourcePerTick, from, to);
+      const partsNeeded = carryPartsNeeded(resourcePerTick, from, to, opts);
 
       const partsCurrent = _.sum(
         transporters,

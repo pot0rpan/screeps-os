@@ -89,4 +89,8 @@ export const config = {
 
   /** Save stats to memory for Grafana */
   EXPORT_STATS: !isSim() && !isPserver(),
+
+  constructionRcls: {
+    [STRUCTURE_ROAD]: 4,
+  },
 };

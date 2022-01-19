@@ -119,15 +119,20 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
     }
 
     if (
+      !creep.getActiveBodyparts(CARRY) ||
       creep.store.getFreeCapacity(RESOURCE_ENERGY) >=
-      creep.getActiveBodyparts(WORK) * HARVEST_POWER
+        creep.getActiveBodyparts(WORK) * HARVEST_POWER
     ) {
       TravelTracker.creepReachedDestination(creep);
       this.fork<HarvestProcessData>(
         'HARVEST',
         this.name + '-HARVEST',
         this.priority - 2,
-        { creep: this.data.creep, source: this.data.source }
+        {
+          creep: this.data.creep,
+          source: this.data.source,
+          drop: !creep.getActiveBodyparts(CARRY),
+        }
       );
     } else {
       if (this.data.link) {

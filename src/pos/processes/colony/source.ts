@@ -7,6 +7,7 @@ import { LifetimeTransporterProcessData } from '../lifetime/transporter';
 import { workRate } from 'utils/calculations/bodyParts';
 import { shouldStillAbandon } from 'utils/calculations/expansion';
 import { TravelTracker } from 'classes/TravelTracker';
+import { BodyTier } from 'classes/CreepBuilder';
 
 export interface SourceProcessData extends ColonySubProcessData {
   /** Packed source ID */
@@ -62,6 +63,18 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     // Unless no vision of a remote, then spawn 1 to gain vision
     // Don't spawn if the room or colony room is under attack
     if (this.shouldSpawnHarvester(roomName, source)) {
+      let tier: BodyTier = 0;
+
+      if (
+        !source ||
+        (!(
+          this.colony.sourceContainer(source.id) instanceof StructureContainer
+        ) &&
+          !this.colony.sourceLink(source.id))
+      ) {
+        tier = -1;
+      }
+
       const creepName = this.spawnCreep(
         this.name + 'harvester',
         'H',
@@ -69,7 +82,8 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
         config.priority.HARVESTER +
           spawnPriorityBoost -
           this.data.harvesters.length * 2,
-        this.name
+        this.name,
+        { tier }
       );
 
       if (creepName) {
@@ -99,13 +113,22 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
       !Memory.rooms[this.colony.roomName]?.defcon?.level &&
       !this.colony.sourceLink(source.id);
 
-    const carryPartsNeeded = this.carryPartsNeeded(
+    const shouldSpawnBalanced =
+      this.colony.rcl < config.constructionRcls[STRUCTURE_ROAD];
+
+    let carryPartsNeeded = this.carryPartsNeeded(
       Math.min(this.harvestRate(), this.maxHarvestRate(source)),
       this.data.transporters,
       this.colony!.roomPlanner.bunkerCenter ||
         new RoomPosition(25, 25, this.colony!.roomName),
-      source
+      source,
+      { carryRatio: shouldSpawnBalanced ? 1 : 2 }
     );
+
+    // Super early optimization, just get a tiny transporter out quick to get energy moving
+    if (!this.data.transporters.length && this.colony.rcl <= 1) {
+      carryPartsNeeded = 1;
+    }
 
     // Spawn more transporters if needed
     if (shouldSpawnTransporter && carryPartsNeeded) {
@@ -117,7 +140,10 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
           spawnPriorityBoost -
           this.data.transporters.length * 2,
         this.name,
-        { limit: [CARRY, carryPartsNeeded] }
+        {
+          limit: [CARRY, carryPartsNeeded],
+          tier: shouldSpawnBalanced ? -1 : 0,
+        }
       );
 
       if (creepName) {

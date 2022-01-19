@@ -30,7 +30,20 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
     }
 
     // Spawn child processes
-    for (const source of this.colony.sources) {
+    let sources = this.colony.sources;
+
+    // Only start with closest source to get a first harvester and transporter combo going right away
+    if (
+      this.colony.rcl <= 1 &&
+      sources.length &&
+      !this.colony.census.get().TRANSPORTER.length
+    ) {
+      sources = [
+        _.min(sources, source => source.pos.getRangeTo(this.colony!.spawns[0])),
+      ];
+    }
+
+    for (const source of sources) {
       this.kernel.spawnProcessIfNotExists<SourceProcessData>(
         'SOURCE',
         'SOURCE-' + packId(source.id),
@@ -90,10 +103,7 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
   }
 
   private handleSpawningFillers() {
-    if (
-      this.colony!.rcl < 4 ||
-      !(this.colony!.storage instanceof StructureStorage)
-    ) {
+    if (this.colony!.rcl < 2 || !this.colony!.storage) {
       this.colony!.removeFromSpawnQueue(this.name + 'filler');
       return;
     }
@@ -104,7 +114,13 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
         'F',
         'transporter',
         this.priority - 2 - this.data.fillers.length,
-        this.name
+        this.name,
+        {
+          tier:
+            this.colony!.rcl >= config.constructionRcls[STRUCTURE_ROAD]
+              ? 0
+              : -1,
+        }
       );
 
       if (creepName) {
@@ -126,20 +142,18 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
   }
 
   private fillerCarryPartsNeeded(): boolean {
-    if (this.colony!.storage instanceof StructureStorage) {
-      if (!this.data.fillers.length) {
-        return true;
-      }
+    if (!this.data.fillers.length) {
+      return true;
+    }
 
-      if (
-        this.data.fillers.find(
-          name =>
-            (Game.creeps[name]?.ticksToLive || Infinity) <
-            Game.creeps[name]?.getSpawnTime()
-        )
-      ) {
-        return true;
-      }
+    if (
+      this.data.fillers.find(
+        name =>
+          (Game.creeps[name]?.ticksToLive || Infinity) <
+          Game.creeps[name]?.getSpawnTime()
+      )
+    ) {
+      return true;
     }
 
     return false;

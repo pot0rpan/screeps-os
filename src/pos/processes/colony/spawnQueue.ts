@@ -49,7 +49,9 @@ export class SpawnQueueProcess extends ColonySubProcess {
       )
     );
 
-    if (this.room()!.energyAvailable < 300) return;
+    if (this.colony.rcl > 1 && this.room()!.energyAvailable < 300) {
+      return;
+    }
 
     let ignoreKeys: string[] = [];
 
@@ -81,7 +83,8 @@ export class SpawnQueueProcess extends ColonySubProcess {
         isEmergency
           ? spawn.room.energyAvailable
           : spawn.room.energyCapacityAvailable,
-        nextToSpawn.limit
+        nextToSpawn.limit,
+        nextToSpawn.tier
       );
 
       if (!body.length) {

@@ -19,21 +19,62 @@ export class Cli {
       prev = rcls[i];
     }
 
-    const rows: string[] = [
-      `<span style="width: 6rem">RCL</span><span style="width: 12rem">From Previous</span><span style="width: 12rem">From First</span><span>Tick</span>`,
-    ];
+    const rows = data.map((d, i) => [
+      i + 1,
+      d.fromPrevious,
+      d.fromFirst,
+      d.tick,
+    ]);
 
-    for (let i = 0; i < data.length; i++) {
-      const ticks = data[i];
-      rows.push(
-        `<span style="width: 6rem">${i + 1}</span><span style="width: 12rem">${
-          ticks.fromPrevious
-        }</span><span style="width: 12rem">${ticks.fromFirst}</span><span>${
-          ticks.tick
-        }</span>`
-      );
-    }
-
-    return rows.join('<br>');
+    return table(rows, ['RCL', 'From previous', 'From first', 'Tick']);
   }
+
+  /**
+   * **Wipes ALL Memory**, it will then be rebuilt from scratch next tick.
+   * Should be called _after_ respawning to start fresh.
+   */
+  public static respawn(): string {
+    // @ts-ignore
+    delete Memory.POS;
+    Game.cpu.halt?.();
+    return 'Memory will be initialized next tick';
+  }
+
+  public static spawnStats(colonyRoom: string): string {
+    const colony = global.kernel.data.empire.getColony(colonyRoom);
+    if (!colony) return 'Colony not found';
+
+    const maxSpawnTime = colony.spawns.length * CREEP_LIFE_TIME;
+    const currentSpawnTime =
+      _.sum(
+        _.flatten(Object.values(colony.census.get())),
+        name => Game.creeps[name].body.length
+      ) * CREEP_SPAWN_TIME;
+
+    return table([
+      ['Current Spawn Time', currentSpawnTime],
+      ['Max Spawn Time', maxSpawnTime],
+      ['Remaining', maxSpawnTime - currentSpawnTime],
+    ]);
+  }
+}
+
+function table(rows: any[][], heading?: any[]): string {
+  const tableStyles = 'background: #111; font-size: 1.2rem;';
+  const cellStyles = 'border: 1px solid #fff;';
+  const divStyles = 'padding: 0.5rem 1rem;';
+  return `<table style="${tableStyles}">${
+    heading
+      ? `<tr>${heading.map(
+          cell =>
+            `<th style="${cellStyles}"><div style="${divStyles}">${cell}</div></th>`
+        )}</tr>`
+      : ''
+  }${rows.map(
+    row =>
+      `<tr>${row.map(
+        cell =>
+          `<td style="${cellStyles}"><div style="${divStyles}">${cell}</div></td>`
+      )}</tr>`
+  )}</table>`;
 }

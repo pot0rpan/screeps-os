@@ -65,7 +65,10 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     // Switch state
     if (
       this.data.state === 'dropoff' &&
-      creep.store.getUsedCapacity() < CARRY_CAPACITY
+      creep.store.getUsedCapacity() <
+        (creep.store.getCapacity() === CARRY_CAPACITY
+          ? 1
+          : Math.min(CARRY_CAPACITY, creep.store.getCapacity() * 0.8))
     ) {
       this.data.state = 'pickup';
       delete this.data.from;
@@ -74,7 +77,10 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       delete this.data.resType;
     } else if (
       this.data.state === 'pickup' &&
-      creep.store.getFreeCapacity() < CARRY_CAPACITY
+      creep.store.getFreeCapacity() <
+        (creep.store.getCapacity() === CARRY_CAPACITY
+          ? 1
+          : Math.min(CARRY_CAPACITY, creep.store.getCapacity() * 0.8))
     ) {
       this.data.state = 'dropoff';
       delete this.data.from;
@@ -119,6 +125,9 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
               range: 1,
               allowHostile: false,
               offRoad: creep.store.getUsedCapacity() === 0,
+              softObstacles: this.colony.controller.pos
+                .getAdjacentPositions(3)
+                .map(pos => ({ pos })),
             },
           }
         );
@@ -194,7 +203,13 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
           {
             creep: creep.name,
             pos: packPos(to instanceof RoomPosition ? to : to.pos),
-            opts: { range: 1, allowHostile: false },
+            opts: {
+              range: 1,
+              allowHostile: false,
+              softObstacles: this.colony.controller.pos
+                .getAdjacentPositions(3)
+                .map(pos => ({ pos })),
+            },
           }
         );
       } else {
@@ -272,7 +287,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     );
     if (!source) return;
 
-    if (Memory.rooms[source.pos.roomName].defcon) return;
+    if (Memory.rooms[source.pos.roomName].defcon?.level) return;
 
     const container = this.colony!.sourceContainer(source.id);
 
@@ -291,7 +306,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
 
     const dropped = source.pos.findInRange(FIND_DROPPED_RESOURCES, 1, {
       filter: res =>
-        res.amount > this.creep()!.store.getFreeCapacity() &&
+        res.amount >= this.creep()!.store.getFreeCapacity() &&
         (this.data.targetType === 'source' ||
           res.resourceType === RESOURCE_ENERGY),
     });
@@ -355,6 +370,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
         resType: ResourceConstant;
       }
     | undefined {
+    const creep = this.creep()!;
     let target:
       | StructureStorage
       | StructureTerminal
@@ -365,7 +381,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       | undefined;
 
     // If not carrying energy then put it in terminal, or storage/pos if no terminal
-    if (!this.creep()!.isCarrying(RESOURCE_ENERGY)) {
+    if (!creep.isCarrying(RESOURCE_ENERGY)) {
       if (this.colony!.terminal instanceof StructureTerminal) {
         target = this.colony!.terminal;
       } else {
@@ -375,7 +391,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       if (target) {
         return {
           obj: target,
-          resType: getAnyStoreResource(this.creep()!.store)!,
+          resType: getAnyStoreResource(creep.store)!,
         };
       }
 
@@ -386,20 +402,26 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     const storage = this.colony!.storage;
 
     if (
-      storage instanceof StructureStorage &&
       this.colony?.census
         .get()
         .FILLER?.find(name => !Game.creeps[name].spawning)
     ) {
       target = storage;
     } else {
-      // If we don't have storage, we don't have other creeps to fill spawn/extensions/towers either
-      target =
-        this.creep()!.pos.findClosestByRange(
-          this.colony!.extensions.filter(
-            ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) > 0
-          )
-        ) || undefined;
+      // If no filler, then we must do its job too
+      const extensions = this.colony!.extensions.filter(
+        ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) > 0
+      );
+
+      if (!extensions.length) return;
+
+      // findClosest won't work in other room, handle that
+      if (creep.pos.roomName === this.colony!.roomName) {
+        target = creep.pos.findClosestByRange(extensions)!;
+      } else {
+        // TODO: Do better
+        target = _.sample(extensions);
+      }
 
       if (!target) {
         target = this.colony!.spawns.find(

@@ -67,17 +67,19 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   }
 
   private spawnScouts(): void {
-    // Spawn scouts at RCL 1 so everything is scouted by 2
+    // Spawn scouts at RCL 1 so most all rooms are scouted by 2
     // TODO: Use observer instead if we have one
-    if (this.data.scouts.length < this.NUM_SCOUTS) {
+    if (
+      this.data.scouts.length < this.NUM_SCOUTS &&
+      this.colony!.census.get().HARVESTER.length &&
+      this.colony!.census.get().TRANSPORTER.length
+    ) {
       const creepName = this.spawnCreep(
         this.name + 'scout',
         'S',
         'scout',
-        // Boost spawn priority for rcl 1 only to scout rooms by rcl 2
-        this.colony!.rcl <= 1
-          ? config.priority.TRANSPORTER - 1
-          : config.priority.SCOUT,
+        // Boost spawn priority for rcl 1 only to scout rooms ASAP
+        this.colony!.rcl <= 1 ? config.priority.FILLER : config.priority.SCOUT,
         this.name
       );
 
@@ -123,9 +125,35 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   }
 
   private handleExpansion(): void {
+    const currentOutposts = Memory.POS.colonies[this.colony!.roomName].outposts;
+
+    const maxSpawnTime = this.colony!.spawns.length * CREEP_LIFE_TIME;
+    const currentSpawnTime =
+      _.sum(this.colony!.creeps, creep => creep.body.length) * CREEP_SPAWN_TIME;
+
+    // Downsize if needed if we're N% over max spawn time
     if (
-      Memory.POS.colonies[this.colony!.roomName].outposts.length >=
-      this.maxOutpostAmount()
+      currentOutposts.length &&
+      currentSpawnTime - maxSpawnTime > maxSpawnTime * 0.2
+    ) {
+      const worstRoom = _.min(
+        currentOutposts,
+        roomName =>
+          Memory.rooms[roomName]?.score?.[this.colony!.roomName]?.[0] ||
+          Infinity
+      );
+
+      if (typeof worstRoom === 'string') {
+        this.colony!.removeOutpost(worstRoom);
+      }
+
+      return;
+    }
+
+    // Don't waste cpu if we don't need another outpost
+    if (
+      currentSpawnTime > maxSpawnTime ||
+      currentOutposts.length >= this.maxOutpostAmount()
     ) {
       return;
     }
@@ -229,10 +257,8 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   /** Limit based on energy we want to be wasting on repairs */
   private maxOutpostAmount(): number {
     switch (this.colony!.rcl) {
-      case 1:
       case 2:
       case 3:
-        return 2;
       case 4:
         return 3;
       case 5:

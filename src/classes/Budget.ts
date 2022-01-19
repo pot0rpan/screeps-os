@@ -26,19 +26,13 @@ export const BUDGET_PRIORITY_HIGH = 2;
 export class Budget {
   colony: Colony;
 
-  private BUDGET_MOD_INC = 0.001;
+  private BUDGET_MOD_INC = 0.002;
+  private BUDGET_MOD_DEC = 0.003;
   private BUDGET_MOD_MIN = 0;
   private BUDGET_MOD_MAX = 1;
 
   constructor(colony: Colony) {
     this.colony = colony;
-
-    //? Taking decay into account probably makes this unnecessary
-    // // Account for early rcl inconsistencies
-    // // Better to use too little consistently than bounce between too litte and too much
-    // if (this.colony.rcl < 4) {
-    //   this.BUDGET_MOD_MAX = 0.8;
-    // }
   }
 
   /** Get total energy available per tick */
@@ -74,25 +68,47 @@ export class Budget {
         // assuming 3 piles of < 1000
         let droppedDecay = 3;
 
-        // Assume we don't have containers yet either,
-        // which means energy decays min of 1 e/t per harvester pile
-        droppedDecay += this.colony.census.get().HARVESTER.length;
+        // Harvester decay
+        for (const source of this.colony.sources) {
+          if (!this.colony.sourceContainer(source.id)) {
+            droppedDecay += 2;
+          }
+        }
 
-        // Same for controller, assume 2 piles?
-        droppedDecay += 2;
+        // Assume 2 piles of energy by controller
+        if (!this.colony.controllerContainer) {
+          droppedDecay += 2;
+        }
 
         sourceEnergyPerTick -= droppedDecay;
+
+        // Add some to budget to use up any excess
+        const dropped = storage.findInRange(FIND_DROPPED_RESOURCES, 1, {
+          filter: { resourceType: RESOURCE_ENERGY },
+        });
+
+        if (dropped.length) {
+          const amount = _.sum(dropped, 'amount');
+
+          if (amount > this.maxEnergyStorage()) {
+            sourceEnergyPerTick += Math.round(
+              (amount - this.maxEnergyStorage()) / 5_000
+            );
+          }
+        }
       } else if (
         storage instanceof StructureStorage &&
-        storage.store.getUsedCapacity(RESOURCE_ENERGY) > 100_000
+        storage.store.getUsedCapacity(RESOURCE_ENERGY) > this.maxEnergyStorage()
       ) {
         // Add the amount needed to use up all excess within N ticks
         sourceEnergyPerTick += Math.round(
-          (storage.store.getUsedCapacity(RESOURCE_ENERGY) - 100_000) / 5_000
+          (storage.store.getUsedCapacity(RESOURCE_ENERGY) -
+            this.maxEnergyStorage()) /
+            5_000
         );
       }
 
-      return sourceEnergyPerTick;
+      return Math.max(sourceEnergyPerTick, 0);
     });
   }
 
@@ -109,6 +125,10 @@ export class Budget {
 
   public targetEnergyStorage(): number {
     return this.colony.room.energyCapacityAvailable * this.colony.rcl * 1.5;
+  }
+
+  public maxEnergyStorage(): number {
+    return this.targetEnergyStorage() * 3;
   }
 
   /** Adjust budget based on current storage */
@@ -138,7 +158,7 @@ export class Budget {
         // Move budgetMod
         if (storedEnergy < this.targetEnergyStorage()) {
           this.budgetMod = Math.max(
-            this.budgetMod - this.BUDGET_MOD_INC,
+            this.budgetMod - this.BUDGET_MOD_DEC,
             this.BUDGET_MOD_MIN
           );
         } else {

@@ -82,7 +82,10 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
         'builder',
         config.priority.BUILDER - this.data.builders.length,
         this.name,
-        { limit: [WORK, buildPartsRemaining] }
+        {
+          limit: [WORK, buildPartsRemaining],
+          tier: this.colony.rcl < 3 ? -1 : 0,
+        }
       );
 
       if (creepName) {
@@ -147,8 +150,9 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     for (const structureType in plans) {
       switch (true) {
         case structureType === STRUCTURE_TOWER && this.colony!.rcl < 3:
-        case structureType === STRUCTURE_CONTAINER && this.colony!.rcl < 4:
-        case structureType === STRUCTURE_ROAD && this.colony!.rcl < 4:
+        case structureType === STRUCTURE_CONTAINER && this.colony!.rcl < 3:
+        case structureType === STRUCTURE_ROAD &&
+          this.colony!.rcl < config.constructionRcls[STRUCTURE_ROAD]:
         case structureType === STRUCTURE_STORAGE && this.colony!.rcl < 4:
         case structureType === STRUCTURE_LINK && this.colony!.rcl < 5:
         case structureType === STRUCTURE_RAMPART && this.colony!.rcl < 6:

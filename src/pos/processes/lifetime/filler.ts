@@ -1,11 +1,12 @@
 import { packId, packPos, unpackId } from 'utils/packrat';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
+import { PickupProcessData } from '../actions/pickup';
 import { TransferProcessData } from '../actions/transfer';
 import { WithdrawProcessData } from '../actions/withdraw';
 import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
-type FillupTarget = StructureStorage;
+type FillupTarget = StructureStorage | Resource<RESOURCE_ENERGY>;
 
 type WorkTarget = StructureExtension | StructureSpawn | StructureTower;
 
@@ -89,16 +90,25 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
     }
 
     if (this.data.state === 'fillup') {
-      this.fork<WithdrawProcessData>(
-        'WITHDRAW',
-        this.name + '-WITHDRAW',
-        this.priority - 2,
-        {
-          creep: creep.name,
-          target: this.data.target,
-          type: RESOURCE_ENERGY,
-        }
-      );
+      if (target instanceof Resource) {
+        this.fork<PickupProcessData>(
+          'PICKUP',
+          this.name + '-PICKUP',
+          this.priority - 2,
+          { creep: creep.name, id: this.data.target }
+        );
+      } else {
+        this.fork<WithdrawProcessData>(
+          'WITHDRAW',
+          this.name + '-WITHDRAW',
+          this.priority - 2,
+          {
+            creep: creep.name,
+            target: this.data.target,
+            type: RESOURCE_ENERGY,
+          }
+        );
+      }
       delete this.data.target;
     } else {
       // Withdraw if we're not full and near storage or terminal
@@ -137,7 +147,7 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
       // find a new target and move to it this same tick
       if (
         creep.store.getUsedCapacity(RESOURCE_ENERGY) >
-        target.store.getFreeCapacity(RESOURCE_ENERGY)
+        (target as WorkTarget).store.getFreeCapacity(RESOURCE_ENERGY)
       ) {
         const nextTarget = this.findWorkTarget(target.id);
         if (nextTarget) {
@@ -167,7 +177,12 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
 
       if (!target) return false;
 
-      if (target.store.getUsedCapacity(RESOURCE_ENERGY) < CARRY_CAPACITY) {
+      const targetEnergy =
+        target instanceof StructureStorage
+          ? target.store.getUsedCapacity(RESOURCE_ENERGY)
+          : target.amount;
+
+      if (targetEnergy < CARRY_CAPACITY) {
         return false;
       }
     } else {
@@ -191,6 +206,16 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
     ) {
       return storage;
     }
+
+    if (storage instanceof RoomPosition) {
+      const dropped = storage.findInRange(FIND_DROPPED_RESOURCES, 1, {
+        filter: { resourceType: RESOURCE_ENERGY },
+      }) as Resource<RESOURCE_ENERGY>[];
+
+      if (dropped.length) {
+        return _.max(dropped, 'amount');
+      }
+    }
     return;
   }
 
@@ -200,6 +225,13 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
       tower =>
         tower.store.getUsedCapacity(RESOURCE_ENERGY) < TOWER_CAPACITY * 0.6
     );
+
+    // Spawns if no operator
+    if (!target && !this.colony!.census.get().OPERATOR.length) {
+      target = this.colony!.spawns.find(spawn =>
+        spawn.store.getFreeCapacity(RESOURCE_ENERGY)
+      );
+    }
 
     // Extensions
     if (!target) {
@@ -217,13 +249,6 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
             ignoreCreeps: true,
           }) ?? undefined;
       }
-    }
-
-    // Spawns if no operator
-    if (!target && !this.colony!.census.get().OPERATOR.length) {
-      target = this.colony!.spawns.find(spawn =>
-        spawn.store.getFreeCapacity(RESOURCE_ENERGY)
-      );
     }
 
     return target;

@@ -101,8 +101,7 @@ export class ReservationManagementProcess extends ColonySubProcess<ReservationMa
 
       if (
         travelTime &&
-        creep.ticksToLive! <=
-          Math.round(travelTime * 1.1) + creep.getSpawnTime()
+        creep.ticksToLive! <= travelTime + creep.getSpawnTime() + 50
       ) {
         return true;
       }

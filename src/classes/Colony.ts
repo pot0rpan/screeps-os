@@ -1,7 +1,7 @@
 import { cacheInTick } from 'utils/cache';
 import { isSim } from 'utils';
 import { Budget, ColonyBudgetPriorities } from './Budget';
-import { BodyPartLimit, CreepType } from './CreepBuilder';
+import { BodyPartLimit, BodyTier, CreepType } from './CreepBuilder';
 import { Empire } from './Empire';
 import {
   BuildingPlansPacked,
@@ -67,6 +67,9 @@ export interface SpawnQueueItem {
 
   /** Soft limit for a single body part */
   limit?: BodyPartLimit;
+
+  /** Tier so body can be sized according to the boosts it'll be getting */
+  tier?: BodyTier;
 
   /** Process to suspend for 1 tick upon spawning since creep won't be available until next tick */
   suspendProc?: string;
@@ -383,7 +386,7 @@ export class Colony {
     name: string,
     priority: number,
     suspendProc?: string,
-    opts: { limit?: BodyPartLimit } = {}
+    opts: { limit?: BodyPartLimit; tier?: BodyTier } = {}
   ): void {
     if (!this.checkSpawnQueue(key)) {
       this.memory.spawnQueue.push({
@@ -393,6 +396,7 @@ export class Colony {
         priority,
         suspendProc,
         limit: opts.limit,
+        tier: opts.tier,
         _tick: Game.time,
       });
     }

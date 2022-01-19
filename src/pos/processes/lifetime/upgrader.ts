@@ -1,5 +1,6 @@
 import { config } from 'config';
 import { packId, packPos, unpackId } from 'utils/packrat';
+import { normalizePos } from 'utils/roomPosition';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
 import { PickupProcessData } from '../actions/pickup';
@@ -132,9 +133,19 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
       return this.colony!.controllerLink;
     }
 
+    const creep = this.creep()!;
     const container = this.colony!.controllerContainer;
 
     if (container instanceof StructureContainer) {
+      // Try to steal energy from an adjacent creep if we'll have to move
+      if (
+        !creep.pos.isNearTo(container.pos) &&
+        this.stealFromNeighbor(creep, container)
+      ) {
+        this.data.state = 'work';
+        delete this.data.target;
+        return;
+      }
       return container;
     }
 
@@ -147,6 +158,16 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
         ) as Resource<RESOURCE_ENERGY> | undefined;
 
       if (dropped) {
+        // Try to steal energy from an adjacent creep if we'll have to move
+        if (
+          !creep.pos.isNearTo(dropped.pos) &&
+          this.stealFromNeighbor(creep, dropped)
+        ) {
+          this.data.state = 'work';
+          delete this.data.target;
+          return;
+        }
+
         return dropped;
       }
     }
@@ -156,5 +177,40 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
 
   findWorkTarget(): WorkTarget | undefined {
     return this.room()?.controller;
+  }
+
+  stealFromNeighbor(creep: Creep, target: _HasRoomPosition): boolean {
+    for (const name of this.colony!.census.get().UPGRADER) {
+      if (name === creep.name) continue;
+      const crp = Game.creeps[name];
+      const range = creep.pos.getRangeTo(target);
+
+      if (
+        crp.store.getUsedCapacity(RESOURCE_ENERGY) >
+          crp.getActiveBodyparts(WORK) * 2 + creep.getActiveBodyparts(WORK) &&
+        crp.pos.getRangeTo(target) < range &&
+        crp.pos.isNearTo(creep)
+      ) {
+        // Have this creep transfer to us.
+        // Leave enough for it to use this tick + 1 so it can upgrade and withdraw next tick
+        new RoomVisual(creep.pos.roomName).circle(creep.pos.x, creep.pos.y, {
+          fill: 'transparent',
+          stroke: 'yellow',
+          strokeWidth: 0.1,
+          radius: 0.55,
+        });
+
+        crp.transfer(
+          creep,
+          RESOURCE_ENERGY,
+          crp.store.getUsedCapacity(RESOURCE_ENERGY) -
+            crp.getActiveBodyparts(WORK) * 2
+        );
+
+        return true;
+      }
+    }
+
+    return false;
   }
 }

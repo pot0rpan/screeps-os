@@ -10,7 +10,7 @@ import {
   ColonyBudgetPriority,
 } from 'classes/Budget';
 import { LifetimeTransporterProcessData } from '../lifetime/transporter';
-import { cacheInHeap } from 'utils/cache';
+import { cacheForTicks, cacheInHeap } from 'utils/cache';
 import { creepsNeeded } from 'utils/calculations/bodyParts';
 
 export interface ControllerManagementProcessData extends ColonySubProcessData {
@@ -44,9 +44,7 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     let priority: ColonyBudgetPriority = BUDGET_PRIORITY_NORMAL;
     if (Memory.rooms[this.colony.roomName]?.defcon?.level) {
       priority = BUDGET_PRIORITY_NONE;
-    } else if (this.colony.rcl === 8) {
-      priority = BUDGET_PRIORITY_LOW;
-    } else if (this.colony.constructionSites.length) {
+    } else if (this.colony.rcl === 8 || this.colony.constructionSites.length) {
       priority = BUDGET_PRIORITY_LOW;
     } else {
       priority = BUDGET_PRIORITY_HIGH;
@@ -61,9 +59,12 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
         this.name + 'upgrader',
         'U',
         'upgrader',
-        config.priority.UPGRADER - this.data.upgraders.length * 3,
+        config.priority.UPGRADER - this.data.upgraders.length * 2,
         this.name,
-        { limit: [WORK, upgradePartsRemaining] }
+        {
+          limit: [WORK, upgradePartsRemaining],
+          tier: this.colony.rcl < 3 ? -1 : 0,
+        }
       );
 
       if (creepName) {
@@ -84,22 +85,30 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     }
 
     const shouldSpawn =
-      !this.colony.controllerLink &&
-      this.carryPartsNeeded(
-        Math.max(this.upgradesPerTick(), this.getBudget('CONTROLLER')),
-        this.data.transporters,
-        this.colony.storage,
-        this.colony.controllerContainer
-      );
+      !this.colony.controllerLink && this.data.upgraders.length;
+
+    const shouldSpawnBalanced =
+      this.colony.rcl < config.constructionRcls[STRUCTURE_ROAD];
+
+    const carryPartsNeeded = shouldSpawn
+      ? this.carryPartsNeeded(
+          Math.max(this.upgradesPerTick(), this.getBudget('CONTROLLER')),
+          this.data.transporters,
+          this.colony.storage,
+          this.colony.controllerContainer,
+          { carryRatio: shouldSpawnBalanced ? 1 : 2 }
+        )
+      : 0;
 
     // Spawn transporter if needed
-    if (shouldSpawn) {
+    if (shouldSpawn && carryPartsNeeded > 0) {
       const creepName = this.spawnCreep(
         this.name + 'transporter',
         'T',
         'transporter',
         config.priority.TRANSPORTER - this.data.transporters.length * 3,
-        this.name
+        this.name,
+        { limit: [CARRY, carryPartsNeeded], tier: shouldSpawnBalanced ? -1 : 0 }
       );
 
       if (creepName) {
@@ -132,8 +141,19 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
 
   /** Remaining upgrade parts to use full budget */
   private upgradePartsNeeded(): number {
-    // TODO: Count actual max based on positions around container
-    if (this.data.upgraders.length >= 4) return 0;
+    const maxPositions = cacheForTicks(
+      this.name + 'upgradePartsNeeded',
+      500,
+      () =>
+        (this.colony!.controllerLink
+          ? this.colony!.controllerLink.pos.getAdjacentPositions(3)
+          : this.colony!.controllerContainer instanceof StructureContainer
+          ? this.colony!.controllerContainer.pos.getAdjacentPositions(3)
+          : this.colony!.controller.pos.getAdjacentPositions(3)
+        ).filter(pos => pos.inRangeTo(this.colony!.controller, 3)).length
+    );
+
+    if (this.data.upgraders.length >= maxPositions) return 0;
 
     // Handle RCL 8, only need 15 parts
     if (this.colony!.rcl === 8) {

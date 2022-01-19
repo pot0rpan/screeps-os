@@ -23,6 +23,7 @@ interface BodyOpts {
 }
 
 export interface BodyType {
+  [-1]?: BodyOpts;
   0: BodyOpts;
   1?: BodyOpts;
   2?: BodyOpts;
@@ -32,10 +33,13 @@ export interface BodyType {
 
 export type BodyPartLimit = [BodyPartConstant, number];
 
-type Tiers = 0 | 1 | 2 | 3;
+export type BodyTier = -1 | 0 | 1 | 2 | 3;
 
 const bodies: { [type in CreepType]: BodyType } = {
   harvester: {
+    [-1]: {
+      pattern: [WORK, WORK, MOVE],
+    },
     0: {
       pattern: [WORK, WORK, MOVE],
       suffix: [CARRY],
@@ -50,12 +54,18 @@ const bodies: { [type in CreepType]: BodyType } = {
     ordered: true,
   },
   transporter: {
+    [-1]: {
+      pattern: [CARRY, MOVE],
+    },
     0: {
       pattern: [CARRY, CARRY, MOVE],
     },
     ordered: true,
   },
   builder: {
+    [-1]: {
+      pattern: [WORK, CARRY, MOVE],
+    },
     0: {
       pattern: [WORK, CARRY, CARRY, MOVE],
       suffix: [MOVE],
@@ -64,10 +74,14 @@ const bodies: { [type in CreepType]: BodyType } = {
     ordered: true,
   },
   upgrader: {
-    0: {
+    [-1]: {
       pattern: [WORK, WORK, MOVE],
       suffix: [CARRY],
       sizeLimit: 12,
+    },
+    0: {
+      pattern: [WORK, WORK, WORK, WORK, CARRY, MOVE, MOVE],
+      sizeLimit: 6,
     },
     ordered: true,
   },
@@ -125,7 +139,7 @@ export class CreepBuilder {
     energy: number,
     /** Soft limit for a single body part type, rounds up to favor > limit over < limit */
     limit?: BodyPartLimit,
-    tier: Tiers = 0
+    tier: BodyTier = 0
   ): { body: BodyPartConstant[]; cost: number } {
     return cacheInHeap(type + energy + limit + tier, () => {
       const defaults: Partial<BodyType[typeof tier]> = {
