@@ -1,4 +1,4 @@
-import { packPos, unpackPos } from 'utils/packrat';
+import { packPos, unpackId, unpackPos } from 'utils/packrat';
 import { ProcessType } from '..';
 import { HarvestProcessData } from '../actions/harvest';
 import { MoveProcessData } from '../actions/move';
@@ -26,6 +26,17 @@ export class LifetimeMineralHarvesterProcess extends LifetimeProcess<LifetimeMin
     }
 
     if (creep.spawning) {
+      return;
+    }
+
+    // If mineral is out, it's gonna be ~50k ticks
+    if (
+      !Game.getObjectById(unpackId<Mineral>(this.data.mineral))?.mineralAmount
+    ) {
+      creep.say('peace');
+      creep.suicide();
+      this.handleCreepDeath();
+      this.complete = true;
       return;
     }
 
