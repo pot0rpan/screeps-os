@@ -413,14 +413,14 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
         ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) > 0
       );
 
-      if (!extensions.length) return;
-
-      // findClosest won't work in other room, handle that
-      if (creep.pos.roomName === this.colony!.roomName) {
-        target = creep.pos.findClosestByRange(extensions)!;
-      } else {
-        // TODO: Do better
-        target = _.sample(extensions);
+      if (extensions.length) {
+        // findClosest won't work in other room, handle that
+        if (creep.pos.roomName === this.colony!.roomName) {
+          target = creep.pos.findClosestByRange(extensions)!;
+        } else {
+          // TODO: Do better
+          target = _.sample(extensions);
+        }
       }
 
       if (!target) {
