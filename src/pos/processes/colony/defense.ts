@@ -465,8 +465,14 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     let limit: number | undefined = undefined;
     const hostiles = Game.rooms[roomName]?.findHostiles();
     if (hostiles) {
-      limit = Math.ceil(
-        (getMaxDamage(hostiles) + getMaxHeal(hostiles)) / ATTACK_POWER
+      // Set limit to above what we need to kill the invaders
+      // since this doesn't take tough or leading move parts into account,
+      // but it's good enough since Assassins retreat to heal if needed
+      limit = Math.round(
+        1.3 *
+          Math.ceil(
+            (getMaxDamage(hostiles) + getMaxHeal(hostiles)) / ATTACK_POWER
+          )
       );
     }
 
