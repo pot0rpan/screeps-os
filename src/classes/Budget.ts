@@ -217,7 +217,9 @@ export class Budget {
   public getBudgets(): ColonyBudgets {
     return cacheInTick(this.colony.roomName + '_budget_getBudgets', () => {
       const energyPerTick = Math.max(
-        this.getAdjustedTotalEnergy() - this.energyUsedSpawning(),
+        Math.round(
+          this.getAdjustedTotalEnergy() - this.energyUsedSpawning() * 1.1
+        ),
         0
       );
 
