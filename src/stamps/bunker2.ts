@@ -89,6 +89,7 @@ const road: BunkerPlan[] = [
   { dx: 5, dy: 3 },
 ];
 
+// 33 Inside bunker
 const extension: BunkerPlan[] = [
   // Top left
   { dx: -3, dy: -1 },
@@ -133,18 +134,36 @@ const extension: BunkerPlan[] = [
   { dx: 4, dy: -1 },
 ];
 
+// 27 around bunker perimeter, not protected by ramparts
+// This brings total extension count up to 60 which is RCL 8 max
 const extension_extra: BunkerPlan[] = [
-  { dx: 0, dy: 5 },
   { dx: -5, dy: 0 },
-  { dx: 5, dy: 0 },
+  { dx: -6, dy: -1 },
+  { dx: -6, dy: -3 },
   { dx: -5, dy: -4 },
   { dx: -4, dy: -5 },
+  { dx: -3, dy: -6 },
+  { dx: -1, dy: -6 },
+  { dx: 1, dy: -6 },
+  { dx: 3, dy: -6 },
   { dx: 4, dy: -5 },
   { dx: 5, dy: -4 },
+  { dx: 6, dy: -3 },
+  { dx: 6, dy: -1 },
+  { dx: 5, dy: 0 },
+  { dx: 6, dy: 1 },
+  { dx: 6, dy: 3 },
   { dx: 5, dy: 4 },
   { dx: 4, dy: 5 },
+  { dx: 3, dy: 6 },
+  { dx: 1, dy: 6 },
+  { dx: 0, dy: 5 },
+  { dx: -1, dy: 6 },
+  { dx: -3, dy: 6 },
   { dx: -4, dy: 5 },
   { dx: -5, dy: 4 },
+  { dx: -6, dy: 3 },
+  { dx: -6, dy: 1 },
 ];
 
 // Ramparts just cover important structures, min cut walls are planned elsewhere
