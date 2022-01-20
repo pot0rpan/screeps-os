@@ -440,9 +440,16 @@ export class Traveler {
             Traveler.addCreepsToMatrix(room, matrix);
           }
         } else if (options.ignoreCreeps || roomName !== originRoomName) {
-          matrix = this.getStructureMatrix(room, options.freshMatrix);
+          matrix = this.getStructureMatrix(
+            room,
+            options.freshMatrix,
+            options.offRoad || options.ignoreRoads ? 3 : 1
+          );
         } else {
-          matrix = this.getCreepMatrix(room);
+          matrix = this.getCreepMatrix(
+            room,
+            options.offRoad || options.ignoreRoads ? 3 : 1
+          );
         }
 
         if (options.obstacles) {
@@ -642,7 +649,8 @@ export class Traveler {
 
   public static getStructureMatrix(
     room: Room,
-    freshMatrix?: boolean
+    freshMatrix?: boolean,
+    roadCost = 1
   ): CostMatrix {
     if (
       !this.structureMatrixCache[room.name] ||
@@ -653,7 +661,7 @@ export class Traveler {
       this.structureMatrixCache[room.name] = Traveler.addStructuresToMatrix(
         room,
         matrix,
-        1
+        roadCost
       );
     }
     return this.structureMatrixCache[room.name];
@@ -665,7 +673,7 @@ export class Traveler {
    * @returns {any}
    */
 
-  public static getCreepMatrix(room: Room) {
+  public static getCreepMatrix(room: Room, roadCost = 1) {
     if (
       !this.creepMatrixCache[room.name] ||
       Game.time !== this.creepMatrixTick[room.name]
@@ -673,7 +681,7 @@ export class Traveler {
       this.creepMatrixTick[room.name] = Game.time;
       this.creepMatrixCache[room.name] = Traveler.addCreepsToMatrix(
         room,
-        this.getStructureMatrix(room, true).clone()
+        this.getStructureMatrix(room, true, roadCost).clone()
       );
     }
     return this.creepMatrixCache[room.name];
@@ -921,8 +929,6 @@ Creep.prototype.travelToRoom = function (
     Object.assign(
       {
         range: 20,
-        ignoreCreeps: true,
-        ignoreRoads: true,
       },
       options
     )
