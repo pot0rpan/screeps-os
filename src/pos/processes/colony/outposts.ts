@@ -132,10 +132,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
       _.sum(this.colony!.creeps, creep => creep.body.length) * CREEP_SPAWN_TIME;
 
     // Downsize if needed if we're N% over max spawn time
-    if (
-      currentOutposts.length &&
-      currentSpawnTime - maxSpawnTime > maxSpawnTime * 0.2
-    ) {
+    if (currentOutposts.length && currentSpawnTime > maxSpawnTime * 0.8) {
       const worstRoom = _.min(
         currentOutposts,
         roomName =>

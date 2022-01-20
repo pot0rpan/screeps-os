@@ -12,7 +12,8 @@ declare global {
     getLinearRangeTo(pos: RoomPosition | _HasRoomPosition): number;
     findClosestWalkableRampart(
       colony: Colony,
-      ignoreCreeps?: string[]
+      ignoreCreeps?: string[],
+      bunkerOnly?: boolean
     ): StructureRampart | undefined;
     isNearEdge(distance?: number): boolean;
     isWalkable(ignoreCreeps?: string[] | boolean): boolean;
@@ -92,10 +93,16 @@ export default (() => {
 
   RoomPosition.prototype.findClosestWalkableRampart = function (
     colony: Colony,
-    ignoreCreeps = []
+    ignoreCreeps = [],
+    bunkerOnly = false
   ) {
     for (const rampart of colony.ramparts) {
-      if (rampart.isWalkable(ignoreCreeps)) return rampart;
+      if (
+        rampart.isWalkable(ignoreCreeps) &&
+        (!bunkerOnly || colony.roomPlanner.bunkerCenter!.inRangeTo(rampart, 4))
+      ) {
+        return rampart;
+      }
     }
 
     return;

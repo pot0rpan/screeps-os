@@ -1,19 +1,9 @@
 import { pursueAttack } from 'utils/combat';
-import { packId, packPos, unpackId, unpackPos } from 'utils/packrat';
+import { packId, packPos } from 'utils/packrat';
 import { ProcessType } from '..';
-import { MoveProcessData } from '../actions/move';
 import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
-export interface LifetimeDefenderProcessData extends LifetimeProcessData {
-  /** Packed target rampart pos if available, otherwise hostile creep pos */
-  targetPos?: string;
-
-  /** Is targetPos a rampart or the creep's pos? */
-  posType?: 'creep' | 'rampart';
-
-  /** Packed hostile creep ID we're pursuing */
-  target?: string;
-}
+export interface LifetimeDefenderProcessData extends LifetimeProcessData {}
 
 export class LifetimeDefenderProcess extends LifetimeProcess<LifetimeDefenderProcessData> {
   type: ProcessType = 'DEFENDER';
@@ -37,76 +27,27 @@ export class LifetimeDefenderProcess extends LifetimeProcess<LifetimeDefenderPro
 
     if (!hostile) return;
 
-    this.data.target = packId(hostile.id);
-
-    const closestRampart = creep.pos.findClosestWalkableRampart(this.colony, [
-      creep.name,
-    ]);
+    const closestRampart = creep.pos.findClosestWalkableRampart(
+      this.colony,
+      [creep.name],
+      true
+    );
 
     if (closestRampart) {
-      this.data.targetPos = packPos(closestRampart.pos);
-      this.data.posType = 'rampart';
-
-      if (creep.pos.isEqualTo(closestRampart.pos)) {
-        if (creep.pos.isNearTo(hostile)) {
-          creep.attack(hostile);
-        }
+      if (creep.pos.isNearTo(hostile)) {
+        creep.attack(hostile);
       } else {
-        this.fork<MoveProcessData>(
-          'MOVE',
-          this.name + '-MOVE',
-          this.priority - 2,
-          {
-            creep: creep.name,
-            pos: packPos(closestRampart.pos),
-            opts: { range: 0 },
-          }
-        );
+        creep.say('👀', true);
+      }
+
+      if (!creep.pos.isEqualTo(closestRampart.pos)) {
+        creep.travelTo(closestRampart, { range: 0 });
       }
 
       return;
     }
 
     // No ramparts, just pursue and attack
-    this.data.targetPos = packPos(hostile.pos);
-    this.data.posType = 'creep';
-
     pursueAttack(creep, hostile);
-  }
-
-  validateTask(taskType: ProcessType): boolean {
-    const hostile = Game.getObjectById(unpackId<Creep>(this.data.target!));
-    if (!hostile) return false;
-
-    if (taskType === 'MOVE') {
-      const targetPos = unpackPos(this.data.targetPos!);
-
-      if (this.data.posType === 'creep') {
-        // Check if creep moved
-        if (!hostile.pos.isEqualTo(targetPos)) {
-          return false;
-        }
-      } else if (this.data.posType === 'rampart') {
-        // Make sure rampart still exists
-        if (
-          !targetPos
-            .lookFor(LOOK_STRUCTURES)
-            .find(struct => struct.structureType === STRUCTURE_RAMPART)
-        ) {
-          return false;
-        }
-
-        // Make sure it's still available
-        if (
-          targetPos
-            .lookFor(LOOK_CREEPS)
-            .find(creep => creep.name !== this.data.creep)
-        ) {
-          return false;
-        }
-      }
-    }
-
-    return true;
   }
 }
