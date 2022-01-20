@@ -653,18 +653,16 @@ export class Traveler {
     roadCost = 1
   ): CostMatrix {
     if (
-      !this.structureMatrixCache[room.name] ||
-      (freshMatrix && Game.time !== this.structureMatrixTick[room.name])
+      !this.structureMatrixCache[room.name + roadCost] ||
+      (freshMatrix &&
+        Game.time !== this.structureMatrixTick[room.name + roadCost])
     ) {
-      this.structureMatrixTick[room.name] = Game.time;
+      this.structureMatrixTick[room.name + roadCost] = Game.time;
       let matrix = new PathFinder.CostMatrix();
-      this.structureMatrixCache[room.name] = Traveler.addStructuresToMatrix(
-        room,
-        matrix,
-        roadCost
-      );
+      this.structureMatrixCache[room.name + roadCost] =
+        Traveler.addStructuresToMatrix(room, matrix, roadCost);
     }
-    return this.structureMatrixCache[room.name];
+    return this.structureMatrixCache[room.name + roadCost];
   }
 
   /**
