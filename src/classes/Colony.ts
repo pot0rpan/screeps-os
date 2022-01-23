@@ -1,4 +1,4 @@
-import { cacheInTick } from 'utils/cache';
+import { cacheForTicks, cacheInTick } from 'utils/cache';
 import { isSim } from 'utils';
 import { Budget, ColonyBudgetPriorities } from './Budget';
 import { BodyPartLimit, BodyTier, CreepType } from './CreepBuilder';
@@ -184,10 +184,32 @@ export class Colony {
   }
 
   public get extensions(): StructureExtension[] {
-    return this.room.find(FIND_MY_STRUCTURES, {
-      filter: struct =>
-        struct.structureType === STRUCTURE_EXTENSION && struct.isActive(),
+    const ids = cacheForTicks(this + '_extensions__ids', 20, () => {
+      const plans = this.roomPlanner.plans?.extension || [];
+      const ids: Id<StructureExtension>[] = [];
+
+      for (const pos of plans) {
+        const ext = pos
+          .lookFor(LOOK_STRUCTURES)
+          .find(
+            struct =>
+              struct.structureType === STRUCTURE_EXTENSION && struct.isActive()
+          ) as StructureExtension | undefined;
+
+        if (ext) ids.push(ext.id);
+      }
+
+      return ids;
     });
+
+    const extensions: StructureExtension[] = [];
+
+    for (const id of ids) {
+      const ext = Game.getObjectById(id);
+      if (ext) extensions.push(ext);
+    }
+
+    return extensions;
   }
 
   public get storage(): StructureStorage | RoomPosition | undefined {
