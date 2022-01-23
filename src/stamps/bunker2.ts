@@ -23,8 +23,8 @@ const tower: BunkerPlan[] = [
 
 const spawn: BunkerPlan[] = [
   { dx: 0, dy: -1 },
-  { dx: -1, dy: 0 },
   { dx: 1, dy: 0 },
+  { dx: -1, dy: 0 },
 ];
 
 const lab: BunkerPlan[] = [
