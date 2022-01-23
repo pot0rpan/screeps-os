@@ -33,7 +33,7 @@ export type BuildingPlansRcl = {
 
 /** Parses 'min,max' string into object */
 export function parsePlansRcl(minMax: string): { min?: number; max?: number } {
-  const parts = minMax.split(',');
+  const parts = minMax?.split(',');
   return {
     min: parseInt(parts[0]) || undefined,
     max: parseInt(parts[1]) || undefined,
@@ -245,8 +245,8 @@ export class RoomPlanner {
 
     /** Base center only pathable by spawning, so start above center spawn */
     const startPos = new RoomPosition(
-      bunkerCenter.x + 1,
-      bunkerCenter.y - 2,
+      bunkerCenter.x,
+      bunkerCenter.y - 3,
       bunkerCenter.roomName
     );
 
@@ -310,12 +310,32 @@ export class RoomPlanner {
         continue;
       }
 
-      if (!this.plans!.road!.find(plan => plan.isEqualTo(pos))) {
+      const isDuplicate = this.plans!.road!.find(plan => plan.isEqualTo(pos));
+      const plansRclKey = STRUCTURE_ROAD + '_' + packPos(pos);
+
+      if (isDuplicate) {
+        if (
+          // If minRcl was provided
+          minRcl &&
+          // And there is an existing entry in plansRcl
+          this.plansRcl![plansRclKey] &&
+          // and the provided minRcl is lower than existing min
+          minRcl < (parsePlansRcl(this.plansRcl![plansRclKey]).min || Infinity)
+        ) {
+          this.plansRcl![plansRclKey] = serializePlansRcl(
+            minRcl,
+            this.plansRcl![plansRclKey]
+              ? parsePlansRcl(this.plansRcl![plansRclKey]).max
+              : undefined
+          );
+        }
+      } else {
+        // Not duplicate, place plan
         this.plans!.road!.push(pos);
 
+        // Update plansRcl
         if (minRcl) {
-          this.plansRcl![STRUCTURE_ROAD + '_' + packPos(pos)] =
-            serializePlansRcl(minRcl);
+          this.plansRcl![plansRclKey] = serializePlansRcl(minRcl);
         }
       }
     }
