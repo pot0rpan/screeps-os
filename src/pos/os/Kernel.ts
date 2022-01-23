@@ -190,7 +190,7 @@ export class Kernel {
       if (Memory.POS.throw) {
         throw e;
       } else {
-        this.logger.error(e);
+        this.logger.error(e, e instanceof Error ? e.stack : undefined);
       }
     }
 
