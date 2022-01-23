@@ -21,6 +21,9 @@ export interface OutpostsManagementProcessData extends ColonySubProcessData {
 
   /** Names of all rooms within 2 of main colony room */
   candidates?: string[];
+
+  /** Last tick we added or removed an outpost */
+  lastExpansionTick?: number;
 }
 
 /** Handles claiming and abandoning all outposts for a single colony */
@@ -30,7 +33,12 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   private NUM_SCOUTS = 1;
   private MIN_SCORE_LOW_RCL = 10;
   private MIN_SCORE_HIGH_RCL = 5;
-  private RESCORE_OUTPOST = 5; // 5000;
+  private RESCORE_OUTPOST = 1000;
+  private EXPANSION_THROTTLE_TICKS = 2000; // Should be >1500 to account for spawn time needs before next expansion decision
+  /** Abandon worst outpost if current spawn time is > N% of total available */
+  private ABANDON_SPAWN_TIME_RATIO = 0.95;
+  /** Find new outpost if current spawn time + outpost spawn time is < N% of total available */
+  private EXPAND_SPAWN_TIME_RATIO = 0.85;
 
   run() {
     // Stop process if colony ended
@@ -58,9 +66,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
     this.spawnScouts();
 
     // Handle expansion
-    if (isNthTick(50)) {
-      this.handleExpansion();
-    }
+    this.handleExpansion();
 
     // Visualize scout data
     this.mapVisuals();
@@ -125,6 +131,13 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   }
 
   private handleExpansion(): void {
+    if (
+      this.data.lastExpansionTick &&
+      Game.time - this.data.lastExpansionTick < this.EXPANSION_THROTTLE_TICKS
+    ) {
+      return;
+    }
+
     const currentOutposts = Memory.POS.colonies[this.colony!.roomName].outposts;
 
     const maxSpawnTime = this.colony!.spawns.length * CREEP_LIFE_TIME;
@@ -132,7 +145,10 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
       _.sum(this.colony!.creeps, creep => creep.body.length) * CREEP_SPAWN_TIME;
 
     // Downsize if needed if we're N% over max spawn time
-    if (currentOutposts.length && currentSpawnTime > maxSpawnTime * 0.8) {
+    if (
+      currentOutposts.length &&
+      currentSpawnTime > maxSpawnTime * this.ABANDON_SPAWN_TIME_RATIO
+    ) {
       const worstRoom = _.min(
         currentOutposts,
         roomName =>
@@ -142,6 +158,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
 
       if (typeof worstRoom === 'string') {
         this.colony!.removeOutpost(worstRoom);
+        this.data.lastExpansionTick = Game.time;
       }
 
       return;
@@ -174,6 +191,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
 
     if (bestRoom) {
       this.colony!.addOutpost(bestRoom);
+      this.data.lastExpansionTick = Game.time;
     }
     return;
   }
@@ -223,7 +241,8 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
     const currentSpawnTime =
       _.sum(this.colony!.creeps, creep => creep.body.length) * CREEP_SPAWN_TIME;
     const maxSpawnTime = this.colony!.spawns.length * CREEP_LIFE_TIME;
-    const remainingSpawnTime = maxSpawnTime * 0.9 - currentSpawnTime; // Leave a small buffer
+    const remainingSpawnTime =
+      maxSpawnTime * this.EXPAND_SPAWN_TIME_RATIO - currentSpawnTime; // Leave a small buffer
 
     const sortedByEnergy = scored.sort(
       (a, b) => b.energyPerTick - a.energyPerTick
@@ -257,14 +276,13 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
       case 2:
       case 3:
       case 4:
-        return 3;
       case 5:
       case 6:
         return 4;
       case 7:
-        return 5;
+        return 6;
       case 8:
-        return 7;
+        return 8;
     }
 
     return 0;
