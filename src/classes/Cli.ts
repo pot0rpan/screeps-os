@@ -19,12 +19,14 @@ export class Cli {
       prev = rcls[i];
     }
 
-    const rows = data.map((d, i) => [
+    const rows: any[] = data.map((d, i) => [
       i + 1,
       d.fromPrevious,
       d.fromFirst,
       d.tick,
     ]);
+
+    rows.push(['current', Game.time - prev, Game.time - first, Game.time]);
 
     return table(rows, ['RCL', 'From previous', 'From first', 'Tick']);
   }
