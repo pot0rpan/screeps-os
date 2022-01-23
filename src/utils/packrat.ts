@@ -37,8 +37,42 @@
  *
  */
 
-import { isPserver } from 'utils';
 import { Codec } from './utf15';
+
+let _packedIdLength = 0;
+
+function packedIdLength(): number {
+  function _getIdLength(): number {
+    for (const id in Game.constructionSites) {
+      const site = Game.getObjectById(id as Id<ConstructionSite>);
+      if (site) return site.id.length;
+    }
+
+    for (const name in Game.creeps) {
+      const creep = Game.creeps[name];
+      if (creep) return creep.id.length;
+    }
+
+    for (const id in Game.structures) {
+      const struct = Game.getObjectById(id as Id<Structure>);
+      if (struct) return struct.id.length;
+    }
+
+    // Throw error in hopes that maybe next tick there will be a game object to use
+    throw new Error(
+      '[utf15 _getIdLength()] Could not calculate ID length, no game objects available'
+    );
+  }
+
+  function _getPackedIdLength(): number {
+    return packId('f'.repeat(_getIdLength())).length;
+  }
+
+  if (!_packedIdLength) {
+    _packedIdLength = _getPackedIdLength();
+  }
+  return _packedIdLength;
+}
 
 /* tslint:disable no-bitwise prefer-for-of */
 
@@ -84,29 +118,14 @@ function uint16ArrayToHex(array: Uint16Array): string {
   return hex.join('');
 }
 
+const id_codec = new Codec({ depth: 4, array: 1 });
+
 /**
  * Convert a standard 24-character hex id in screeps to a compressed UTF-16 encoded string of length 6.
  *
  * Benchmarking: average of 500ns to execute on shard2 public server, reduce stringified size by 75%
  */
-export function packId_old(id: string): string {
-  if (isPserver()) return id;
-
-  return (
-    String.fromCharCode(parseInt(id.substr(0, 4), 16)) +
-    String.fromCharCode(parseInt(id.substr(4, 4), 16)) +
-    String.fromCharCode(parseInt(id.substr(8, 4), 16)) +
-    String.fromCharCode(parseInt(id.substr(12, 4), 16)) +
-    String.fromCharCode(parseInt(id.substr(16, 4), 16)) +
-    String.fromCharCode(parseInt(id.substr(20, 4), 16))
-  );
-}
-
-const id_codec = new Codec({ depth: 4, array: 1 });
-
 export function packId(id: string): string {
-  if (isPserver() || id.length !== 24) return id;
-
   const values: number[] = []; // array of hex numbers
 
   for (let i = 0, len = id.length; i < len; ++i) {
@@ -122,30 +141,7 @@ export function packId(id: string): string {
  *
  * Benchmarking: average of 1.3us to execute on shard2 public server
  */
-export function unpackId_old<T extends _HasId>(packedId: string): Id<T> {
-  if (isPserver()) return packedId as Id<T>;
-
-  let id = '';
-  let current: number;
-  for (let i = 0; i < 6; ++i) {
-    current = packedId.charCodeAt(i);
-    id += (current >>> 8).toString(16).padStart(2, '0'); // String.padStart() requires es2017+ target
-    id += (current & 0xff).toString(16).padStart(2, '0');
-  }
-
-  // Special cases, because they get mangled in memory somehow :(
-  switch (id) {
-    // shard2/W21N27 mineral
-    case '59f1c0d57d0b3d79fffd0b52':
-      return '59f1c0d57d0b3d79de5f0b52' as Id<T>;
-  }
-
-  return id as Id<T>;
-}
-
 export function unpackId<T extends _HasId>(packedId: string): Id<T> {
-  if (isPserver()) return packedId as Id<T>;
-
   let dec = id_codec.decode(packedId);
   if (!Array.isArray(dec)) dec = [dec];
   const decoded_id = dec.reduce((acc, x) => acc + x.toString(16), '');
@@ -171,18 +167,8 @@ export function packIdList(ids: string[]): string {
  *
  * Benchmarking: average of 1.2us per id to execute on shard2 public server.
  */
-export function unpackIdList_old<T extends _HasId>(packedIds: string): Id<T>[] {
-  const length = isPserver() ? 15 : 6;
-
-  const ids: Id<T>[] = [];
-  for (let i = 0; i < packedIds.length; i += length) {
-    ids.push(unpackId<T>(packedIds.substr(i, length)));
-  }
-  return ids;
-}
-
 export function unpackIdList<T extends _HasId>(packedIds: string): Id<T>[] {
-  const length = isPserver() ? 15 : 8;
+  const length = packedIdLength();
 
   const ids: Id<T>[] = [];
   for (let i = 0; i < packedIds.length; i += length) {

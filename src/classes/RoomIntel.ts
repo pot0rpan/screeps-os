@@ -179,9 +179,9 @@ export class RoomIntel {
 
       // Return Source objects if we have vision
       if (room) {
-        return unpackIdList<Source>(this.memory.sources[0]).map(
-          id => Game.getObjectById(id) as Source
-        );
+        return unpackIdList<Source>(this.memory.sources[0])
+          .map(id => Game.getObjectById(id))
+          .filter(source => !!source) as Source[];
       }
 
       // Return protos if we don't have vision
