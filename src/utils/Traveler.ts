@@ -234,6 +234,7 @@ export class Traveler {
       if (ret.incomplete) {
         // uncommenting this is a great way to diagnose creep behavior issues
         console.log(`TRAVELER: incomplete path for ${creep.name}`);
+        if (Math.random() > 0.5) state.stuckCount = 0; // Fix never switching back to ignoring creeps once stuck
         color = 'red';
       }
 
@@ -443,12 +444,12 @@ export class Traveler {
           matrix = this.getStructureMatrix(
             room,
             options.freshMatrix,
-            options.offRoad || options.ignoreRoads ? 3 : 1
+            options.offRoad || options.ignoreRoads ? 2 : 1
           );
         } else {
           matrix = this.getCreepMatrix(
             room,
-            options.offRoad || options.ignoreRoads ? 3 : 1
+            options.offRoad || options.ignoreRoads ? 2 : 1
           );
         }
 
