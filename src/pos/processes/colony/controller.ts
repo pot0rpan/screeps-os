@@ -141,6 +141,11 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
 
   /** Remaining upgrade parts to use full budget */
   private upgradePartsNeeded(): number {
+    // Handle RCL 8, only need 15 parts
+    if (this.colony!.rcl === 8) {
+      return this.data.upgraders.length ? 0 : 15;
+    }
+
     const maxPositions = cacheForTicks(
       this.name + 'upgradePartsNeeded',
       500,
@@ -154,11 +159,6 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     );
 
     if (this.data.upgraders.length >= maxPositions) return 0;
-
-    // Handle RCL 8, only need 15 parts
-    if (this.colony!.rcl === 8) {
-      return this.data.upgraders.length ? 0 : 15;
-    }
 
     const partsNeeded = this.getBudget('CONTROLLER');
 
