@@ -1,5 +1,9 @@
 import { config } from 'config';
-import { BuildingPlans, parsePlansRcl } from 'classes/RoomPlanner';
+import {
+  BuildingPlans,
+  BuildingPlansRcl,
+  parsePlansRcl,
+} from 'classes/RoomPlanner';
 import { ProcessType } from '..';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 import { LifetimeBuilderProcessData } from '../lifetime/builder';
@@ -53,7 +57,10 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
 
     // Visualize plans if flag set
     if (shouldVisualize) {
-      this.visualizePlans(this.colony.roomPlanner.plans ?? {});
+      this.visualizePlans(
+        this.colony.roomPlanner.plans || {},
+        this.colony.roomPlanner.plansRcl || {}
+      );
       this.suspend = false;
     }
 
@@ -159,10 +166,11 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
         case structureType === STRUCTURE_EXTRACTOR && this.colony!.rcl < 6:
         case structureType === STRUCTURE_TERMINAL && this.colony!.rcl < 6:
         case structureType === STRUCTURE_LAB && this.colony!.rcl < 6:
-        case structureType === STRUCTURE_FACTORY && this.colony!.rcl < 7:
-        case structureType === STRUCTURE_OBSERVER && this.colony!.rcl < 8:
-        case structureType === STRUCTURE_NUKER && this.colony!.rcl < 8:
-        case structureType === STRUCTURE_POWER_SPAWN && this.colony!.rcl < 8:
+        case structureType === STRUCTURE_FACTORY /* && this.colony!.rcl < 7 */:
+        case structureType === STRUCTURE_OBSERVER /* && this.colony!.rcl < 8 */:
+        case structureType === STRUCTURE_NUKER /* && this.colony!.rcl < 8 */:
+        case structureType ===
+          STRUCTURE_POWER_SPAWN /* && this.colony!.rcl < 8 */:
         case structureType === STRUCTURE_WALL:
           continue;
       }
@@ -242,15 +250,28 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     }
   }
 
-  private visualizePlans(plans: BuildingPlans): void {
+  private visualizePlans(
+    plans: BuildingPlans,
+    plansRcl: BuildingPlansRcl
+  ): void {
     for (const structureType in plans) {
       for (const pos of plans[structureType as BuildableStructureConstant] ??
         []) {
-        new RoomVisual(pos.roomName).structure(
+        const visual = new RoomVisual(pos.roomName);
+
+        visual.structure(
           pos.x,
           pos.y,
           structureType as BuildableStructureConstant
         );
+
+        const plansRclKey = structureType + '_' + packPos(pos);
+        if (plansRcl[plansRclKey]) {
+          const { min } = parsePlansRcl(plansRcl[plansRclKey]);
+          if (min) {
+            visual.text('' + min, pos.x, pos.y + 0.125, { font: 0.4 });
+          }
+        }
       }
     }
   }
