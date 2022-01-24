@@ -177,10 +177,28 @@ export class ColonyProcess extends Process<ColonyProcessData> {
     x = 28;
     y = 1.8;
 
+    visual.text(
+      'Budget: ' +
+        this.colony.budget.getAdjustedTotalEnergy() +
+        ' (' +
+        this.colony.budget.getTotalEnergy() +
+        ')',
+      x,
+      1
+    );
+
+    visual.text(
+      'SPAWNING = ' + this.colony.budget.energyUsedSpawning().toFixed(1),
+      x,
+      y,
+      { color: '#bbb', font: 0.5 }
+    );
+
     const priorities = this.colony.budget.getBudgetPriorities();
     const budgets = this.colony.budget.getBudgets();
 
     for (const key in budgets) {
+      y += 0.7;
       visual.text(
         key +
           ': ' +
@@ -191,18 +209,7 @@ export class ColonyProcess extends Process<ColonyProcessData> {
         y,
         { color: '#bbb', font: 0.5 }
       );
-      y += 0.7;
     }
-
-    visual.text(
-      'Budget: ' +
-        this.colony.budget.getAdjustedTotalEnergy() +
-        ' (' +
-        this.colony.budget.getTotalEnergy() +
-        ')',
-      x,
-      1
-    );
 
     // Spawn Queue
     x = 36;

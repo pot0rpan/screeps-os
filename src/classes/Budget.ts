@@ -194,7 +194,7 @@ export class Budget {
   }
 
   /** Energy / tick spent spawning the current living creeps */
-  private energyUsedSpawning(): number {
+  public energyUsedSpawning(): number {
     return cacheForTicks(
       this.colony.roomName + '_budget_energyUsedSpawning',
       20,

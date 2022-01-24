@@ -85,6 +85,7 @@ export function exportStats(kernel: Kernel) {
         }
         roomStats.budget = colony.budget.getTotalEnergy();
         roomStats.adjBudget = colony.budget.getAdjustedTotalEnergy();
+        roomStats.spawningEnergy = colony.budget.energyUsedSpawning();
 
         // Other stuff
         roomStats.sources = colony.sources.length;
