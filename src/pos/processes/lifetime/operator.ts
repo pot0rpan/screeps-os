@@ -118,7 +118,7 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
           target: task.from,
           type: task.type,
           amount:
-            task.amount > creep.store.getFreeCapacity(task.type)
+            task.amount >= creep.store.getFreeCapacity(task.type)
               ? undefined
               : task.amount,
         }
