@@ -51,7 +51,7 @@ function maxResourceAmount(roomName: string, resourceType: string): number {
         .budget.targetEnergyStorage() + 100000
     );
   } else {
-    return 10000;
+    return 15000;
   }
 }
 

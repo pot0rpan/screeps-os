@@ -29,8 +29,8 @@ interface OperatorTask {
 export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorProcessData> {
   type: ProcessType = 'OPERATOR';
 
-  MIN_TERMINAL_ENERGY = 40000;
-  MAX_TERMINAL_ENERGY = 45000;
+  MIN_TERMINAL_ENERGY = 20000;
+  MAX_TERMINAL_ENERGY = 25000;
 
   run() {
     const creep = this.creep();
