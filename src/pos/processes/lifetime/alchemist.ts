@@ -2,6 +2,7 @@ import { config } from 'config';
 import { Kernel } from 'pos/os/Kernel';
 import { SerializedProcess } from 'pos/os/Process';
 import { packId, packPos, unpackId } from 'utils/packrat';
+import { getAnyStoreResource } from 'utils/store';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
 import { TransferProcessData } from '../actions/transfer';
@@ -92,7 +93,7 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
 
   private findTask(creep: Creep): AlchemistTask | undefined {
     // Don't start any new tasks if we may not be alive long enough to complete them
-    if ((creep.ticksToLive || 0) < 20) return;
+    if ((creep.ticksToLive || 0) < 50) return;
 
     let task: AlchemistTask | undefined = undefined;
 
@@ -108,6 +109,10 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
 
     if (!task) {
       task = this.findReactionTask();
+    }
+
+    if (!task && !Memory.rooms[this.colony!.roomName]?.defcon?.level) {
+      task = this.findScavengeTask();
     }
 
     return task;
@@ -235,6 +240,41 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
     }
 
     return;
+  }
+
+  private findScavengeTask(): AlchemistTask | undefined {
+    const getScavengeTask = (
+      ruinsOrTombstones: (Ruin | Tombstone)[]
+    ): AlchemistTask | undefined => {
+      for (const thing of ruinsOrTombstones) {
+        if (thing.store.getUsedCapacity()) {
+          const resourceType = getAnyStoreResource(thing.store);
+          if (
+            resourceType &&
+            (creep.ticksToLive || Infinity) > creep.pos.getRangeTo(thing) * 2.1
+          ) {
+            return {
+              from: [packId(thing.id)],
+              to: packId(this.terminal.id),
+              resourceType,
+              amount: Math.min(
+                thing.store.getUsedCapacity(resourceType),
+                creep.store.getFreeCapacity(resourceType)
+              ),
+            };
+          }
+        }
+      }
+
+      return;
+    };
+
+    const creep = this.creep()!;
+
+    return (
+      getScavengeTask(creep.room.find(FIND_RUINS)) ||
+      getScavengeTask(creep.room.find(FIND_TOMBSTONES))
+    );
   }
 
   private handleTask(creep: Creep, task: AlchemistTask): void {
