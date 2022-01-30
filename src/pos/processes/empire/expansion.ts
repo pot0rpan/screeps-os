@@ -35,16 +35,21 @@ export class ExpansionProcess extends Process {
 
     const bestRoomAnchor = this.findBestRoom();
 
-    if (bestRoomAnchor) {
-      this.logger.info('FOUND ROOM TO EXPAND TO:', bestRoomAnchor);
-      Game.map.visual.circle(bestRoomAnchor, { radius: 1, fill: '#ff00ff' });
-      new RoomVisual(bestRoomAnchor.roomName).circle(bestRoomAnchor, {
-        radius: 1,
-        fill: '#ff00ff',
-      });
-
-      // TODO
+    if (!bestRoomAnchor) {
+      if (!visualize) {
+        this.suspend = 200;
+      }
+      return;
     }
+
+    this.logger.info('FOUND ROOM TO EXPAND TO:', bestRoomAnchor);
+    Game.map.visual.circle(bestRoomAnchor, { radius: 1, fill: '#ff00ff' });
+    new RoomVisual(bestRoomAnchor.roomName).circle(bestRoomAnchor, {
+      radius: 1,
+      fill: '#ff00ff',
+    });
+
+    // TODO
   }
 
   shouldExpand(): boolean {
