@@ -67,7 +67,7 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
           'upgrader',
           'upgrade',
           upgradePartsRemaining
-        )[0];
+        ).find(boost => boost.tier === 3);
 
         if (boost) {
           tier = boost.tier;
