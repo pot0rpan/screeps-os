@@ -180,12 +180,13 @@ export class Alchemy {
     const tiersToCheck = [1, 3];
 
     for (const tier of tiersToCheck) {
+      const compound = compounds[3 - tier]; // t3 index 0, t2 index 1, t1 index 2
+
       boosts.push({
         tier: tier as 1 | 3,
-        compound: compounds[tier],
+        compound,
         maxParts: Math.floor(
-          (terminal.store[compounds[tier]] -
-            (reservedResources[compounds[tier]] || 0)) /
+          (terminal.store[compound] - (reservedResources[compound] || 0)) /
             LAB_BOOST_MINERAL
         ),
       });
