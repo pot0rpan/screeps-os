@@ -42,6 +42,7 @@ import { EmpireProcess } from './empire/empire';
 import { LifetimeAlchemistProcess } from './lifetime/alchemist';
 import { AlchemyManagementProcess } from './colony/alchemy';
 import { SquadsProcess } from './colony/squads';
+import { ExpansionProcess } from './empire/expansion';
 
 export type SystemProcessType = 'INIT';
 
@@ -54,7 +55,8 @@ export type ManagementProcessType =
   | 'OUTPOSTS_MGMT'
   | 'RESERVATION_MGMT'
   | 'EMPIRE'
-  | 'MARKET';
+  | 'MARKET'
+  | 'EXPANSION';
 
 export type ColonyProcessType =
   | 'COLONY'
@@ -129,6 +131,7 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   RESERVATION_MGMT: ReservationManagementProcess,
   EMPIRE: EmpireProcess,
   MARKET: MarketProcess,
+  EXPANSION: ExpansionProcess,
 
   // Basic
   MOVE: MoveProcess,

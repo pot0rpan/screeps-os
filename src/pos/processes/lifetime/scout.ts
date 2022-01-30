@@ -1,4 +1,5 @@
 import { RoomIntel } from 'classes/RoomIntel';
+import { cacheInHeap } from 'utils/cache';
 import { packPos } from 'utils/packrat';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
@@ -12,6 +13,8 @@ export interface LifetimeScoutProcessData extends LifetimeProcessData {
 
 export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessData> {
   type: ProcessType = 'SCOUT';
+
+  private MAX_SCOUT_DISTANCE = 8;
 
   run() {
     const creep = this.creep();
@@ -68,18 +71,40 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
     });
   }
 
+  private shouldWander(): boolean {
+    return cacheInHeap(this.colony?.roomName + '_shouldWander', () => {
+      const possibleOutposts =
+        (this.parent as OutpostsManagementProcess).data.candidates || [];
+
+      for (const roomName of possibleOutposts) {
+        if (!Memory.rooms[roomName]?.tick) return false;
+      }
+
+      return true;
+    });
+  }
+
   private getNextRoom(creep: Creep, lastRoom?: string): string | undefined {
-    const inRangeRooms =
+    const possibleOutposts =
       (this.parent as OutpostsManagementProcess).data.candidates ?? [];
 
-    const exits = Object.values(Game.map.describeExits(creep.room.name));
+    const exits = Object.values(Game.map.describeExits(creep.room.name)).filter(
+      roomName =>
+        Game.map.getRoomLinearDistance(this.colony!.roomName, roomName) <=
+        this.MAX_SCOUT_DISTANCE
+    );
+
     let possibleRooms: string[] = [];
 
     for (const roomName of exits) {
       const isColonyRoom = roomName === this.colony!.roomName;
 
       // Avoid rooms out of range
-      if (!isColonyRoom && !inRangeRooms.includes(roomName)) {
+      if (
+        !this.shouldWander() &&
+        !isColonyRoom &&
+        !possibleOutposts.includes(roomName)
+      ) {
         continue;
       }
 
@@ -108,7 +133,11 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
       possibleRooms = possibleRooms.filter(roomName => roomName !== lastRoom);
     }
 
-    // Go to random room
-    return _.sample(possibleRooms);
+    if (this.shouldWander()) {
+      return _.min(possibleRooms, roomName => Memory.rooms[roomName]?.tick);
+    } else {
+      // Go to random room
+      return _.sample(possibleRooms);
+    }
   }
 }

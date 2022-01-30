@@ -129,8 +129,12 @@ function blockablePixelsForRoom(roomName: string): CostMatrix {
 }
 
 // Visualize a given costMatrix globally
-function displayCostMatrix(costMatrix: CostMatrix, color = '#ff0000'): void {
-  const vis = new RoomVisual();
+function displayCostMatrix(
+  costMatrix: CostMatrix,
+  roomName?: string,
+  color = '#ff0000'
+): void {
+  const vis = new RoomVisual(roomName);
 
   let max = 1;
   for (let y = 0; y < 50; ++y) {
@@ -161,6 +165,16 @@ export function testDistanceTransform(roomName = 'sim') {
   displayCostMatrix(dt);
 }
 
-export function distanceTransform(roomName: string): CostMatrix {
-  return applyDistanceTransform(walkablePixelsForRoom(roomName));
+const dtCache: Partial<Record<string, CostMatrix>> = {};
+
+export function distanceTransform(
+  roomName: string,
+  visualize = false
+): CostMatrix {
+  if (!dtCache[roomName]) {
+    dtCache[roomName] = applyDistanceTransform(walkablePixelsForRoom(roomName));
+  }
+
+  if (visualize) displayCostMatrix(dtCache[roomName]!, roomName);
+  return dtCache[roomName]!;
 }

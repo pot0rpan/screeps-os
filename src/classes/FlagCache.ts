@@ -3,7 +3,8 @@ export type FlagTypes =
   | 'VISUALIZE_COLONY'
   | 'VISUALIZE_CONSTRUCTION'
   | 'VISUALIZE_LABS'
-  | 'VISUALIZE_OUTPOSTS';
+  | 'VISUALIZE_OUTPOSTS'
+  | 'VISUALIZE_EXPANSION';
 
 const flags: Record<FlagTypes, [ColorConstant, ColorConstant]> = {
   // Grey - room visuals
@@ -12,6 +13,7 @@ const flags: Record<FlagTypes, [ColorConstant, ColorConstant]> = {
   VISUALIZE_CONSTRUCTION: [COLOR_GREY, COLOR_ORANGE],
   VISUALIZE_LABS: [COLOR_GREY, COLOR_CYAN],
   VISUALIZE_OUTPOSTS: [COLOR_GREY, COLOR_PURPLE],
+  VISUALIZE_EXPANSION: [COLOR_GREY, COLOR_WHITE],
 };
 
 type FlagColorTable = Partial<

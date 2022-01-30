@@ -12,5 +12,12 @@ export class EmpireProcess extends Process {
       config.priority.MARKET,
       {}
     );
+
+    this.kernel.spawnProcessIfNotExists(
+      'EXPANSION',
+      'EXPANSION',
+      config.priority.EXPANSION,
+      {}
+    );
   }
 }

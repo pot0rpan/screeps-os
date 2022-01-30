@@ -1,6 +1,7 @@
 import { CreepBuilder } from 'classes/CreepBuilder';
 import { RoomIntel } from 'classes/RoomIntel';
 import { config } from 'config';
+import { cacheInHeap } from 'utils/cache';
 import { carryPartsNeeded } from './transportation';
 
 declare global {
@@ -104,4 +105,27 @@ function getTravelDistance(
   range = 1
 ): number {
   return PathFinder.search(from, { pos: to, range }).cost;
+}
+
+export function getReachableAdjacentRooms(roomName: string): string[] {
+  return cacheInHeap('getReachableAdjacentRooms_' + roomName, () => {
+    const exits = Object.values(Game.map.describeExits(roomName));
+
+    const rooms = new Set(exits);
+
+    for (const adjacentRoom of exits) {
+      for (const adjRoomName of Object.values(
+        Game.map.describeExits(adjacentRoom)
+      )) {
+        if (
+          adjRoomName !== roomName &&
+          Game.map.getRoomLinearDistance(roomName, adjRoomName) === 1
+        ) {
+          rooms.add(adjRoomName);
+        }
+      }
+    }
+
+    return [...rooms];
+  });
 }

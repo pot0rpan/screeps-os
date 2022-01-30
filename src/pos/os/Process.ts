@@ -50,7 +50,7 @@ export abstract class Process<T extends ProcessData = ProcessData> {
 
   constructor(proc: SerializedProcess, kernel: Kernel) {
     this.kernel = kernel;
-    this.logger = kernel.logger;
+    this.logger = new Logger(proc.name);
     this.name = proc.name;
     this.priority = proc.priority;
     this.suspend = proc.suspend;

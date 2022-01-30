@@ -42,6 +42,7 @@ const priority: {
 
   EMPIRE: 69,
   MARKET: 68,
+  EXPANSION: 68,
 
   FILLER: 67,
   OPERATOR: 66,

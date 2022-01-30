@@ -2,6 +2,9 @@ import { BuildingPlans } from 'classes/RoomPlanner';
 import { BunkerPlan } from './bunker';
 import { plans, StampPlans } from './bunker2';
 
+/** Max distance from center to edges, used for placement with distrance transform */
+export const BUNKER_SIZE = 6;
+
 function calculateRoomPosition(
   baseCenter: RoomPosition,
   plan: BunkerPlan
