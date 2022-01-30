@@ -927,7 +927,7 @@ Creep.prototype.travelToRoom = function (
     new RoomPosition(25, 25, roomName),
     Object.assign(
       {
-        range: 20,
+        range: 23,
       },
       options
     )

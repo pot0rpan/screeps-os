@@ -305,7 +305,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       return;
     }
 
-    // Spawn 1 assassin if this outpost has Invaders
+    // Spawn 1 assassin max for entire colony if this outpost has Invaders
     if (defconLevel === DEFCON_YELLOW) {
       this.handleAssassinSpawning(roomName, this.data.assassins.length < 1);
     }

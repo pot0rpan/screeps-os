@@ -13,6 +13,8 @@ export interface LifetimeAssassinProcessData extends LifetimeProcessData {
 
   /** Packed hostile pos to invalidate MOVE process */
   targetPos?: string;
+
+  state?: 'attack' | 'retreat';
 }
 
 export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinProcessData> {
@@ -31,24 +33,34 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
       return;
     }
 
-    // Retreat if needed, mostly for very low RCL
-    if (!creep.getActiveBodyparts(ATTACK)) {
-      creep.say('AHHHH');
+    if (!this.data.state) {
+      this.data.state = 'attack';
+    }
+
+    if (this.data.state === 'attack' && !creep.getActiveBodyparts(ATTACK)) {
+      this.data.state = 'retreat';
+    } else if (this.data.state === 'retreat' && creep.hits === creep.hitsMax) {
+      this.data.state = 'attack';
+    }
+
+    // Retreat to heal if needed
+    if (this.data.state === 'retreat') {
       creep.travelToRoom(this.colony.roomName);
+
+      if (creep.room.name === this.colony.roomName) {
+        creep.say('🤕', true);
+      } else {
+        creep.say('😨', true);
+      }
+
       if (creep.getActiveBodyparts(HEAL)) {
         creep.heal(creep);
       }
+
       return;
     }
 
-    if (
-      creep.room.name === this.colony.roomName &&
-      creep.hits < creep.hitsMax
-    ) {
-      creep.say('🤕');
-      creep.heal(creep);
-      return;
-    }
+    // Attack state if we reach this point
 
     // Move to target room
     if (creep.pos.roomName !== this.data.roomName) {
@@ -59,7 +71,7 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
         {
           creep: creep.name,
           pos: packPos(new RoomPosition(25, 25, this.data.roomName)),
-          opts: { range: 20 },
+          opts: { range: 24 },
         }
       );
       return;
@@ -68,7 +80,6 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
     const hostile = creep.pos.findClosestByRange(creep.room.findHostiles());
 
     if (!hostile) {
-      // TODO: Have assassins handle all outposts instead of only handling 1
       delete creep.room.memory.defcon;
 
       const injuredFriendly = creep.pos.findClosestByRange(FIND_MY_CREEPS, {
@@ -82,8 +93,28 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
           creep.travelTo(injuredFriendly, { range: 1 });
         }
       } else {
-        creep.say('peace');
-        creep.suicide();
+        for (const outpost of this.colony.outpostNames) {
+          if (Memory.rooms[outpost]?.defcon?.level) {
+            this.data.roomName = outpost;
+            break;
+          }
+        }
+
+        // Heal self, then wait for next outpost that comes under attack
+        if (creep.hits < creep.hitsMax && creep.getActiveBodyparts(HEAL)) {
+          creep.heal(creep);
+        } else {
+          // Don't block roads, move randomly until off a road
+          if (
+            creep.pos
+              .lookFor(LOOK_STRUCTURES)
+              .find(struct => struct.structureType === STRUCTURE_ROAD)
+          ) {
+            creep.move(Math.ceil(Math.random() * 8) as DirectionConstant);
+          } else {
+            this.suspend = 20;
+          }
+        }
       }
       return;
     }
