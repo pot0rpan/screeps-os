@@ -109,7 +109,7 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
       }
 
       // If not scouted yet, scout this one
-      if (!Memory.rooms[roomName]?.tick) {
+      if (!Memory.rooms[roomName]?.tick && !isColonyRoom) {
         return roomName;
       }
 
@@ -119,22 +119,18 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
 
     if (!possibleRooms.length) return;
 
-    // // Scout most stale one, giving colony room higher priority than recently scouted rooms
-    // // This keeps scouts from just bouncing and will instead return to colony room and scout a new room
-    // return _.min(
-    //   possibleRooms,
-    //   roomName =>
-    //     Memory.rooms[roomName].tick! -
-    //     (roomName === this.colony!.roomName ? 30 : 0)
-    // );
-
     // Filter out the previous room unless this room is a dead end and it's the only option
     if (possibleRooms.length > 1) {
       possibleRooms = possibleRooms.filter(roomName => roomName !== lastRoom);
     }
 
     if (this.shouldWander()) {
-      return _.min(possibleRooms, roomName => Memory.rooms[roomName]?.tick);
+      return _.min(
+        possibleRooms.length > 1
+          ? possibleRooms.filter(room => room !== this.colony!.roomName)
+          : possibleRooms,
+        roomName => Memory.rooms[roomName]?.tick
+      );
     } else {
       // Go to random room
       return _.sample(possibleRooms);
