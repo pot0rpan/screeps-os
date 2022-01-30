@@ -109,7 +109,9 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     }
 
     const shouldSpawn =
-      !this.colony.controllerLink && this.data.upgraders.length;
+      !this.colony.controllerLink &&
+      this.data.upgraders.length &&
+      this.colony.budget.getBudget('CONTROLLER');
 
     const shouldSpawnBalanced =
       this.colony.rcl < config.constructionRcls[STRUCTURE_ROAD];
@@ -170,6 +172,10 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
       return this.data.upgraders.length ? 0 : 15;
     }
 
+    // Budget will get set to NONE when defcon, so return early to save CPU for defense
+    const partsNeeded = this.getBudget('CONTROLLER');
+    if (!partsNeeded) return 0;
+
     const maxPositions = cacheForTicks(
       this.name + 'upgradePartsNeeded',
       500,
@@ -183,8 +189,6 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     );
 
     if (this.data.upgraders.length >= maxPositions) return 0;
-
-    const partsNeeded = this.getBudget('CONTROLLER');
 
     const targetCreepNum = creepsNeeded(
       'upgrader',
