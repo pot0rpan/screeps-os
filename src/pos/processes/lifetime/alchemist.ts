@@ -310,33 +310,33 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
     ): AlchemistTask | undefined => {
       for (const thing of ruinsOrTombstones) {
         if (thing.store.getUsedCapacity()) {
-          const resourceType = getAnyStoreResource(thing.store);
+          for (const _resourceType in thing.store) {
+            const resourceType = _resourceType as ResourceConstant;
 
-          if (!resourceType) continue;
+            const range = creep.pos.getRangeTo(thing);
 
-          if (
-            resourceType === RESOURCE_ENERGY &&
-            thing.store[resourceType] < 50
-          ) {
-            continue;
+            if (
+              thing.store[resourceType] < 50 || // Ignore all < 50
+              (resourceType === RESOURCE_ENERGY &&
+                thing.store[resourceType] < 50 + range * 2) // Ignore energy < 50-150 based on range
+            ) {
+              continue;
+            }
+
+            if ((creep.ticksToLive || Infinity) < range * 2.1) {
+              continue;
+            }
+
+            return {
+              from: [packId(thing.id)],
+              to: packId(this.terminal.id),
+              resourceType,
+              amount: Math.min(
+                thing.store.getUsedCapacity(resourceType),
+                creep.store.getFreeCapacity(resourceType)
+              ),
+            };
           }
-
-          if (
-            (creep.ticksToLive || Infinity) <
-            creep.pos.getRangeTo(thing) * 2.1
-          ) {
-            continue;
-          }
-
-          return {
-            from: [packId(thing.id)],
-            to: packId(this.terminal.id),
-            resourceType,
-            amount: Math.min(
-              thing.store.getUsedCapacity(resourceType),
-              creep.store.getFreeCapacity(resourceType)
-            ),
-          };
         }
       }
 
