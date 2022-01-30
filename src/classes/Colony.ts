@@ -71,6 +71,9 @@ export interface SpawnQueueItem {
   /** Tier so body can be sized according to the boosts it'll be getting */
   tier?: BodyTier;
 
+  /** Compound amounts needed for boosting this creep: [compound, amount] */
+  boostCompounds?: [MineralCompoundConstant, number][];
+
   /** Process to suspend for 1 tick upon spawning since creep won't be available until next tick */
   suspendProc?: string;
 
@@ -386,21 +389,48 @@ export class Colony {
   }
 
   public get outputLabs(): StructureLab[] {
-    // TODO: Filter out boost labs once implemented
-
     return cacheInTick(this.roomName + '_outpostLabs', () => {
       const inputLabPositions = (this.roomPlanner.plans?.lab || []).slice(0, 2);
 
+      const boostLabs = this.boostLabs.map(lab => lab.id);
+
       return this.labs.filter(lab => {
+        // Make sure it's not an input lab
         for (const pos of inputLabPositions) {
           if (lab.pos.isEqualTo(pos)) return false;
         }
+
+        // Make sure it's not currently a boost lab
+        if (boostLabs.includes(lab.id)) return false;
+
         return true;
       });
     });
   }
 
-  // TODO: public get boostLabs(): StructureLab[] {}
+  public get boostLabs(): StructureLab[] {
+    const labs: StructureLab[] = [];
+
+    for (const req of this.memory.lab?.boosts || []) {
+      if (!req.lab) continue; // .lab only assigned once request starts being handled
+      const lab = Game.getObjectById(req.lab);
+      if (lab) labs.push(lab);
+    }
+
+    return labs;
+  }
+
+  public get observer(): StructureObserver | undefined {
+    return cacheInTick(this.roomName + '_observer', () => {
+      if (this.rcl < 8) return;
+
+      return this.roomPlanner.plans?.observer?.[0]
+        ?.lookFor(LOOK_STRUCTURES)
+        .find(struct => struct.structureType === STRUCTURE_OBSERVER) as
+        | StructureObserver
+        | undefined;
+    });
+  }
 
   public addToSpawnQueue(
     key: string,
@@ -408,7 +438,11 @@ export class Colony {
     name: string,
     priority: number,
     suspendProc?: string,
-    opts: { limit?: BodyPartLimit; tier?: BodyTier } = {}
+    opts: {
+      limit?: BodyPartLimit;
+      tier?: BodyTier;
+      boostCompounds?: SpawnQueueItem['boostCompounds'];
+    } = {}
   ): void {
     if (!this.checkSpawnQueue(key)) {
       this.memory.spawnQueue.push({
@@ -419,6 +453,7 @@ export class Colony {
         suspendProc,
         limit: opts.limit,
         tier: opts.tier,
+        boostCompounds: opts.boostCompounds,
         _tick: Game.time,
       });
     }

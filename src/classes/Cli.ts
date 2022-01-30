@@ -59,6 +59,42 @@ export class Cli {
       ['Remaining', maxSpawnTime - currentSpawnTime],
     ]);
   }
+
+  public static labs(colonyRoom: string): string {
+    const colony = global.kernel.data.empire.getColony(colonyRoom);
+    if (!colony) return 'Colony not found';
+
+    const labStuff = colony.memory.lab;
+    if (!labStuff || (!labStuff.reaction && !labStuff.boosts.length)) {
+      return 'No lab data';
+    }
+
+    const tables: string[] = [];
+
+    if (labStuff.reaction) {
+      tables.push(
+        table(
+          [[labStuff.reaction.output, labStuff.reaction.amount]],
+          ['Current Reaction', 'Remaining']
+        )
+      );
+    }
+
+    if (labStuff.boosts.length) {
+      tables.push(
+        table(
+          labStuff.boosts.map(boost => [
+            boost.compound,
+            boost.amount,
+            boost.lab || '-',
+          ]),
+          ['Compound', 'Parts']
+        )
+      );
+    }
+
+    return table([]);
+  }
 }
 
 function table(rows: any[][], heading?: any[]): string {

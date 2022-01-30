@@ -8,7 +8,11 @@ import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
 type FillupTarget = StructureStorage | Resource<RESOURCE_ENERGY>;
 
-type WorkTarget = StructureExtension | StructureSpawn | StructureTower;
+type WorkTarget =
+  | StructureExtension
+  | StructureSpawn
+  | StructureTower
+  | StructureLab;
 
 export interface LifetimeFillerProcessData extends LifetimeProcessData {
   state?: 'fillup' | 'work';
@@ -225,6 +229,14 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
       tower =>
         tower.store.getUsedCapacity(RESOURCE_ENERGY) < TOWER_CAPACITY * 0.6
     );
+
+    if (!target) {
+      for (const lab of this.colony!.outputLabs) {
+        if (lab.store[RESOURCE_ENERGY] < 1000) {
+          return lab;
+        }
+      }
+    }
 
     // Spawns if no operator
     if (!target && !this.colony!.census.get().OPERATOR.length) {

@@ -12,6 +12,7 @@ import {
 import { LifetimeTransporterProcessData } from '../lifetime/transporter';
 import { cacheForTicks, cacheInHeap } from 'utils/cache';
 import { creepsNeeded } from 'utils/calculations/bodyParts';
+import { BodyTier, CreepBuilder } from 'classes/CreepBuilder';
 
 export interface ControllerManagementProcessData extends ColonySubProcessData {
   /** Names of upgrader creeps */
@@ -55,6 +56,26 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
 
     // Spawn upgrader if needed
     if (upgradePartsRemaining > 0) {
+      let tier: BodyTier = 0;
+      let compound: MineralCompoundConstant | undefined;
+      let parts: number = 0;
+
+      if (this.colony.rcl < 3) {
+        tier = -1;
+      } else if (this.colony.terminal instanceof StructureTerminal) {
+        const boost = this.getAvailableBoosts(
+          'upgrader',
+          'upgrade',
+          upgradePartsRemaining
+        )[0];
+
+        if (boost) {
+          tier = boost.tier;
+          compound = boost.compound;
+          parts = boost.parts;
+        }
+      }
+
       const creepName = this.spawnCreep(
         this.name + 'upgrader',
         'U',
@@ -63,7 +84,10 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
         this.name,
         {
           limit: [WORK, upgradePartsRemaining],
-          tier: this.colony.rcl < 3 ? -1 : 0,
+          tier,
+          boostCompounds: compound
+            ? [[compound, parts * LAB_BOOST_MINERAL]]
+            : undefined,
         }
       );
 

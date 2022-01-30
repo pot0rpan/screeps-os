@@ -25,7 +25,7 @@ export class LifetimeMineralHarvesterProcess extends LifetimeProcess<LifetimeMin
       return;
     }
 
-    if (creep.spawning) {
+    if (creep.spawning || this.handleBoosting()) {
       return;
     }
 

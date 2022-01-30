@@ -40,7 +40,6 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
   terminal: StructureTerminal = null!;
   inputLabs: StructureLab[] = [];
   outputLabs: StructureLab[] = [];
-  // boostLabs: StructureLab[] = [];
 
   constructor(proc: SerializedProcess, kernel: Kernel) {
     super(proc, kernel);
@@ -66,12 +65,11 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
     this.terminal = this.colony.terminal;
     this.inputLabs = this.colony.inputLabs;
     this.outputLabs = this.colony.outputLabs;
-    // this.boostLabs = []; // TODO in Colony
 
     if (!this.data.task) {
       this.data.task = this.findTask(creep);
       if (!this.data.task) {
-        creep.say('...');
+        creep.say('🚬');
         this.suspend = config.ticks.ALCHEMIST || 10;
         return;
       }
@@ -105,6 +103,10 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
         resourceType: creep.getAnyCarryingResource()!,
         state: 'TRANSFER',
       };
+    }
+
+    if (!task) {
+      task = this.findBoostTask();
     }
 
     if (!task) {
@@ -237,6 +239,66 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
         to: packId(this.terminal.id),
         resourceType: reaction.output,
       };
+    }
+
+    return;
+  }
+
+  private findBoostTask(): AlchemistTask | undefined {
+    const outputLabs = this.colony!.outputLabs;
+
+    const byType = _.groupBy(this.colony!.alchemy.getBoostQueue(), 'compound');
+
+    next_type: for (const type in byType) {
+      // Find existing boost lab, or make a new one
+      let boostLab: StructureLab | undefined;
+      const compound = type as MineralCompoundConstant;
+
+      next_request: for (const boost of byType[compound]) {
+        if (boost.lab) {
+          const lab = Game.getObjectById(boost.lab);
+
+          if (lab) {
+            boostLab = lab;
+            break next_request;
+          } else {
+            delete boost.lab;
+          }
+        }
+      }
+
+      // If no lab set aside for this compound, find one to use
+      if (!boostLab) {
+        boostLab = outputLabs.shift();
+
+        if (!boostLab) continue next_type;
+      }
+
+      // Make sure all requests for same compound have the correct lab assigned
+      for (const boost of byType[compound]) {
+        boost.lab = boostLab.id;
+      }
+
+      const totalNeeded = _.sum(byType[compound], 'amount');
+      const amountInLab = boostLab.store[compound];
+      const remaining = totalNeeded - amountInLab;
+      const spaceInLab = boostLab.store.getFreeCapacity(compound);
+
+      // Handle emptying wrong resource, filling correct
+      if (boostLab.mineralType && boostLab.mineralType !== compound) {
+        return {
+          from: [packId(boostLab.id)],
+          to: packId(this.terminal.id),
+          resourceType: boostLab.mineralType,
+        };
+      } else if (remaining > 0 && spaceInLab > 0) {
+        return {
+          from: [packId(this.terminal.id)],
+          to: packId(boostLab.id),
+          resourceType: compound,
+          amount: Math.min(spaceInLab, remaining),
+        };
+      }
     }
 
     return;

@@ -1,12 +1,18 @@
 import {
   Colony,
+  SpawnQueueItem,
   SPAWN_STATE_NOT_FOUND,
   SPAWN_STATE_SPAWNING,
 } from 'classes/Colony';
 import { Process } from 'pos/os/Process';
 import { LifetimeProcessType, ProcessData, ProcessType } from '..';
 import { EnergyManagementProcessData } from './energy';
-import { BodyPartLimit, BodyTier, CreepType } from 'classes/CreepBuilder';
+import {
+  BodyPartLimit,
+  BodyTier,
+  CreepBuilder,
+  CreepType,
+} from 'classes/CreepBuilder';
 import { config } from 'config';
 import { ColonyBudgetKey, ColonyBudgetPriority } from 'classes/Budget';
 import { cacheInTick } from 'utils/cache';
@@ -21,6 +27,7 @@ import { AlchemyManagementProcessData } from './alchemy';
 import { SquadsProcessData } from './squads';
 import { getUniqueNameForTick } from 'utils/nameGenerator';
 import { FlagCache } from 'classes/FlagCache';
+import { BoostType, BOOST_TYPE_PART } from 'classes/Labs';
 
 export interface ColonyProcessData extends ProcessData {
   roomName: string;
@@ -268,7 +275,12 @@ export abstract class ColonySubProcess<
     type: CreepType,
     priority: number,
     suspendProc: string,
-    opts: { limit?: BodyPartLimit; notify?: boolean; tier?: BodyTier } = {}
+    opts: {
+      limit?: BodyPartLimit;
+      notify?: boolean;
+      tier?: BodyTier;
+      boostCompounds?: SpawnQueueItem['boostCompounds'];
+    } = {}
   ): string | false {
     if (!this.colony) return false;
 
@@ -370,5 +382,45 @@ export abstract class ColonySubProcess<
    */
   protected getBudget(key: ColonyBudgetKey) {
     return this.colony?.budget.getBudget(key) || 0;
+  }
+
+  protected getAvailableBoosts(
+    creepType: CreepType,
+    boostType: BoostType,
+    partsNeeded?: number
+  ): {
+    tier: 1 | 3;
+    compound: MineralCompoundConstant;
+    parts: number;
+  }[] {
+    const boosts: {
+      tier: 1 | 3;
+      compound: MineralCompoundConstant;
+      parts: number;
+    }[] = [];
+
+    const tiers = this.colony!.alchemy.getAvailableBoosts(boostType);
+
+    for (const tierData of tiers) {
+      const numParts = _.sum(
+        CreepBuilder.build(
+          creepType,
+          this.colony!.room.energyCapacityAvailable,
+          partsNeeded ? [BOOST_TYPE_PART[boostType], partsNeeded] : undefined,
+          tierData.tier
+        ).body,
+        part => +(part === WORK)
+      );
+
+      if (numParts <= tierData.maxParts) {
+        boosts.push({
+          tier: tierData.tier,
+          compound: tierData.compound,
+          parts: numParts,
+        });
+      }
+    }
+
+    return boosts;
   }
 }

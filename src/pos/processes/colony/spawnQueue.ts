@@ -131,6 +131,16 @@ export class SpawnQueueProcess extends ColonySubProcess {
           const suspendProc = this.kernel.getProcess(nextToSpawn.suspendProc);
           if (suspendProc) suspendProc.suspend = 1;
         }
+
+        // Submit boost requests
+        for (const [compound, amount] of nextToSpawn.boostCompounds || []) {
+          this.colony.alchemy.addBoostRequest(
+            nextToSpawn.name,
+            compound,
+            amount
+          );
+        }
+
         break;
       }
     }

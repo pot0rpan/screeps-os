@@ -1,57 +1,17 @@
 import { FlagCache } from 'classes/FlagCache';
-import { LabReaction } from 'classes/Labs';
+import { BOOST_TYPE_COMPOUNDS, LabReaction } from 'classes/Labs';
 import { config } from 'config';
 import { combineStores } from 'utils/structure';
 import { ProcessType } from '..';
 import { LifetimeAlchemistProcessData } from '../lifetime/alchemist';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 
-const TARGET_COMPOUND_AMOUNT = 10_000;
+const TARGET_COMPOUND_AMOUNT = 5000;
 const MIN_REACTION_AMOUNT = 1000;
 
 // T1: base mineral + O (alkalide) or H (acid)
 // T2: T1 + OH
 // T3: T2 + X
-
-// Compounds for each tier of boost action type
-const BOOST_TYPE_COMPOUNDS: {
-  [type: string]: [
-    MineralCompoundConstant,
-    MineralCompoundConstant,
-    MineralCompoundConstant
-  ];
-} = {
-  upgrade: [
-    RESOURCE_CATALYZED_GHODIUM_ACID,
-    RESOURCE_GHODIUM_ACID,
-    RESOURCE_GHODIUM_HYDRIDE,
-  ],
-  heal: [
-    RESOURCE_CATALYZED_LEMERGIUM_ALKALIDE,
-    RESOURCE_LEMERGIUM_ALKALIDE,
-    RESOURCE_LEMERGIUM_OXIDE,
-  ],
-  ranged_attack: [
-    RESOURCE_CATALYZED_KEANIUM_ALKALIDE,
-    RESOURCE_KEANIUM_ALKALIDE,
-    RESOURCE_KEANIUM_OXIDE,
-  ],
-  tough: [
-    RESOURCE_CATALYZED_GHODIUM_ALKALIDE,
-    RESOURCE_GHODIUM_ALKALIDE,
-    RESOURCE_GHODIUM_OXIDE,
-  ],
-  move: [
-    RESOURCE_CATALYZED_ZYNTHIUM_ALKALIDE,
-    RESOURCE_ZYNTHIUM_ALKALIDE,
-    RESOURCE_ZYNTHIUM_OXIDE,
-  ],
-  attack: [
-    RESOURCE_CATALYZED_UTRIUM_ACID,
-    RESOURCE_UTRIUM_ACID,
-    RESOURCE_UTRIUM_HYDRIDE,
-  ],
-};
 
 const T2_COMPOUND = RESOURCE_HYDROXIDE;
 const T3_COMPOUND = RESOURCE_CATALYST;
@@ -152,10 +112,6 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
     // Spawn 1 alchemist if we have stuff to do
     this.handleAlchemistSpawning();
 
-    // TODO: Stock an output lab(s) with boost material from current boost request, if any
-    // Somehow need to mark that lab as in use so it's not used as an output lab
-    // Only allow max of half the output labs to be used for boosting, rounded up so 1 and only can be used at rcl 6
-
     let reaction = this.colony.alchemy.getCurrentReaction();
 
     // Keep terminal stocked with as many resource types we can make with what we have
@@ -175,10 +131,11 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
       name => Game.creeps[name]
     );
 
+    //? If we only spawn _after_ boost request, boostee will have to wait for alchemist to spawn
     if (
-      !this.data.alchemists.length &&
-      this.colony?.alchemy.getCurrentReaction()
-      // TODO: Also check for boost requests once they're added
+      !this.data.alchemists.length /* &&
+      (this.colony?.alchemy.getCurrentReaction() ||
+        this.colony?.alchemy.getBoostQueue().length) */
     ) {
       const creepName = this.spawnCreep(
         this.name + 'alchemist',
@@ -305,6 +262,40 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
     for (const lab of this.colony!.labs) {
       if (lab.mineralType) {
         visual.resource(lab.mineralType, lab.pos.x, lab.pos.y);
+      }
+    }
+    let y = 6;
+
+    const reaction = this.colony?.alchemy.getCurrentReaction();
+    if (reaction) {
+      visual.text('Lab Reaction', 48, y++, { align: 'right' });
+      visual.text(reaction.amount + ' ' + reaction.output, 48, y++, {
+        align: 'right',
+      });
+    }
+
+    const boostQueue = this.colony!.alchemy.getBoostQueue();
+
+    if (boostQueue.length) {
+      y += 0.5;
+      visual.text('Boost Requests', 48, y++, { align: 'right' });
+
+      const byCreep = _.groupBy(boostQueue, 'creep');
+      for (const creep in byCreep) {
+        const reqs = byCreep[creep];
+        visual.text(
+          creep +
+            ': ' +
+            reqs
+              .map(
+                req =>
+                  req.amount + ' ' + req.compound + (req.lab ? ' ✅' : ' ❌')
+              )
+              .join(', '),
+          48,
+          y++,
+          { align: 'right' }
+        );
       }
     }
   }

@@ -37,7 +37,7 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
       return;
     }
 
-    if (creep.spawning) {
+    if (creep.spawning || this.handleBoosting()) {
       return;
     }
 

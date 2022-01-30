@@ -92,12 +92,25 @@ export class MineralProcess extends ColonySubProcess<MineralProcessData> {
       this.data.harvesters.length < 1 &&
       !Memory.rooms[this.colony.roomName]?.defcon?.level
     ) {
+      const t1Boost = this.getAvailableBoosts(
+        'mineral_harvester',
+        'harvest'
+      ).find(boost => boost.tier === 1);
+
       const creepName = this.spawnCreep(
         this.name + 'harvester',
         'M',
         'mineral_harvester',
         config.priority.MINERAL_HARVESTER,
-        this.name
+        this.name,
+        t1Boost
+          ? {
+              tier: t1Boost.tier,
+              boostCompounds: [
+                [t1Boost.compound, t1Boost.parts * LAB_BOOST_MINERAL],
+              ],
+            }
+          : undefined
       );
 
       if (creepName) {
