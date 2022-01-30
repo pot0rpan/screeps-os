@@ -249,20 +249,32 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
       for (const thing of ruinsOrTombstones) {
         if (thing.store.getUsedCapacity()) {
           const resourceType = getAnyStoreResource(thing.store);
+
+          if (!resourceType) continue;
+
           if (
-            resourceType &&
-            (creep.ticksToLive || Infinity) > creep.pos.getRangeTo(thing) * 2.1
+            resourceType === RESOURCE_ENERGY &&
+            thing.store[resourceType] < 50
           ) {
-            return {
-              from: [packId(thing.id)],
-              to: packId(this.terminal.id),
-              resourceType,
-              amount: Math.min(
-                thing.store.getUsedCapacity(resourceType),
-                creep.store.getFreeCapacity(resourceType)
-              ),
-            };
+            continue;
           }
+
+          if (
+            (creep.ticksToLive || Infinity) <
+            creep.pos.getRangeTo(thing) * 2.1
+          ) {
+            continue;
+          }
+
+          return {
+            from: [packId(thing.id)],
+            to: packId(this.terminal.id),
+            resourceType,
+            amount: Math.min(
+              thing.store.getUsedCapacity(resourceType),
+              creep.store.getFreeCapacity(resourceType)
+            ),
+          };
         }
       }
 
