@@ -260,7 +260,7 @@ export class MarketProcess extends Process {
             const avgPrice = average(
               ...Game.market
                 .getHistory(resourceType as ResourceConstant)
-                .slice(11) // Last 3 of 14 days: 11, 12, 13
+                .slice(-3) // Last 3 of 14 days
                 .map(history => history.avgPrice)
             );
 
