@@ -468,12 +468,13 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       // Set limit to above what we need to kill the invaders
       // since this doesn't take tough or leading move parts into account,
       // but it's good enough since Assassins retreat to heal if needed
-      limit = Math.round(
-        1.3 *
-          Math.ceil(
-            (getMaxDamage(hostiles) + getMaxHeal(hostiles)) / ATTACK_POWER
-          )
-      );
+      limit =
+        Math.round(
+          1.3 *
+            Math.ceil(
+              (getMaxDamage(hostiles) + getMaxHeal(hostiles)) / ATTACK_POWER
+            )
+        ) + 1;
     }
 
     const creepName = this.spawnCreep(
