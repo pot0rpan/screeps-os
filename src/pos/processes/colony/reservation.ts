@@ -47,7 +47,8 @@ export class ReservationManagementProcess extends ColonySubProcess<ReservationMa
         'R',
         'reserver',
         config.priority.RESERVER,
-        this.name
+        this.name,
+        { limit: Game.rooms[this.data.roomName] ? undefined : [CLAIM, 1] } // Only 1 CLAIM if we lost vision
       );
 
       if (creepName) {
