@@ -1,5 +1,5 @@
+import { cacheInTick } from 'utils/cache';
 import { pursueAttack } from 'utils/combat';
-import { packId, packPos } from 'utils/packrat';
 import { ProcessType } from '..';
 import { LifetimeProcess, LifetimeProcessData } from './Lifetime';
 
@@ -21,13 +21,50 @@ export class LifetimeDefenderProcess extends LifetimeProcess<LifetimeDefenderPro
       return;
     }
 
-    const hostile = creep.pos.findClosestByRange(
-      this.colony.room.findDangerousHostiles()
+    const hostiles = this.colony.room.findDangerousHostiles();
+
+    const obstacles = cacheInTick(
+      creep.room.name + '_defender_hostileObstacles',
+      () => {
+        const obstacles: { pos: RoomPosition }[] = [];
+
+        // Bail if no ramparts
+        if (!this.colony?.ramparts.length) {
+          return obstacles;
+        }
+
+        const positions: RoomPosition[] = [];
+
+        // Get all positions near hostiles, with duplicates
+        for (const hostile of hostiles) {
+          positions.push(...hostile.pos.getAdjacentPositions(4));
+        }
+
+        // Check each pos only once, add to obstacles if no rampart
+        const checked: { [key: string]: true } = {};
+
+        for (const pos of positions) {
+          if (checked[pos.toString()]) continue;
+          checked[pos.toString()] = true;
+
+          if (
+            !pos
+              .lookFor(LOOK_STRUCTURES)
+              .find(struct => struct.structureType === STRUCTURE_RAMPART)
+          ) {
+            obstacles.push({ pos });
+          }
+        }
+
+        return obstacles;
+      }
     );
+
+    const hostile = creep.pos.findClosestByRange(hostiles);
 
     if (!hostile) return;
 
-    const closestRampart = creep.pos.findClosestWalkableRampart(
+    const closestRampart = hostile.pos.findClosestWalkableRampart(
       this.colony,
       [creep.name],
       true
@@ -41,7 +78,7 @@ export class LifetimeDefenderProcess extends LifetimeProcess<LifetimeDefenderPro
       }
 
       if (!creep.pos.isEqualTo(closestRampart.pos)) {
-        creep.travelTo(closestRampart, { range: 0 });
+        creep.travelTo(closestRampart, { range: 0, obstacles });
       }
 
       return;

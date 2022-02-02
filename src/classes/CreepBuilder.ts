@@ -91,7 +91,7 @@ const bodies: { [type in CreepType]: BodyType } = {
   },
   defender: {
     0: {
-      pattern: [ATTACK, MOVE],
+      pattern: [ATTACK, ATTACK, MOVE],
     },
     ordered: true,
   },

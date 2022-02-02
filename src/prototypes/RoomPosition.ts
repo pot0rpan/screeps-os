@@ -99,7 +99,7 @@ export default (() => {
     for (const rampart of colony.ramparts) {
       if (
         rampart.isWalkable(ignoreCreeps) &&
-        (!bunkerOnly || colony.roomPlanner.bunkerCenter!.inRangeTo(rampart, 4))
+        (!bunkerOnly || colony.roomPlanner.bunkerCenter!.inRangeTo(rampart, 5))
       ) {
         return rampart;
       }
