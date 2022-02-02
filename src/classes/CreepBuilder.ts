@@ -26,14 +26,13 @@ export interface BodyType {
   [-1]?: BodyOpts;
   0: BodyOpts;
   1?: BodyOpts;
-  2?: BodyOpts;
   3?: BodyOpts;
   ordered?: boolean;
 }
 
 export type BodyPartLimit = [BodyPartConstant, number];
 
-export type BodyTier = -1 | 0 | 1 | 2 | 3;
+export type BodyTier = -1 | 0 | 1 | 3;
 
 const bodies: { [type in CreepType]: BodyType } = {
   harvester: {
@@ -80,15 +79,6 @@ const bodies: { [type in CreepType]: BodyType } = {
       sizeLimit: 12,
     },
     0: {
-      pattern: [WORK, WORK, WORK, WORK, CARRY, MOVE, MOVE],
-    },
-    1: {
-      pattern: [WORK, WORK, WORK, WORK, CARRY, MOVE, MOVE],
-    },
-    2: {
-      pattern: [WORK, WORK, WORK, WORK, CARRY, MOVE, MOVE],
-    },
-    3: {
       pattern: [WORK, WORK, WORK, WORK, CARRY, MOVE, MOVE],
     },
     ordered: true,
@@ -157,7 +147,10 @@ export class CreepBuilder {
         suffix: [],
       };
 
-      const opts = Object.assign(defaults, bodies[type][tier]);
+      const opts = Object.assign(
+        defaults,
+        bodies[type][tier] || bodies[type][0]
+      );
 
       const ordered = bodies[type].ordered;
 
