@@ -51,7 +51,12 @@ export class MoveProcess extends Process<MoveProcessData> {
     this.move(creep, targetPos, this.data.opts);
   }
 
-  move(creep: Creep, target: RoomPosition, opts?: TravelToOptions): void {
+  move(creep: Creep, target: RoomPosition, opts: TravelToOptions = {}): void {
+    opts.returnData ||= {};
     creep.travelTo(target, opts);
+    if (opts.returnData.pathfinderReturn?.incomplete) {
+      this.complete = true;
+      this.resumeParent();
+    }
   }
 }

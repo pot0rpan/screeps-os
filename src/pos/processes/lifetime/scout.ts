@@ -64,6 +64,7 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
       opts: {
         range: 25,
         offRoad: true,
+        maxRooms: 6, // ...used 1000 CPU at one point, should limit it
         softObstacles: this.colony.controller.pos
           .getAdjacentPositions(3)
           .map(pos => ({ pos })),
@@ -108,16 +109,15 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
         continue;
       }
 
-      // If not scouted yet, scout this one
-      if (!Memory.rooms[roomName]?.tick && !isColonyRoom) {
-        return roomName;
+      if (!this.canReachRoom(creep, roomName)) {
+        continue;
       }
 
       // Scouted previously, add to list
       possibleRooms.push(roomName);
     }
 
-    if (!possibleRooms.length) return;
+    if (!possibleRooms.length) return lastRoom;
 
     // Filter out the previous room unless this room is a dead end and it's the only option
     if (possibleRooms.length > 1) {
@@ -135,5 +135,29 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
       // Go to random room
       return _.sample(possibleRooms);
     }
+  }
+
+  private canReachRoom(creep: Creep, toRoom: string): boolean {
+    const canReach = cacheInHeap(
+      'Scout_canReachRoom_' + creep.pos + toRoom,
+      () => {
+        const lastPos = creep.pos
+          .findPathTo(new RoomPosition(25, 25, toRoom), {
+            range: 23,
+            maxRooms: 5,
+          })
+          .slice(-1)[0] as PathStep | undefined;
+
+        return !!(
+          lastPos &&
+          (lastPos.x === 0 ||
+            lastPos.x === 49 ||
+            lastPos.y === 0 ||
+            lastPos.y === 49)
+        );
+      }
+    );
+
+    return canReach;
   }
 }
