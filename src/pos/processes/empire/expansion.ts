@@ -195,7 +195,11 @@ export class ExpansionProcess extends Process {
           pos: anchorPos,
           totalPathDist: _.sum(
             [...intel.sources, intel.controller!],
-            obj => obj.pos.findPathTo(anchorPos, { range: BUNKER_SIZE }).length
+            dest =>
+              PathFinder.search(dest.pos, {
+                pos: anchorPos,
+                range: BUNKER_SIZE,
+              }).cost
           ),
         });
       }
@@ -236,6 +240,7 @@ export class ExpansionProcess extends Process {
     );
 
     let possibleAnchors: RoomPosition[] = [];
+    let maxDist = 0;
 
     for (let x = 1 + BUNKER_SIZE; x < 49 - BUNKER_SIZE; x++) {
       for (let y = 1 + BUNKER_SIZE; y < 49 - BUNKER_SIZE; y++) {
@@ -243,11 +248,19 @@ export class ExpansionProcess extends Process {
         if (dist >= BUNKER_SIZE) {
           possibleAnchors.push(new RoomPosition(x, y, roomName));
         }
+
+        if (dist > maxDist) {
+          maxDist = dist;
+        }
       }
     }
 
     if (!possibleAnchors.length) {
-      this.logger.info('No possible anchor positions found:', roomName);
+      this.logger.info(
+        roomName,
+        'No possible anchor positions found, largest spot:',
+        maxDist
+      );
       return;
     }
 
