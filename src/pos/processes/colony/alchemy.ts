@@ -6,8 +6,21 @@ import { ProcessType } from '..';
 import { LifetimeAlchemistProcessData } from '../lifetime/alchemist';
 import { ColonySubProcess, ColonySubProcessData } from './colony';
 
-const TARGET_COMPOUND_AMOUNT = 5000;
 const MIN_REACTION_AMOUNT = 1000;
+
+function targetCompoundAmount(compound: MineralCompoundConstant): number {
+  switch (compound.length) {
+    case 4:
+      // T3
+      return 10000;
+    case 5:
+      // T2
+      return 15000;
+    default:
+      // T1 and unknown
+      return 5000;
+  }
+}
 
 // T1: base mineral + O (alkalide) or H (acid)
 // T2: T1 + OH
@@ -175,7 +188,7 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
 
     for (const compound of compoundsToStock) {
       const amountNeeded =
-        TARGET_COMPOUND_AMOUNT - (allAlchemyStores[compound] || 0);
+        targetCompoundAmount(compound) - (allAlchemyStores[compound] || 0);
 
       // Do we already have enough made?
       if (amountNeeded <= 0) continue;
