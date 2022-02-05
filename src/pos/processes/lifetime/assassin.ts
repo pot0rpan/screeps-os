@@ -1,3 +1,4 @@
+import { RoomIntel } from 'classes/RoomIntel';
 import { healNearbyFriendlies, pursueAttack } from 'utils/combat';
 import { packId, packPos, unpackId, unpackPos } from 'utils/packrat';
 import { ProcessType } from '..';
@@ -104,11 +105,14 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
         if (creep.hits < creep.hitsMax && creep.getActiveBodyparts(HEAL)) {
           creep.heal(creep);
         } else {
-          // Don't block roads, move randomly until off a road
+          // Don't block roads or sources, move randomly until in a good spot
           if (
             creep.pos
               .lookFor(LOOK_STRUCTURES)
-              .find(struct => struct.structureType === STRUCTURE_ROAD)
+              .find(struct => struct.structureType === STRUCTURE_ROAD) ||
+            new RoomIntel(creep.room.name).sources.find(source =>
+              creep.pos.isNearTo(source.pos)
+            )
           ) {
             creep.move(Math.ceil(Math.random() * 8) as DirectionConstant);
           } else {
