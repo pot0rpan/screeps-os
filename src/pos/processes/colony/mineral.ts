@@ -174,7 +174,7 @@ export class MineralProcess extends ColonySubProcess<MineralProcessData> {
    * */
   private harvestRate(): number {
     return (
-      workRate(this.data.harvesters, WORK, HARVEST_MINERAL_POWER) /
+      workRate(this.data.harvesters, WORK, 'harvest', HARVEST_MINERAL_POWER) /
       EXTRACTOR_COOLDOWN
     );
   }

@@ -1,14 +1,18 @@
 import { CreepBuilder, CreepType } from 'classes/CreepBuilder';
+import { BoostedPartAction } from './getEffectiveBodyParts';
 
 /** Get the amount of work the provided creeps can do each tick. */
 export function workRate(
   creeps: string[],
   part: BodyPartConstant,
+  action: BoostedPartAction,
   power = 1
 ): number {
   return (
-    _.sum(creeps, name => Game.creeps[name]?.getActiveBodyparts(part) || 0) *
-    power
+    _.sum(
+      creeps,
+      name => Game.creeps[name]?.getEffectiveBodyparts(part, action) || 0
+    ) * power
   );
 }
 

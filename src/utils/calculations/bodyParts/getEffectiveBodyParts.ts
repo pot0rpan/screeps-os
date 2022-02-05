@@ -62,7 +62,7 @@ export function getEffectiveBodyparts(
       boosts[partType]?.[part.boost as MineralCompoundConstant]?.[action] || 1;
   }
 
-  return effectiveParts;
+  return Math.round(effectiveParts);
 }
 
 declare var global: any;

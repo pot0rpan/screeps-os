@@ -244,6 +244,7 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
           );
         }),
         WORK,
+        'harvest',
         HARVEST_POWER
       )
     );
