@@ -13,6 +13,7 @@ import { LifetimeTransporterProcessData } from '../lifetime/transporter';
 import { cacheForTicks, cacheInHeap } from 'utils/cache';
 import { creepsNeeded } from 'utils/calculations/bodyParts';
 import { BodyTier, CreepBuilder } from 'classes/CreepBuilder';
+import { clamp } from 'utils';
 
 export interface ControllerManagementProcessData extends ColonySubProcessData {
   /** Names of upgrader creeps */
@@ -199,6 +200,24 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
 
     if (this.data.upgraders.length >= targetCreepNum) return 0;
 
-    return Math.max(partsNeeded - this.upgradesPerTick(), 0);
+    return clamp(
+      partsNeeded - this.upgradesPerTick(),
+      0,
+      this.maxLinkThroughput()
+    );
+  }
+
+  private maxLinkThroughput(): number {
+    const link = this.colony!.controllerLink;
+    if (!link) return Infinity;
+
+    const centerLinkPos =
+      this.colony!.centerLink?.pos ||
+      this.colony!.roomPlanner.plans?.link?.[0] ||
+      this.colony!.roomPlanner.bunkerCenter;
+
+    const dist = centerLinkPos ? link.pos.getRangeTo(centerLinkPos) : 25;
+
+    return Math.floor((LINK_CAPACITY * (1 - LINK_LOSS_RATIO)) / dist);
   }
 }
