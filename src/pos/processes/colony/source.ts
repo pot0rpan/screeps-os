@@ -8,6 +8,7 @@ import { workRate } from 'utils/calculations/bodyParts';
 import { shouldStillAbandon } from 'utils/calculations/expansion';
 import { TravelTracker } from 'classes/TravelTracker';
 import { BodyTier } from 'classes/CreepBuilder';
+import { cacheForTicks } from 'utils/cache';
 
 export interface SourceProcessData extends ColonySubProcessData {
   /** Packed source ID */
@@ -232,33 +233,30 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
    * so they have vision and can see container when they spawn, otherwise they drop on ground
    */
   private harvestRate(): number {
-    return workRate(
-      this.data.harvesters.filter(name => {
-        const creep = Game.creeps[name];
-        return (
-          creep &&
-          (creep.ticksToLive || Infinity) >
-            creep.getSpawnTime() + TravelTracker.getTravelTime(creep.name)
-        );
-      }),
-      WORK,
-      HARVEST_POWER
+    return cacheForTicks(this.name + '_harvestRate', 20, () =>
+      workRate(
+        this.data.harvesters.filter(name => {
+          const creep = Game.creeps[name];
+          return (
+            creep &&
+            (creep.ticksToLive || Infinity) >
+              creep.getSpawnTime() + TravelTracker.getTravelTime(creep.name)
+          );
+        }),
+        WORK,
+        HARVEST_POWER
+      )
     );
   }
 
   /** Calculates max energy/tick we could potentially extract from this source */
   private maxHarvestRate(source?: Source): number {
-    return (
-      (source?.energyCapacity || SOURCE_ENERGY_NEUTRAL_CAPACITY) /
-      ENERGY_REGEN_TIME
-    );
-  }
-
-  private harvestPartsNeeded(source: Source): number {
-    return (
-      Math.ceil(
-        (this.maxHarvestRate(source) - this.harvestRate()) / HARVEST_POWER
-      ) + 1
+    return cacheForTicks(
+      this.name + '_maxHarvestRate',
+      20,
+      () =>
+        (source?.energyCapacity || SOURCE_ENERGY_NEUTRAL_CAPACITY) /
+        ENERGY_REGEN_TIME
     );
   }
 }
