@@ -94,6 +94,16 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       if (!this.data.from) {
         const from = this.findFrom();
         if (from) {
+          // TODO: Improve this
+          // Don't go pickup if creep won't make it back before expiring
+          if (
+            from.obj.pos.roomName !== creep.room.name &&
+            (creep.ticksToLive || Infinity) < 50
+          ) {
+            creep.say('too far');
+            creep.suicide();
+          }
+
           this.data.from = packId(from.obj.id);
           this.data.resType = from.resType;
         }
