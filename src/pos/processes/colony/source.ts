@@ -208,7 +208,7 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
       }
 
       // Have enough already?
-      if (source && this.harvestRate() >= this.maxHarvestRate(source)) {
+      if (this.harvestRate() >= this.maxHarvestRate(source || undefined)) {
         return false;
       }
 
@@ -247,8 +247,11 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
   }
 
   /** Calculates max energy/tick we could potentially extract from this source */
-  private maxHarvestRate(source: Source): number {
-    return source.energyCapacity / ENERGY_REGEN_TIME;
+  private maxHarvestRate(source?: Source): number {
+    return (
+      (source?.energyCapacity || SOURCE_ENERGY_NEUTRAL_CAPACITY) /
+      ENERGY_REGEN_TIME
+    );
   }
 
   private harvestPartsNeeded(source: Source): number {

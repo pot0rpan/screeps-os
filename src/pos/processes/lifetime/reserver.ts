@@ -37,6 +37,13 @@ export class LifetimeReserverProcess extends LifetimeProcess<LifetimeReserverPro
       creep.pos.roomName !== this.data.roomName ||
       !creep.pos.isNearTo(intel.controller!.pos)
     ) {
+      // Fix bug where if a reserver spawns even 1 tick too early,
+      // and can't get to the controlller due to the previous reserver blocking,
+      // then travel ticks gets increased, and continues increasing forever each new creep
+      if (creep.pos.inRangeTo(intel.controller!.pos, 3)) {
+        TravelTracker.creepReachedDestination(creep);
+      }
+
       this.fork<MoveProcessData>(
         'MOVE',
         this.name + '-MOVE',

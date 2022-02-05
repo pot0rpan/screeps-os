@@ -69,6 +69,13 @@ export class LifetimeHarvesterProcess extends LifetimeProcess<LifetimeHarvesterP
 
     // Move to source and stay there
     if (!creep.pos.isNearTo(sourcePos)) {
+      // Fix bug where if a harvester spawns even 1 tick too early,
+      // and can't get to the source due to the previous harvester blocking,
+      // then travel ticks gets increased, and continues increasing forever each new creep
+      if (creep.pos.inRangeTo(sourcePos, 3)) {
+        TravelTracker.creepReachedDestination(creep);
+      }
+
       // Go to container pos if it's open, otherwise just in range 1 of source
       const containerPos = this.data.container
         ? Game.getObjectById(unpackId<StructureContainer>(this.data.container))
