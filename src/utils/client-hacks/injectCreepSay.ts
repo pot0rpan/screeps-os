@@ -197,3 +197,5 @@ global.forceInjectCreepSay = () => {
 
 /* Inject on global reset so it's done automatically when debugging */
 injectCreepSay();
+
+export const noop = () => {};
