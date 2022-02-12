@@ -53,10 +53,12 @@ export class Cli {
         name => Game.creeps[name].body.length
       ) * CREEP_SPAWN_TIME;
 
+    const percentUsed = Math.round((currentSpawnTime / maxSpawnTime) * 100);
+
     return table([
-      ['Current Spawn Time', currentSpawnTime],
-      ['Max Spawn Time', maxSpawnTime],
-      ['Remaining', maxSpawnTime - currentSpawnTime],
+      ['Current Spawn Time', currentSpawnTime, percentUsed + '%'],
+      ['Max Spawn Time', maxSpawnTime, '100%'],
+      ['Remaining', maxSpawnTime - currentSpawnTime, 100 - percentUsed + '%'],
     ]);
   }
 
