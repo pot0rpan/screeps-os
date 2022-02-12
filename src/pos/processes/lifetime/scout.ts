@@ -135,7 +135,7 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
         possibleRooms.length > 1
           ? possibleRooms.filter(room => room !== this.colony!.roomName)
           : possibleRooms,
-        roomName => Memory.rooms[roomName]?.tick
+        roomName => Memory.rooms[roomName]?.tick || 0
       );
     } else {
       // Go to random room
