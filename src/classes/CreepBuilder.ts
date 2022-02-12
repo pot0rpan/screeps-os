@@ -67,7 +67,6 @@ const bodies: { [type in CreepType]: BodyType } = {
     },
     0: {
       pattern: [WORK, CARRY, CARRY, MOVE],
-      suffix: [MOVE],
       sizeLimit: 8,
     },
     ordered: true,
