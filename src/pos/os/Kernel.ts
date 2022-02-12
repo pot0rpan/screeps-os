@@ -6,6 +6,7 @@ import { Logger } from 'utils/Logger';
 import { config } from 'config';
 import { resetMemory } from 'utils';
 import { FlagCache } from 'classes/FlagCache';
+import { ErrorMapper } from 'utils/ErrorMapper';
 
 declare global {
   interface Memory {
@@ -190,7 +191,10 @@ export class Kernel {
       if (Memory.POS.throw) {
         throw e;
       } else {
-        this.logger.error(e, e instanceof Error ? e.stack : undefined);
+        this.logger.error(e);
+        if (e instanceof Error) {
+          ErrorMapper.printStackTrace(e);
+        }
       }
     }
 
@@ -283,7 +287,9 @@ export class Kernel {
         {
           align: 'left',
           color: proc.suspend
-            ? '#4488ff'
+            ? proc.ticked === Game.time
+              ? '#dd44ff'
+              : '#4488ff'
             : proc.ticked < Game.time
             ? '#ff4488'
             : undefined,
