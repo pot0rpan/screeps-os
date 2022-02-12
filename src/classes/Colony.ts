@@ -57,6 +57,8 @@ export interface ColonyMemory {
 
   /** Squad stuff */
   squads?: { [id: string]: SquadMemory };
+
+  abandon?: boolean;
 }
 
 export interface SpawnQueueItem {
@@ -355,6 +357,8 @@ export class Colony {
   }
 
   public get towers(): StructureTower[] {
+    if (this.rcl < 3) return [];
+
     return this.room.find(FIND_MY_STRUCTURES, {
       filter: struct =>
         struct.structureType === STRUCTURE_TOWER && struct.isActive(),
@@ -566,7 +570,6 @@ export class Colony {
 
     // Add tick it was abandoned so all colonies avoid it for a while
     Memory.rooms[roomName].abandoned = Game.time;
-    Memory.rooms[roomName].avoid = 1;
   }
 
   /**

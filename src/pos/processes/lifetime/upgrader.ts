@@ -93,7 +93,21 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
         'MOVE',
         this.name + '_MOVE',
         this.priority - 2,
-        { creep: creep.name, pos: packPos(target.pos), opts: { range } }
+        {
+          creep: creep.name,
+          pos: packPos(target.pos),
+          opts: {
+            range,
+            softObstacles:
+              this.data.state === 'work'
+                ? _.flatten(
+                    this.colony.sources.map(source =>
+                      source.pos.getAdjacentPositions().map(pos => ({ pos }))
+                    )
+                  )
+                : undefined,
+          },
+        }
       );
       return;
     }
@@ -187,7 +201,7 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
 
       if (
         crp.store.getUsedCapacity(RESOURCE_ENERGY) >
-          crp.getActiveBodyparts(WORK) * 2 + creep.getActiveBodyparts(WORK) &&
+          crp.getActiveBodyparts(WORK) + creep.getActiveBodyparts(WORK) &&
         crp.pos.getRangeTo(target) < range &&
         crp.pos.isNearTo(creep)
       ) {
@@ -203,8 +217,12 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
         crp.transfer(
           creep,
           RESOURCE_ENERGY,
-          crp.store.getUsedCapacity(RESOURCE_ENERGY) -
-            crp.getActiveBodyparts(WORK) * 2
+          Math.min(
+            creep.store.getFreeCapacity(RESOURCE_ENERGY),
+            crp.store.getUsedCapacity(RESOURCE_ENERGY) -
+              crp.getActiveBodyparts(WORK) -
+              1 // Leave 1 in creep so it's able to upgrade and withdraw next tick
+          )
         );
 
         return true;

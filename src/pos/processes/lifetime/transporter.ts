@@ -1,4 +1,5 @@
 import { config } from 'config';
+import { cacheForTicks } from 'utils/cache';
 import { packId, packPos, unpackId, unpackPos } from 'utils/packrat';
 import { getAnyStoreResource } from 'utils/store';
 import { ProcessType } from '..';
@@ -106,6 +107,31 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
 
           this.data.from = packId(from.obj.id);
           this.data.resType = from.resType;
+        } else if (this.data.targetType === 'source' && this.data.sourceId) {
+          const source = Game.getObjectById(
+            unpackId<Source>(this.data.sourceId)
+          );
+
+          if (source && !creep.pos.inRangeTo(source, 3)) {
+            this.fork<MoveProcessData>(
+              'MOVE',
+              this.name + '-move',
+              this.priority - 2,
+              {
+                creep: creep.name,
+                pos: packPos(source.pos),
+                opts: {
+                  range: 2,
+                  allowHostile: false,
+                  offRoad: creep.store.getUsedCapacity() === 0,
+                  softObstacles: this.colony.controller.pos
+                    .getAdjacentPositions(3)
+                    .map(pos => ({ pos })),
+                },
+              }
+            );
+            return;
+          }
         }
       }
 
@@ -135,9 +161,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
               range: 1,
               allowHostile: false,
               offRoad: creep.store.getUsedCapacity() === 0,
-              softObstacles: this.colony.controller.pos
-                .getAdjacentPositions(3)
-                .map(pos => ({ pos })),
+              softObstacles: this.getSoftObstacles().map(pos => ({ pos })),
             },
           }
         );
@@ -216,9 +240,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
             opts: {
               range: 1,
               allowHostile: false,
-              softObstacles: this.colony.controller.pos
-                .getAdjacentPositions(3)
-                .map(pos => ({ pos })),
+              softObstacles: this.getSoftObstacles().map(pos => ({ pos })),
             },
           }
         );
@@ -251,8 +273,39 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     }
   }
 
+  private getSoftObstacles(): RoomPosition[] {
+    return cacheForTicks(
+      this.colony!.roomName + '_transporter_softObstacles',
+      20,
+      () => {
+        let softObstacles: RoomPosition[] =
+          this.colony!.controller.pos.getAdjacentPositions(3);
+
+        if (this.data.targetType === 'source') {
+          const source = Game.getObjectById(
+            unpackId<Source>(this.data.sourceId!)
+          );
+          if (source) {
+            softObstacles = softObstacles.concat(
+              source.pos.getAdjacentPositions()
+            );
+          }
+        }
+
+        for (const name of this.colony!.census.get().MINERAL_HARVESTER) {
+          const mineralHarvester = Game.creeps[name];
+          if (mineralHarvester) {
+            softObstacles.push(mineralHarvester.pos);
+          }
+        }
+
+        return softObstacles;
+      }
+    );
+  }
+
   validateTask() {
-    if (this.data.state === 'pickup') {
+    if (this.data.state === 'pickup' && this.data.from) {
       const target = Game.getObjectById<Id<PickupTarget>>(
         unpackId(this.data.from!)
       );
@@ -471,15 +524,17 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
     }
 
     // Limit throughput when dropping on the ground at early RCL
-    // otherwise budget hangs at 0 with 5k sitting at controller
+    // otherwise budget hangs at 0 with 5k sitting at controller.
+    // Stop picking up energy if budget goes to zero
     if (
       container instanceof RoomPosition &&
-      _.sum(
-        container.findInRange(FIND_DROPPED_RESOURCES, 1, {
-          filter: res => res.resourceType === RESOURCE_ENERGY,
-        }),
-        'amount'
-      ) >= 500
+      (!this.colony!.budget.getBudget('CONTROLLER') ||
+        _.sum(
+          container.findInRange(FIND_DROPPED_RESOURCES, 1, {
+            filter: res => res.resourceType === RESOURCE_ENERGY,
+          }),
+          'amount'
+        ) >= 500)
     ) {
       return;
     }

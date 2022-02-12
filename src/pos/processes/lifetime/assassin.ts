@@ -39,6 +39,9 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
     }
 
     if (this.data.state === 'attack' && !creep.getActiveBodyparts(ATTACK)) {
+      if (!creep.getActiveBodyparts(HEAL) && !this.colony.towers.length) {
+        creep.suicide();
+      }
       this.data.state = 'retreat';
     } else if (this.data.state === 'retreat' && creep.hits === creep.hitsMax) {
       this.data.state = 'attack';
@@ -72,7 +75,7 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
         {
           creep: creep.name,
           pos: packPos(new RoomPosition(25, 25, this.data.roomName)),
-          opts: { range: 24 },
+          opts: { range: 23 },
         }
       );
       return;
@@ -126,7 +129,7 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
     this.data.target = packId(hostile.id);
     this.data.targetPos = packPos(hostile.pos);
 
-    if (!pursueAttack(creep, hostile)) {
+    if (!pursueAttack(creep, hostile, { maxRooms: 1 })) {
       if (creep.pos.inRangeTo(hostile, 3)) {
         creep.heal(creep);
       } else {

@@ -60,9 +60,20 @@ export class MarketProcess extends Process {
 
   private resourceCache: ResourceCache = {};
   private terminalsTransferring: { [roomName: string]: true } = {};
+  private purgeRooms: { [roomName: string]: true } = {};
 
   private init(): void {
     this.resourceCache = this.checkRoomResources();
+
+    this.purgeRooms = this.kernel.data.empire.colonies.reduce<{
+      [roomName: string]: true;
+    }>((obj, roomName) => {
+      if (this.kernel.data.empire.getColony(roomName)?.memory.abandon) {
+        obj[roomName] = true;
+        this.logger.info('Attempting to purge', roomName);
+      }
+      return obj;
+    }, {});
 
     this.terminalsTransferring = {};
   }
@@ -70,6 +81,7 @@ export class MarketProcess extends Process {
   run(): void {
     if (Game.cpu.bucket < 500) {
       this.suspend = (config.ticks.MARKET || 100) / 2;
+      return;
     }
 
     this.init();
@@ -82,7 +94,10 @@ export class MarketProcess extends Process {
     this.handleBuyingLowResources(colonyNeeds);
     this.handleSellingExcessResources();
 
-    this.suspend = config.ticks.MARKET || 100;
+    // Suspend half as long if we're purging any colonies
+    this.suspend =
+      (config.ticks.MARKET || 100) /
+      (Object.keys(this.purgeRooms).length ? 2 : 1);
   }
 
   private checkRoomResources(): ResourceCache {
@@ -121,8 +136,20 @@ export class MarketProcess extends Process {
 
       if (!colonyResourceCache) continue; // Room must not have terminal yet
 
-      for (const resourceType of RESOURCES_TO_SHARE) {
+      for (const resourceType of this.purgeRooms[roomName]
+        ? (Object.keys(colonyResourceCache) as ResourceConstant[])
+        : RESOURCES_TO_SHARE) {
         const amount = colonyResourceCache[resourceType] || 0;
+
+        // Initialize count object
+        if (!colonyNeeds[resourceType]) {
+          colonyNeeds[resourceType] = { needs: [], has: [] };
+        }
+
+        if (this.purgeRooms[roomName]) {
+          colonyNeeds[resourceType]!.has.push({ roomName, amount });
+          continue;
+        }
 
         // Check if already in target range
         if (
@@ -140,11 +167,6 @@ export class MarketProcess extends Process {
         ) {
           // If not in target range, make sure it's far enough outside of it
           continue;
-        }
-
-        // Initialize count object
-        if (!colonyNeeds[resourceType]) {
-          colonyNeeds[resourceType] = { needs: [], has: [] };
         }
 
         if (amount > maxResourceAmount(roomName, resourceType)) {
@@ -213,6 +235,11 @@ export class MarketProcess extends Process {
 
     for (const roomName of this.kernel.data.empire.colonies) {
       if (creditsRemaining < 1000) return; // Don't overspend
+
+      // Don't buy if we're abandoning this colony
+      if (this.kernel.data.empire.getColony(roomName)?.memory.abandon) {
+        continue;
+      }
 
       if (this.terminalsTransferring[roomName]) continue;
 
@@ -350,7 +377,11 @@ export class MarketProcess extends Process {
         if (resourceType === RESOURCE_ENERGY) continue;
 
         const amount = cache[resourceType as ResourceConstant]!;
-        const excess = amount - maxResourceAmount(roomName, resourceType);
+        const excess =
+          amount -
+          (this.purgeRooms[roomName]
+            ? 0
+            : maxResourceAmount(roomName, resourceType));
 
         if (excess > MIN_TO_SEND) {
           excessResources.push({

@@ -217,7 +217,7 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
       }) as Resource<RESOURCE_ENERGY>[];
 
       if (dropped.length) {
-        return _.max(dropped, 'amount');
+        return this.creep()!.pos.findClosestByRange(dropped)!;
       }
     }
     return;

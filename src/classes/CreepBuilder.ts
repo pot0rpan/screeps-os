@@ -63,7 +63,7 @@ const bodies: { [type in CreepType]: BodyType } = {
   },
   builder: {
     [-1]: {
-      pattern: [WORK, CARRY, MOVE],
+      pattern: [WORK, CARRY, MOVE, MOVE],
     },
     0: {
       pattern: [WORK, CARRY, CARRY, MOVE],
@@ -109,6 +109,9 @@ const bodies: { [type in CreepType]: BodyType } = {
     ordered: true,
   },
   assassin: {
+    [-1]: {
+      pattern: [MOVE, ATTACK],
+    },
     0: {
       pattern: [ATTACK, MOVE],
       suffix: [HEAL, MOVE],

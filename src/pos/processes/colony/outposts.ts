@@ -36,15 +36,15 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   type: ProcessType = 'OUTPOSTS_MGMT';
 
   private NUM_SCOUTS = 1;
-  private MIN_SCORE_LOW_RCL = 10;
-  private MIN_SCORE_HIGH_RCL = 5;
+  private MIN_SCORE_LOW_RCL = 5;
+  private MIN_SCORE_HIGH_RCL = 4;
   private RESCORE_OUTPOST = 1000;
   private EXPANSION_THROTTLE_TICKS = 500;
   private ABANDON_THROTTLE_TICKS = 2000; // Should be >1500 to account for spawn time needs before next expansion decision
   /** Abandon worst outpost if current spawn time is > N% of total available */
-  private ABANDON_SPAWN_TIME_RATIO = 0.95;
+  private ABANDON_SPAWN_TIME_RATIO = 0.85;
   /** Find new outpost if current spawn time + outpost spawn time is < N% of total available */
-  private EXPAND_SPAWN_TIME_RATIO = 0.85;
+  private EXPAND_SPAWN_TIME_RATIO = 0.7;
 
   run() {
     // Stop process if colony ended

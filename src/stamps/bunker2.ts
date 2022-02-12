@@ -7,17 +7,17 @@ export type StampPlans = { [key in BuildableStructureConstant]?: BunkerPlan[] };
 const storage: BunkerPlan[] = [{ dx: -1, dy: -1 }];
 const terminal: BunkerPlan[] = [{ dx: 1, dy: 1 }];
 const link: BunkerPlan[] = [{ dx: 0, dy: 1 }];
-const nuker: BunkerPlan[] = [{ dx: -1, dy: 1 }];
+const nuker: BunkerPlan[] = [{ dx: 2, dy: 0 }];
 const observer: BunkerPlan[] = [{ dx: 0, dy: -5 }];
-const factory: BunkerPlan[] = [{ dx: 2, dy: 0 }];
+const factory: BunkerPlan[] = [{ dx: -1, dy: 1 }];
 const powerSpawn: BunkerPlan[] = [{ dx: 1, dy: -1 }];
 
 const tower: BunkerPlan[] = [
   { dx: 0, dy: -2 },
+  { dx: 0, dy: 2 },
   { dx: -2, dy: 0 },
   { dx: -1, dy: 3 },
   { dx: 3, dy: -1 },
-  { dx: 0, dy: 2 },
   { dx: 1, dy: -3 },
 ];
 

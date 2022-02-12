@@ -156,7 +156,9 @@ export class Budget {
         }
 
         // Move budgetMod
-        if (storedEnergy < this.targetEnergyStorage()) {
+        if (this.colony.rcl === 1) {
+          this.budgetMod = this.BUDGET_MOD_MAX;
+        } else if (storedEnergy < this.targetEnergyStorage()) {
           this.budgetMod = Math.max(
             this.budgetMod - this.BUDGET_MOD_DEC,
             this.BUDGET_MOD_MIN
@@ -226,7 +228,8 @@ export class Budget {
       const priorities = this.getBudgetPriorities();
 
       const numParts = _.sum(Object.values(priorities));
-      const energyPerPart = Math.round(energyPerTick / numParts);
+      const energyPerPart =
+        numParts > 0 ? Math.round(energyPerTick / numParts) : 0;
 
       const budgets: Partial<ColonyBudgets> = {};
 

@@ -7,7 +7,6 @@ import { cacheForTicks } from 'utils/cache';
 import { getReachableAdjacentRooms } from 'utils/calculations/expansion';
 import { average } from 'utils/calculations/math';
 import { distanceTransform } from 'utils/distanceTransform';
-import { profile } from 'utils/profile';
 import { isMyRoom } from 'utils/room';
 import { ProcessType } from '..';
 
@@ -215,7 +214,6 @@ export class ExpansionProcess extends Process {
     return _.min(roomAnchors, 'totalPathDist').pos;
   }
 
-  @profile
   private bestAnchorPos(roomName: string): RoomPosition | undefined {
     if (!Memory.rooms[roomName]?.tick) return;
 
@@ -286,7 +284,6 @@ export class ExpansionProcess extends Process {
     return;
   }
 
-  @profile
   mapVisuals(): boolean {
     const flags = FlagCache.getByType('VISUALIZE_EXPANSION');
     if (!flags.length) return false;

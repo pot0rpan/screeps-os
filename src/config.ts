@@ -10,7 +10,7 @@ import { isMMO, isPserver, isSim } from 'utils';
 const ticks: { [procType in ProcessType]?: number | false } = {
   MARKET: 100,
   CREEP_MGMT: 20,
-  CONSTRUCTION_MGMT: 30,
+  CONSTRUCTION_MGMT: 20,
   TRANSPORTER: 6, // Controller transporters get this * 2
   MASON: 12, // Match controller transporters
   BUILDER: 8, // Slightly less than controller transporters
@@ -79,8 +79,8 @@ export const config = {
   USE_OUTPOSTS:
     isPserver() || (isMMO() && Game.shard && Game.shard.name !== 'shard3'),
 
-  /** Number of ticks to abandon an outpost after hostiles detected (not Invaders) */
-  ABANDON_OUTPOSTS_TICKS: 5000,
+  /** Number of ticks to abandon an outpost for after hostiles detected (not Invaders) */
+  ABANDON_OUTPOSTS_TICKS: 1500,
 
   /** Lower threshold for deeming a link "empty" and ready to receive energy */
   MIN_LINK_ENERGY: 200,

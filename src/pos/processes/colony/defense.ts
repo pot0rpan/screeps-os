@@ -91,9 +91,8 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     } else if (this.getDefconLevel(colony.room) === DEFCON_RED) {
       // Main room under attack
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
-      // } else if (this.colony!.rcl >= 6) {
-      //   // We basically always have stuff to repair like roads to outposts
-      //   this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NORMAL);
+    } else if (this.colony!.memory.abandon) {
+      this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NONE);
     } else if (
       this.colony!.rcl >= 4 &&
       this.colony!.allRooms.find(room =>
@@ -491,6 +490,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       config.priority.ASSASSIN - this.data.assassins.length,
       this.name,
       {
+        tier: this.colony!.rcl < 3 ? -1 : 0,
         limit: limit ? [ATTACK, limit] : undefined,
       }
     );

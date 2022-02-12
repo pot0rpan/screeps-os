@@ -1,5 +1,5 @@
 import { RoomIntel } from 'classes/RoomIntel';
-import { cacheInHeap } from 'utils/cache';
+import { cacheForTicks, cacheInHeap } from 'utils/cache';
 import { packPos } from 'utils/packrat';
 import { ProcessType } from '..';
 import { MoveProcessData } from '../actions/move';
@@ -30,6 +30,11 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
     }
 
     creep.notifyWhenAttacked(false);
+
+    // Fix rare bug where lodash assigns Infinity due to buggy _.min checks
+    if (this.data.nextRoom && typeof this.data.nextRoom !== 'string') {
+      delete this.data.nextRoom;
+    }
 
     // Scout room if we got there
     if (!this.data.nextRoom || creep.room.name === this.data.nextRoom) {
@@ -62,7 +67,7 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
       creep: creep.name,
       pos: packPos(new RoomPosition(25, 25, this.data.nextRoom)),
       opts: {
-        range: 25,
+        range: 23,
         offRoad: true,
         maxRooms: 6, // ...used 1000 CPU at one point, should limit it
         softObstacles: this.colony.controller.pos
@@ -73,7 +78,7 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
   }
 
   private shouldWander(): boolean {
-    return cacheInHeap(this.colony?.roomName + '_shouldWander', () => {
+    return cacheForTicks(this.colony?.roomName + '_shouldWander', 200, () => {
       const possibleOutposts =
         (this.parent as OutpostsManagementProcess).data.candidates || [];
 
@@ -95,6 +100,8 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
         this.MAX_SCOUT_DISTANCE
     );
 
+    const shouldWander = this.shouldWander();
+
     let possibleRooms: string[] = [];
 
     for (const roomName of exits) {
@@ -102,7 +109,7 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
 
       // Avoid rooms out of range
       if (
-        !this.shouldWander() &&
+        !shouldWander &&
         !isColonyRoom &&
         !possibleOutposts.includes(roomName)
       ) {
@@ -113,7 +120,6 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
         continue;
       }
 
-      // Scouted previously, add to list
       possibleRooms.push(roomName);
     }
 
@@ -124,7 +130,7 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
       possibleRooms = possibleRooms.filter(roomName => roomName !== lastRoom);
     }
 
-    if (this.shouldWander()) {
+    if (shouldWander) {
       return _.min(
         possibleRooms.length > 1
           ? possibleRooms.filter(room => room !== this.colony!.roomName)

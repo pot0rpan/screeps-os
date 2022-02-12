@@ -85,7 +85,7 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
     }
 
     const range =
-      this.data.state === 'fillup' ? 1 : target.pos.isNearEdge(3) ? 1 : 3;
+      this.data.state === 'fillup' ? 1 : target.pos.isNearEdge(4) ? 1 : 3;
 
     if (creep.pos.getRangeTo(target) > range) {
       this.fork<MoveProcessData>(

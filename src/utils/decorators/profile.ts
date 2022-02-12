@@ -1,5 +1,7 @@
+import { Process } from 'pos/os/Process';
+
 export const profile = (
-  target: Object,
+  target: Process,
   propertyKey: string,
   descriptor: PropertyDescriptor
 ) => {

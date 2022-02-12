@@ -91,7 +91,8 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
         this.name,
         {
           limit: [WORK, buildPartsRemaining],
-          tier: this.colony.rcl < 3 ? -1 : 0,
+          tier:
+            this.colony.rcl < config.constructionRcls[STRUCTURE_ROAD] ? -1 : 0,
         }
       );
 
@@ -119,18 +120,22 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     this.placeConstructionSites();
   }
 
+  private currentBuilderParts(): number {
+    return _.sum(this.data.builders, name =>
+      Game.creeps[name].getActiveBodyparts(WORK)
+    );
+  }
+
   private constructionPerTick(): number {
     // Parts * 5 energy per part when building
-    return (
-      _.sum(this.data.builders, name =>
-        Game.creeps[name].getActiveBodyparts(WORK)
-      ) * 5
-    );
+    return this.currentBuilderParts() * BUILD_POWER;
   }
 
   /** Remaining WORK parts to use full budget */
   private builderPartsNeeded(): number {
-    const partsNeeded = Math.ceil(this.getBudget('CONSTRUCTION') / 5);
+    const partsNeeded = Math.floor(
+      this.getBudget('CONSTRUCTION') / BUILD_POWER
+    );
 
     const targetCreepNum = creepsNeeded(
       'builder',
@@ -141,7 +146,7 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
 
     if (this.data.builders.length >= targetCreepNum) return 0;
 
-    return Math.max(partsNeeded - this.constructionPerTick(), 0);
+    return Math.max(partsNeeded - this.currentBuilderParts(), 0);
   }
 
   private placeConstructionSites(): void {
@@ -167,10 +172,9 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
         case structureType === STRUCTURE_TERMINAL && this.colony!.rcl < 6:
         case structureType === STRUCTURE_LAB && this.colony!.rcl < 6:
         case structureType === STRUCTURE_FACTORY /* && this.colony!.rcl < 7 */:
+        case structureType === STRUCTURE_POWER_SPAWN && this.colony!.rcl < 8:
         case structureType === STRUCTURE_OBSERVER /* && this.colony!.rcl < 8 */:
         case structureType === STRUCTURE_NUKER /* && this.colony!.rcl < 8 */:
-        case structureType ===
-          STRUCTURE_POWER_SPAWN /* && this.colony!.rcl < 8 */:
         case structureType === STRUCTURE_WALL:
           continue;
       }
@@ -215,7 +219,6 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
 
         if (
           structureType !== STRUCTURE_EXTRACTOR &&
-          structureType !== STRUCTURE_ROAD && // Routes already avoid walls, but bunker roads should not
           new Room.Terrain(pos.roomName).get(pos.x, pos.y) === TERRAIN_MASK_WALL
         ) {
           continue;

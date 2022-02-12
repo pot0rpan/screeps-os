@@ -182,6 +182,8 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
    * Input labs can be left full at this point since they might be correct for the next reaction
    */
   private getNextReaction(): LabReaction | undefined {
+    if (this.colony?.memory.abandon) return;
+
     const terminal = this.colony!.room.terminal!;
 
     const allAlchemyStores = combineStores(terminal, ...this.colony!.labs);

@@ -227,7 +227,7 @@ export class ColonyProcess extends Process<ColonyProcessData> {
     ].spawnQueue.sort((a, b) => b.priority - a.priority);
 
     for (const req of spawnQueue) {
-      visual.text(req.priority + ' - ' + req.name.substr(0, 20), x - 3, y, {
+      visual.text(req.priority + ' - ' + req.name, x - 3, y, {
         color: '#bbb',
         font: 0.5,
         align: 'left',
@@ -296,7 +296,7 @@ export abstract class ColonySubProcess<
         key
       );
 
-      const creepName = baseName + getUniqueNameForTick();
+      const creepName = baseName + ':' + getUniqueNameForTick();
 
       this.colony.addToSpawnQueue(
         key,

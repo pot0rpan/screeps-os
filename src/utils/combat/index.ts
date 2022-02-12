@@ -1,3 +1,5 @@
+import { TravelToOptions } from 'utils/Traveler';
+
 export function getMaxHeal(healers: Creep[], creep?: Creep): number {
   let totalHeal = 0;
 
@@ -104,7 +106,11 @@ export function getMaxTowerHeal(towers: StructureTower[], pos: RoomPosition) {
 }
 
 /** Pursue and attack a hostile creep, returns true if we actually attack */
-export function pursueAttack(creep: Creep, hostile: Creep): boolean {
+export function pursueAttack(
+  creep: Creep,
+  hostile: Creep,
+  travelOptions: TravelToOptions = {}
+): boolean {
   // Pursue and attack
   if (creep.pos.isNearTo(hostile)) {
     creep.move(creep.pos.getDirectionTo(hostile));
@@ -115,7 +121,7 @@ export function pursueAttack(creep: Creep, hostile: Creep): boolean {
       return false;
     }
   } else {
-    creep.travelTo(hostile, { range: 1, movingTarget: true });
+    creep.travelTo(hostile, Object.assign({ range: 1 }, travelOptions));
     return false;
   }
 }

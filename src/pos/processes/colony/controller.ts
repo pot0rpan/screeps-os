@@ -110,6 +110,7 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     }
 
     const shouldSpawn =
+      (this.colony.rcl !== 1 || !this.data.transporters.length) &&
       !this.colony.controllerLink &&
       this.data.upgraders.length &&
       this.colony.budget.getBudget('CONTROLLER');
@@ -119,7 +120,7 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
 
     const carryPartsNeeded = shouldSpawn
       ? this.carryPartsNeeded(
-          Math.max(this.upgradesPerTick(), this.getBudget('CONTROLLER')),
+          Math.min(this.upgradesPerTick(), this.getBudget('CONTROLLER')),
           this.data.transporters,
           this.colony.storage,
           this.colony.controllerContainer,
@@ -168,9 +169,22 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
 
   /** Remaining upgrade parts to use full budget */
   private upgradePartsNeeded(): number {
-    // Handle RCL 8, only need 15 parts
     if (this.colony!.rcl === 8) {
+      // Handle RCL 8, only need 15 parts
       return this.data.upgraders.length ? 0 : 15;
+    } else if (this.colony!.rcl === 1) {
+      // RCL 1 limit to 1 upgrader, since with 1 CARRY it can get to RCL 2 in 4 rounds
+      // Then at RCL 2 budget priorities switch to favor construction 100%, this eases the switch
+      return this.data.upgraders.length ? 0 : 2;
+    } else if (
+      this.colony!.room.energyCapacityAvailable <
+        SPAWN_ENERGY_CAPACITY +
+          EXTENSION_ENERGY_CAPACITY[2] *
+            CONTROLLER_STRUCTURES[STRUCTURE_EXTENSION][2] &&
+      this.colony!.census.get().BUILDER.length
+    ) {
+      // At early RCL 2 with not all extensions built, energy needs to go to construction instead
+      return 0;
     }
 
     // Budget will get set to NONE when defcon, so return early to save CPU for defense
