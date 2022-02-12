@@ -13,6 +13,8 @@ import 'utils/Traveler';
 import { exportStats } from 'utils/stats';
 import { Cli } from 'classes/Cli';
 
+import 'utils/client-hacks/injectCreepSay';
+
 declare global {
   namespace NodeJS {
     interface Global {
