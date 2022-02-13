@@ -1,4 +1,4 @@
-import { cacheForTicks, cacheInTick } from 'utils/cache';
+import { cacheForTicks, cacheInHeap, cacheInTick } from 'utils/cache';
 import { isSim } from 'utils';
 import { Budget, ColonyBudgetPriorities } from './Budget';
 import { BodyPartLimit, BodyTier, CreepType } from './CreepBuilder';
@@ -434,6 +434,38 @@ export class Colony {
         | StructureObserver
         | undefined;
     });
+  }
+
+  public get softObstacles(): { pos: RoomPosition }[] {
+    return cacheInHeap(this.roomName + '_softObstacles', () => {
+      const positions = this.controller.pos.getAdjacentPositions(3);
+
+      if (this.mineral) {
+        positions.push(...this.mineral.pos.getAdjacentPositions(1));
+      }
+
+      for (const source of this.sources) {
+        positions.push(...source.pos.getAdjacentPositions(1));
+      }
+
+      return positions.map(pos => ({ pos }));
+    });
+  }
+
+  public get currentSpawnTime(): number {
+    return cacheForTicks(
+      this.roomName + '_currentSpawnTime',
+      10,
+      () => _.sum(this.creeps, creep => creep.body.length) * CREEP_SPAWN_TIME
+    );
+  }
+
+  public get maxSpawnTime(): number {
+    return cacheForTicks(
+      this.roomName + '_currentSpawnTime',
+      69,
+      () => this.spawns.length * CREEP_LIFE_TIME
+    );
   }
 
   public addToSpawnQueue(

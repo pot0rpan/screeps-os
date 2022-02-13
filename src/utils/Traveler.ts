@@ -469,7 +469,23 @@ export class Traveler {
             if (obstacle.pos.roomName !== roomName) {
               continue;
             }
-            matrix.set(obstacle.pos.x, obstacle.pos.y, 5);
+            const terrain = new Room.Terrain(obstacle.pos.roomName).get(
+              obstacle.pos.x,
+              obstacle.pos.y
+            );
+
+            const currentCost = matrix.get(obstacle.pos.x, obstacle.pos.y);
+
+            // If wall or swamp and no cost applied yet, use terrain costs since they're higher
+            if (terrain > 0 && currentCost === 0) {
+              continue;
+            }
+
+            matrix.set(
+              obstacle.pos.x,
+              obstacle.pos.y,
+              Math.max(5, currentCost)
+            );
           }
         }
       }

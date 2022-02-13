@@ -98,14 +98,7 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
           pos: packPos(target.pos),
           opts: {
             range,
-            softObstacles:
-              this.data.state === 'work'
-                ? _.flatten(
-                    this.colony.sources.map(source =>
-                      source.pos.getAdjacentPositions().map(pos => ({ pos }))
-                    )
-                  )
-                : undefined,
+            softObstacles: this.colony.softObstacles,
           },
         }
       );

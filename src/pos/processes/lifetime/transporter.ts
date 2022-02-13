@@ -124,9 +124,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
                   range: 2,
                   allowHostile: false,
                   offRoad: creep.store.getUsedCapacity() === 0,
-                  softObstacles: this.colony.controller.pos
-                    .getAdjacentPositions(3)
-                    .map(pos => ({ pos })),
+                  softObstacles: this.colony.softObstacles,
                 },
               }
             );
@@ -161,7 +159,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
               range: 1,
               allowHostile: false,
               offRoad: creep.store.getUsedCapacity() === 0,
-              softObstacles: this.getSoftObstacles().map(pos => ({ pos })),
+              softObstacles: this.colony.softObstacles,
             },
           }
         );
@@ -240,7 +238,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
             opts: {
               range: 1,
               allowHostile: false,
-              softObstacles: this.getSoftObstacles().map(pos => ({ pos })),
+              softObstacles: this.colony.softObstacles,
             },
           }
         );
@@ -271,37 +269,6 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
         delete this.data.to;
       }
     }
-  }
-
-  private getSoftObstacles(): RoomPosition[] {
-    return cacheForTicks(
-      this.colony!.roomName + '_transporter_softObstacles',
-      20,
-      () => {
-        let softObstacles: RoomPosition[] =
-          this.colony!.controller.pos.getAdjacentPositions(3);
-
-        if (this.data.targetType === 'source') {
-          const source = Game.getObjectById(
-            unpackId<Source>(this.data.sourceId!)
-          );
-          if (source) {
-            softObstacles = softObstacles.concat(
-              source.pos.getAdjacentPositions()
-            );
-          }
-        }
-
-        for (const name of this.colony!.census.get().MINERAL_HARVESTER) {
-          const mineralHarvester = Game.creeps[name];
-          if (mineralHarvester) {
-            softObstacles.push(mineralHarvester.pos);
-          }
-        }
-
-        return softObstacles;
-      }
-    );
   }
 
   validateTask() {

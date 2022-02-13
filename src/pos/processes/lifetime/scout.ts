@@ -70,9 +70,7 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
         range: 23,
         offRoad: true,
         maxRooms: 6, // ...used 1000 CPU at one point, should limit it
-        softObstacles: this.colony.controller.pos
-          .getAdjacentPositions(3)
-          .map(pos => ({ pos })),
+        softObstacles: this.colony.softObstacles,
       },
     });
   }

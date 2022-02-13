@@ -122,9 +122,8 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   private handleExpansion(): void {
     const currentOutposts = Memory.POS.colonies[this.colony!.roomName].outposts;
 
-    const maxSpawnTime = this.colony!.spawns.length * CREEP_LIFE_TIME;
-    const currentSpawnTime =
-      _.sum(this.colony!.creeps, creep => creep.body.length) * CREEP_SPAWN_TIME;
+    const maxSpawnTime = this.colony!.maxSpawnTime;
+    const currentSpawnTime = this.colony!.currentSpawnTime;
 
     // Downsize if needed if we're N% over max spawn time
     if (
@@ -230,9 +229,8 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
       JSON.stringify(scored, null, 2)
     );
 
-    const currentSpawnTime =
-      _.sum(this.colony!.creeps, creep => creep.body.length) * CREEP_SPAWN_TIME;
-    const maxSpawnTime = this.colony!.spawns.length * CREEP_LIFE_TIME;
+    const currentSpawnTime = this.colony!.currentSpawnTime;
+    const maxSpawnTime = this.colony!.maxSpawnTime;
     const remainingSpawnTime =
       maxSpawnTime * this.EXPAND_SPAWN_TIME_RATIO - currentSpawnTime; // Leave a small buffer
 
