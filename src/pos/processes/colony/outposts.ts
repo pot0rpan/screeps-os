@@ -44,7 +44,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   /** Abandon worst outpost if current spawn time is > N% of total available */
   private ABANDON_SPAWN_TIME_RATIO = 0.85;
   /** Find new outpost if current spawn time + outpost spawn time is < N% of total available */
-  private EXPAND_SPAWN_TIME_RATIO = 0.7;
+  private EXPAND_SPAWN_TIME_RATIO = 0.65;
 
   run() {
     // Stop process if colony ended

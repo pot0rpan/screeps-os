@@ -136,11 +136,19 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
   }
 
   findFillupTarget(): FillupTarget | undefined {
-    if (this.colony!.controllerLink) {
-      return this.colony!.controllerLink;
+    const creep = this.creep()!;
+
+    const link = this.colony!.controllerLink;
+    if (link) {
+      if (!creep.pos.isNearTo(link) && this.stealFromNeighbor(creep, link)) {
+        this.data.state = 'work';
+        delete this.data.target;
+        return;
+      }
+
+      return link;
     }
 
-    const creep = this.creep()!;
     const container = this.colony!.controllerContainer;
 
     if (container instanceof StructureContainer) {
@@ -186,6 +194,7 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
     return this.room()?.controller;
   }
 
+  /** Attempt to steal energy from an adjacent upgrader, returns `true` if successful */
   stealFromNeighbor(creep: Creep, target: _HasRoomPosition): boolean {
     for (const name of this.colony!.census.get().UPGRADER) {
       if (name === creep.name) continue;

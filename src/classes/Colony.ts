@@ -14,6 +14,7 @@ import { Census } from './Census';
 import { Kernel } from 'pos/os/Kernel';
 import { ColonyAlchemyMemory, Alchemy } from './Labs';
 import { SquadMemory, SquadOpts } from 'pos/processes/colony/squads';
+import { config } from 'config';
 
 declare global {
   interface RoomMemory {
@@ -366,6 +367,8 @@ export class Colony {
   }
 
   public get ramparts(): StructureRampart[] {
+    if (this.rcl < config.RAMPARTS_RCL) return [];
+
     return this.room.find<StructureRampart>(FIND_MY_STRUCTURES, {
       filter: struct =>
         struct.structureType === STRUCTURE_RAMPART &&
@@ -462,7 +465,7 @@ export class Colony {
 
   public get maxSpawnTime(): number {
     return cacheForTicks(
-      this.roomName + '_currentSpawnTime',
+      this.roomName + '_maxSpawnTime',
       69,
       () => this.spawns.length * CREEP_LIFE_TIME
     );
