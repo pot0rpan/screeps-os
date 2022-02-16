@@ -326,7 +326,14 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     const towers = this.colony!.towers.filter(
       tower => tower.store.getUsedCapacity(RESOURCE_ENERGY) >= 10
     );
-    const hostiles = this.colony!.room.findHostiles(false);
+
+    // Non scout hostiles first
+    let hostiles = this.colony!.room.findHostiles(true);
+
+    // Only target scouts if no other hostiles
+    if (!hostiles.length) {
+      hostiles = this.colony!.room.findHostiles(false);
+    }
 
     if (hostiles.length) {
       const defenders = this.colony!.room.find(FIND_MY_CREEPS, {

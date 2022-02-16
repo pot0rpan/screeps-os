@@ -25,6 +25,7 @@ declare global {
       action: BoostedPartAction
     ): number;
     getSpawnTime(): number;
+    isScout(): boolean;
   }
 }
 
@@ -82,6 +83,10 @@ export default (() => {
 
   Creep.prototype.getSpawnTime = function () {
     return this.body.length * CREEP_SPAWN_TIME;
+  };
+
+  Creep.prototype.isScout = function () {
+    return this.body.length === 1 && this.getActiveBodyparts(MOVE) === 1;
   };
 
   // -- Add a Creep.say() to each intent --
