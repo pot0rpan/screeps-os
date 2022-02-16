@@ -155,6 +155,11 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
       return;
     }
 
+    // Don't expand if we're behind on spawning already
+    if (this.colony!.memory.spawnQueue.length) {
+      return;
+    }
+
     // Don't waste cpu if we don't need another outpost
     if (
       currentSpawnTime > maxSpawnTime ||
