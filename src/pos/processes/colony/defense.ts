@@ -75,28 +75,31 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     // Run towers if any hostiles in colony, we may need to e.g. heal transporters
     // Also run to kill scouts if we have construction sites
-    if (totalDefconLevel > 0 || this.colony!.constructionSites.length) {
+    if (totalDefconLevel > 0 || colony.constructionSites.length) {
       this.runTowers();
     }
 
     //? Fix bug of spawning mason on first tick of respawn???
-    if (this.colony!.rcl <= 1) {
+    if (colony.rcl <= 1) {
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NONE);
       return;
     }
 
     // Update energy priority
-    if (this.colony!.rcl === 8) {
+    if (colony.rcl === 8) {
       // Controller is low priority at rcl 8, so use as much on ramparts as we can
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
     } else if (this.getDefconLevel(colony.room) === DEFCON_RED) {
       // Main room under attack
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
-    } else if (this.colony!.memory.abandon) {
+    } else if (this.isManualSafemodeActive() && colony.ramparts.length) {
+      // Safemode triggered by hostiles, build up ramparts during it
+      this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
+    } else if (colony.memory.abandon) {
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NONE);
     } else if (
-      this.colony!.rcl >= 4 &&
-      this.colony!.allRooms.find(room =>
+      colony.rcl >= 4 &&
+      colony.allRooms.find(room =>
         room
           .find(FIND_STRUCTURES)
           .find(
@@ -111,6 +114,13 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       // Nothing to repair
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NONE);
     }
+  }
+
+  private isManualSafemodeActive(): boolean {
+    return !!(
+      this.colony!.controller.safeMode &&
+      this.colony!.controller.safeModeCooldown
+    );
   }
 
   private updateDefconLevel(roomName: string): number {
