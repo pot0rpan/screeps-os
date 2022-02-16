@@ -13,7 +13,8 @@ export type CreepType =
   | 'reserver'
   | 'assassin'
   | 'operator'
-  | 'blinker';
+  | 'blinker'
+  | 'guard';
 
 interface BodyOpts {
   pattern: BodyPartConstant[];
@@ -38,6 +39,7 @@ const bodies: { [type in CreepType]: BodyType } = {
   harvester: {
     [-1]: {
       pattern: [WORK, WORK, MOVE],
+      sizeLimit: 3,
     },
     0: {
       pattern: [WORK, WORK, MOVE],
@@ -128,6 +130,12 @@ const bodies: { [type in CreepType]: BodyType } = {
     0: {
       // pattern: [TOUGH, RANGED_ATTACK, HEAL, MOVE, MOVE, MOVE],
       pattern: [MOVE],
+      sizeLimit: 1,
+    },
+  },
+  guard: {
+    0: {
+      pattern: [ATTACK, MOVE],
       sizeLimit: 1,
     },
   },

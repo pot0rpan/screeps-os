@@ -74,7 +74,8 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     }
 
     // Run towers if any hostiles in colony, we may need to e.g. heal transporters
-    if (totalDefconLevel > 0) {
+    // Also run to kill scouts if we have construction sites
+    if (totalDefconLevel > 0 || this.colony!.constructionSites.length) {
       this.runTowers();
     }
 
@@ -323,9 +324,9 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
   private runTowers(): void {
     const towers = this.colony!.towers.filter(
-      tower => tower.store.getUsedCapacity(RESOURCE_ENERGY) > 10
+      tower => tower.store.getUsedCapacity(RESOURCE_ENERGY) >= 10
     );
-    const hostiles = this.colony!.room.findHostiles();
+    const hostiles = this.colony!.room.findHostiles(false);
 
     if (hostiles.length) {
       const defenders = this.colony!.room.find(FIND_MY_CREEPS, {

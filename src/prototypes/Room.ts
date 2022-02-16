@@ -6,7 +6,7 @@ declare global {
       resourceType?: T
     ): Resource<T>[];
     findConstructionSites(): ConstructionSite[];
-    findHostiles(): Creep[];
+    findHostiles(filterScouts?: boolean): Creep[];
     findDangerousHostiles(): Creep[];
     findViolentHostiles(): Creep[];
   }
@@ -32,10 +32,24 @@ export default (() => {
     );
   };
 
-  Room.prototype.findHostiles = function () {
-    return cacheInTick(this.name + '_findHostiles', () =>
+  Room.prototype.findHostiles = function (filterScouts = true) {
+    return cacheInTick(this.name + '_findHostiles_' + filterScouts, () =>
       this.find(FIND_HOSTILE_CREEPS, {
-        filter: creep => creep.isHostileOwned() && creep.body.length > 1, // Filter out scouts
+        filter: creep => {
+          if (!creep.isHostileOwned()) {
+            return false;
+          }
+
+          if (
+            filterScouts &&
+            creep.body.length === 1 &&
+            creep.getActiveBodyparts(MOVE) === 1
+          ) {
+            return false;
+          }
+
+          return true;
+        },
       })
     );
   };

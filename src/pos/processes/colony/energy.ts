@@ -62,7 +62,12 @@ export class EnergyManagementProcess extends ColonySubProcess<EnergyManagementPr
       'CONSTRUCTION_MGMT',
       this.name + '-CONSTRUCTION_MGMT',
       config.priority.CONSTRUCTION_MGMT,
-      { colonyProcess: this.data.colonyProcess, builders: [], towers: [] }
+      {
+        colonyProcess: this.data.colonyProcess,
+        builders: [],
+        towers: [],
+        guards: [],
+      }
     );
 
     this.kernel.spawnProcessIfNotExists<ControllerManagementProcessData>(

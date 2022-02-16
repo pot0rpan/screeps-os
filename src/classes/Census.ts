@@ -37,6 +37,7 @@ export class Census {
   private rebuildCensus(): void {
     this.creeps = {
       ASSASSIN: [],
+      GUARD: [],
       BUILDER: [],
       DEFENDER: [],
       FILLER: [],

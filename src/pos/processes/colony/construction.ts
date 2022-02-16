@@ -17,11 +17,18 @@ import { isSim } from 'utils';
 import { shouldStillAbandon } from 'utils/calculations/expansion';
 import { creepsNeeded } from 'utils/calculations/bodyParts';
 import { FlagCache } from 'classes/FlagCache';
+import {
+  LifetimeGuardProcess,
+  LifetimeGuardProcessData,
+} from '../lifetime/guard';
 
 export interface ConstructionManagementProcessData
   extends ColonySubProcessData {
   /** Names of builder creeps */
   builders: string[];
+
+  /** Names of construction guard creeps */
+  guards: string[];
 
   /** Packed tower IDs */
   towers: string[];
@@ -78,13 +85,16 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
 
     // Remove dead creeps
     this.data.builders = this.data.builders.filter(name => Game.creeps[name]);
+    this.data.guards = this.data.guards.filter(name => Game.creeps[name]);
+
+    this.handleGuardSpawning();
 
     const buildPartsRemaining = this.builderPartsNeeded();
 
     // Spawn builders if needed
     if (buildPartsRemaining > 0) {
       const creepName = this.spawnCreep(
-        this.name,
+        this.name + 'builder',
         'B',
         'builder',
         config.priority.BUILDER - this.data.builders.length,
@@ -147,6 +157,41 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     if (this.data.builders.length >= targetCreepNum) return 0;
 
     return Math.max(partsNeeded - this.currentBuilderParts(), 0);
+  }
+
+  private handleGuardSpawning(): void {
+    const constructionSite = LifetimeGuardProcess.findGuardSite(this.colony!);
+
+    if (
+      constructionSite &&
+      this.data.builders.length &&
+      !this.data.guards.length
+    ) {
+      const creepName = this.spawnCreep(
+        this.name + 'guard',
+        'G',
+        'guard',
+        config.priority.GUARD,
+        this.name,
+        { notify: false }
+      );
+
+      if (creepName) {
+        this.data.guards.push(creepName);
+        this.kernel.spawnProcess<LifetimeGuardProcessData>(
+          'GUARD',
+          'lifetime-' + creepName,
+          config.priority.GUARD,
+          {
+            creep: creepName,
+            colonyProcess: this.data.colonyProcess,
+          },
+          this.name
+        );
+      }
+    } else {
+      this.colony!.removeFromSpawnQueue(this.name + 'guard');
+    }
   }
 
   private placeConstructionSites(): void {

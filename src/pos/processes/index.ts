@@ -44,6 +44,7 @@ import { AlchemyManagementProcess } from './colony/alchemy';
 import { SquadsProcess } from './colony/squads';
 import { ExpansionProcess } from './empire/expansion';
 import { GetBoostedProcess } from './actions/getBoosted';
+import { LifetimeGuardProcess } from './lifetime/guard';
 
 export type SystemProcessType = 'INIT';
 
@@ -97,7 +98,8 @@ export type LifetimeProcessType =
   | 'RESERVER'
   | 'ASSASSIN'
   | 'OPERATOR'
-  | 'ALCHEMIST';
+  | 'ALCHEMIST'
+  | 'GUARD';
 
 export type ProcessType =
   | SystemProcessType
@@ -165,4 +167,5 @@ export const processClasses: Record<ProcessType, typeof Process | any> = {
   ASSASSIN: LifetimeAssassinProcess,
   OPERATOR: LifetimeOperatorProcess,
   ALCHEMIST: LifetimeAlchemistProcess,
+  GUARD: LifetimeGuardProcess,
 };
