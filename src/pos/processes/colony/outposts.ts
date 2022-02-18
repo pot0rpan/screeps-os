@@ -132,12 +132,11 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
       (!this.data.lastAbandonTick ||
         Game.time - this.data.lastAbandonTick > this.ABANDON_THROTTLE_TICKS)
     ) {
-      const worstRoom = _.min(
-        currentOutposts,
-        roomName =>
-          Memory.rooms[roomName]?.score?.[this.colony!.roomName]?.[0] ||
-          Infinity
-      );
+      const worstRoom = _.min(currentOutposts, roomName => {
+        const score = Memory.rooms[roomName]?.score?.[this.colony!.roomName];
+        if (!score || !score[1]) return Infinity;
+        return score[0] / score[1]; // Energy per tick / spawn time needed
+      });
 
       if (typeof worstRoom === 'string') {
         this.colony!.removeOutpost(worstRoom);
@@ -237,7 +236,7 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
     const currentSpawnTime = this.colony!.currentSpawnTime;
     const maxSpawnTime = this.colony!.maxSpawnTime;
     const remainingSpawnTime =
-      maxSpawnTime * this.EXPAND_SPAWN_TIME_RATIO - currentSpawnTime; // Leave a small buffer
+      maxSpawnTime * this.EXPAND_SPAWN_TIME_RATIO - currentSpawnTime;
 
     const sortedByEnergy = scored.sort(
       (a, b) => b.energyPerTick - a.energyPerTick
