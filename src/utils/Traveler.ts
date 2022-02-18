@@ -165,7 +165,8 @@ export class Traveler {
               // If we moved for this creep, don't ask it to move
               (!creep.memory._movedFor ||
                 creep.memory._movedFor[0] !== crp.name ||
-                Game.time - creep.memory._movedFor[1] > 10)
+                Game.time - creep.memory._movedFor[1] > 10) &&
+              creep.getActiveBodyparts(CLAIM) !== 1 // Don't move a reserver that can only keep outpost reserved for 1 tick!
           );
           if (blockingCreep) {
             creep.say('excuse me');
