@@ -78,6 +78,7 @@ export class LifetimeGuardProcess extends LifetimeProcess<LifetimeGuardProcessDa
 
     if (stompersNearSite.length) {
       Game.notify('Guard defending construction site in ' + sitePos.roomName);
+      creep.say('👿', true);
 
       // Attack closest stomper
       const stomper = creep.pos.findClosestByRange(stompersNearSite)!;
@@ -105,6 +106,10 @@ export class LifetimeGuardProcess extends LifetimeProcess<LifetimeGuardProcessDa
             },
           }
         );
+      }
+
+      if (stompers.length) {
+        creep.say('👀', true);
       }
     }
   }
