@@ -124,10 +124,12 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
       if (!shouldVisualize && !isSim()) {
         this.suspend = config.ticks.CONSTRUCTION_MGMT || false;
       }
-    }
 
-    // Place construction sites
-    this.placeConstructionSites();
+      // Only place construction sites when not spawning a creep
+      // If spawning, this runs every tick, if not it runs every N ticks
+      // Placing can use up to 5 CPU so it's best to only let it run every N ticks
+      this.placeConstructionSites();
+    }
   }
 
   private currentBuilderParts(): number {
@@ -293,7 +295,13 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
 
         if (res === ERR_FULL) return; // Must have 100 across all rooms
         if (res === ERR_RCL_NOT_ENOUGH) break;
-        if (res === OK) numSitesTotal++;
+        if (res === OK) {
+          numSitesTotal++;
+
+          // Make sure this proc doesn't get suspended
+          // since next tick when site is visible we may need to spawn a builder or adjust budget
+          this.suspend = false;
+        }
       }
     }
   }
