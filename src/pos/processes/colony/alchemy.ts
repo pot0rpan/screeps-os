@@ -11,10 +11,10 @@ const MIN_REACTION_AMOUNT = 1000;
 function targetCompoundAmount(compound: MineralCompoundConstant): number {
   switch (compound.length) {
     case 4:
-      // T3
+      // T2
       return 10000;
     case 5:
-      // T2
+      // T3
       return 15000;
     default:
       // T1 and unknown
@@ -27,14 +27,13 @@ function targetCompoundAmount(compound: MineralCompoundConstant): number {
 // T3: T2 + X
 
 const T2_COMPOUND = RESOURCE_HYDROXIDE;
-const T3_COMPOUND = RESOURCE_CATALYST;
 
 const compoundsToStock: MineralCompoundConstant[] = [
-  ..._.flatten(Object.values(BOOST_TYPE_COMPOUNDS)),
-  T2_COMPOUND,
   RESOURCE_GHODIUM,
   RESOURCE_ZYNTHIUM_KEANITE,
   RESOURCE_UTRIUM_LEMERGITE,
+  T2_COMPOUND,
+  ..._.flatten(Object.values(BOOST_TYPE_COMPOUNDS)),
 ];
 
 export const COMPOUND_INGREDIENTS: Record<
