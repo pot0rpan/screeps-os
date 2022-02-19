@@ -19,6 +19,7 @@ declare global {
       };
       pixels: number;
       credits: number;
+      size: number;
       time: number;
     };
   }
@@ -37,6 +38,7 @@ export function exportStats(kernel: Kernel) {
     os: { processes: 0, process: {} },
     pixels: 0,
     credits: 0,
+    size: 0,
     time: 0,
   };
 
@@ -137,6 +139,14 @@ export function exportStats(kernel: Kernel) {
   }
 
   // CPU stats
+  if (typeof Game.cpu.getHeapStatistics === 'function') {
+    const heap = Game.cpu.getHeapStatistics();
+    Memory.stats.cpu.heapLimit = heap.heap_size_limit;
+    Memory.stats.cpu.heapSize =
+      heap.total_heap_size + heap.externally_allocated_size;
+  }
+
+  Memory.stats.size = RawMemory.get().length;
   Memory.stats.pixels = Game.resources[PIXEL];
   Memory.stats.cpu.limit = Game.cpu.limit;
   Memory.stats.cpu.bucket = Game.cpu.bucket;
