@@ -1,4 +1,5 @@
 import { config } from 'config';
+import { LifetimeProcess } from 'pos/processes/lifetime/Lifetime';
 import {
   BoostedPartAction,
   getEffectiveBodyparts,
@@ -26,6 +27,7 @@ declare global {
     ): number;
     getSpawnTime(): number;
     isScout(): boolean;
+    getProcess(): LifetimeProcess | undefined;
   }
 }
 
@@ -87,6 +89,12 @@ export default (() => {
 
   Creep.prototype.isScout = function () {
     return this.body.length === 1 && this.getActiveBodyparts(MOVE) === 1;
+  };
+
+  Creep.prototype.getProcess = function () {
+    return global.kernel.getProcess('lifetime-' + this.name) as
+      | LifetimeProcess
+      | undefined;
   };
 
   // -- Add a Creep.say() to each intent --

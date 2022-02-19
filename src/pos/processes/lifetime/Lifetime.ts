@@ -13,7 +13,7 @@ export interface LifetimeProcessData extends ColonySubProcessData {
 export abstract class LifetimeProcess<
   T extends LifetimeProcessData = LifetimeProcessData
 > extends ColonySubProcess<T> {
-  private needToBoost = true;
+  public needToBoost = true;
 
   constructor(proc: SerializedProcess, kernel: Kernel) {
     super(proc, kernel);

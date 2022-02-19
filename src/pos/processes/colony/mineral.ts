@@ -173,6 +173,15 @@ export class MineralProcess extends ColonySubProcess<MineralProcessData> {
    * accounting for the extractor cooldown
    * */
   private harvestRate(): number {
+    // Wait for harvesters to get boosted before calculating
+    if (
+      this.data.harvesters.find(
+        name => Game.creeps[name]?.getProcess()?.needToBoost
+      )
+    ) {
+      return 0;
+    }
+
     return (
       workRate(this.data.harvesters, WORK, 'harvest', HARVEST_MINERAL_POWER) /
       EXTRACTOR_COOLDOWN
