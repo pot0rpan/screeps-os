@@ -29,6 +29,9 @@ export interface OutpostsManagementProcessData extends ColonySubProcessData {
 
   /** Last tick we abandoned an outpost */
   lastAbandonTick?: number;
+
+  /** Only abandon an outpost if spawn time has been above limit for `ABANDON_DELAY_TICKS` */
+  highSpawnTimeCounter?: number;
 }
 
 /** Handles claiming and abandoning all outposts for a single colony */
@@ -45,6 +48,8 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
   private ABANDON_SPAWN_TIME_RATIO = 0.85;
   /** Find new outpost if current spawn time + outpost spawn time is < N% of total available */
   private EXPAND_SPAWN_TIME_RATIO = 0.65;
+  /** Only abandon an outpost if spawn time has been over limit for this amount of consecutive ticks */
+  private ABANDON_DELAY_TICKS = 500;
 
   run() {
     // Stop process if colony ended
@@ -125,13 +130,22 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
     const maxSpawnTime = this.colony!.maxSpawnTime;
     const currentSpawnTime = this.colony!.currentSpawnTime;
 
-    // Downsize if needed if we're N% over max spawn time
+    // Downsize if needed if we're N% over max spawn time for N consecutive ticks
     if (
       currentOutposts.length &&
       currentSpawnTime > maxSpawnTime * this.ABANDON_SPAWN_TIME_RATIO &&
       (!this.data.lastAbandonTick ||
         Game.time - this.data.lastAbandonTick > this.ABANDON_THROTTLE_TICKS)
     ) {
+      // Delay this, don't downsize immediately if we go over spawn limit
+      if (!this.data.highSpawnTimeCounter) {
+        this.data.highSpawnTimeCounter = 0;
+      }
+      this.data.highSpawnTimeCounter++;
+      if (this.data.highSpawnTimeCounter < this.ABANDON_DELAY_TICKS) {
+        return;
+      }
+
       const worstRoom = _.min(currentOutposts, roomName => {
         const score = Memory.rooms[roomName]?.score?.[this.colony!.roomName];
         if (!score || !score[1]) return Infinity;
@@ -144,6 +158,8 @@ export class OutpostsManagementProcess extends ColonySubProcess<OutpostsManageme
       }
 
       return;
+    } else {
+      delete this.data.highSpawnTimeCounter;
     }
 
     // Don't expand again until timer expires
