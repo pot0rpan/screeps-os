@@ -10,6 +10,7 @@ import 'prototypes/RoomVisual';
 import 'prototypes/Structure';
 
 import 'utils/Traveler';
+import { MemHack } from 'utils/MemHack';
 import { exportStats } from 'utils/stats';
 import { Cli } from 'classes/Cli';
 
@@ -34,8 +35,6 @@ global.json = json;
 global.ex = ex;
 global.cli = Cli;
 
-const kernel = (global.kernel = new Kernel());
-
 export const loop = ErrorMapper.wrapLoop(() => {
   console.log('Tick: ' + Game.time);
 
@@ -44,7 +43,15 @@ export const loop = ErrorMapper.wrapLoop(() => {
     return;
   }
 
+  MemHack.pretick();
+
   const start = Game.cpu.getUsed();
+
+  if (!global.kernel) {
+    global.kernel = new Kernel();
+  }
+
+  const kernel = global.kernel;
 
   if (!Memory.username) Memory.username = getUsername();
 
@@ -57,12 +64,9 @@ export const loop = ErrorMapper.wrapLoop(() => {
 
   kernel.cleanup();
 
-  kernel.logger.debug(
-    'Main loop CPU:',
-    (Game.cpu.getUsed() - start).toFixed(2)
-  );
-
   exportStats(kernel);
 
   generatePixel();
+
+  kernel.logger.info('Main loop CPU:', (Game.cpu.getUsed() - start).toFixed(2));
 });
