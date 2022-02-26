@@ -225,7 +225,7 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
       if (amountInLab <= 0) return false;
 
       // Reaction is complete, just need to grab it all from the output labs now
-      if (outputAmount === reaction.amount) {
+      if (outputAmount >= reaction.amount) {
         return true;
       }
 
