@@ -1,3 +1,6 @@
+import { formatBytes } from 'utils';
+import { getHeapCache } from 'utils/cache';
+
 export class Cli {
   public static rclTicks(roomName: string): string {
     const rcls = Memory.POS.colonies[roomName]?.rcls.slice();
@@ -90,12 +93,38 @@ export class Cli {
             boost.amount,
             boost.lab || '-',
           ]),
-          ['Compound', 'Parts']
+          ['Compound', 'Amount', 'Lab']
         )
       );
     }
 
-    return table([]);
+    return tables.join('<br>');
+  }
+
+  public static cacheStats(): string {
+    const { cacheInTickCache, cacheForTicksCache, cacheInHeapCache } =
+      getHeapCache();
+
+    return table(
+      [
+        [
+          '1 tick',
+          Object.keys(cacheInTickCache).length,
+          formatBytes(JSON.stringify(cacheInTickCache).length),
+        ],
+        [
+          'n ticks',
+          Object.keys(cacheForTicksCache).length,
+          formatBytes(JSON.stringify(cacheForTicksCache).length),
+        ],
+        [
+          'heap',
+          Object.keys(cacheInHeapCache).length,
+          formatBytes(JSON.stringify(cacheInHeapCache).length),
+        ],
+      ],
+      ['Cache', 'Entries', 'Size']
+    );
   }
 }
 

@@ -54,3 +54,11 @@ export function cacheForTicks<T>(
 
   return cacheForTicksCache[key];
 }
+
+export function getHeapCache() {
+  return {
+    cacheInTickCache,
+    cacheInHeapCache,
+    cacheForTicksCache,
+  };
+}

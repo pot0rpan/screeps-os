@@ -46,6 +46,22 @@ export function clamp(num: number, min: number, max: number): number {
   return Math.min(Math.max(num, min), max);
 }
 
+export function formatInt(unit: string, num: number): string {
+  num = Math.round(num);
+
+  if (num < 1000) {
+    return num + ' ' + unit;
+  } else if (num < 1000000) {
+    return _.round(num / 1000, 1) + ' k' + unit;
+  } else {
+    return _.round(num / 1000000, 1) + ' M' + unit;
+  }
+}
+
+export function formatBytes(num: number): string {
+  return formatInt('B', num);
+}
+
 export function resetMemory(): void {
   for (const prop in Memory) {
     delete Memory[prop as keyof Memory];
