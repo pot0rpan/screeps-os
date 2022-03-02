@@ -1,5 +1,6 @@
 import { FlagCache } from 'classes/FlagCache';
 import { MineralProto, RoomIntel } from 'classes/RoomIntel';
+import { config } from 'config';
 import { Process } from 'pos/os/Process';
 import { BUNKER_SIZE } from 'stamps/interpreter';
 import { clamp, isNthTick } from 'utils';
@@ -117,12 +118,30 @@ export class ExpansionProcess extends Process {
           continue next_room;
         }
 
-        // Make sure it's close enough to an existing high level colony
+        // Make sure it's close enough to an existing high level colony and has safe path
         if (
           !colonies.find(
             colonyRoom =>
               (Game.rooms[colonyRoom]?.controller?.level || 0) >= 6 &&
-              Game.map.getRoomLinearDistance(colonyRoom, roomName) <= 8
+              Game.map.getRoomLinearDistance(colonyRoom, roomName) <= 8 &&
+              Game.map.findRoute(colonyRoom, roomName, {
+                routeCallback: r => {
+                  if (!Memory.rooms[r]) return Infinity;
+
+                  const rmIntel = new RoomIntel(r);
+
+                  // Avoid rooms owned by other players
+                  if (
+                    rmIntel.controller?.owner &&
+                    rmIntel.controller.owner.username !== Memory.username &&
+                    !config.ALLIES.includes(rmIntel.controller.owner.username)
+                  ) {
+                    return Infinity;
+                  }
+
+                  return 1;
+                },
+              }) !== ERR_NO_PATH
           )
         ) {
           continue next_room;
