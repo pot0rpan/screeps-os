@@ -189,6 +189,7 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
 
     if (controllerLink) {
       if (
+        centerLink.cooldown < 3 && // Enough time for withdraw->transfer->send
         controllerLink.store.getUsedCapacity(RESOURCE_ENERGY) <
           config.MIN_LINK_ENERGY &&
         storage.store.getUsedCapacity(RESOURCE_ENERGY) >
