@@ -18,6 +18,8 @@ export class LinkQueueProcess extends ColonySubProcess<LinkQueueProcessData> {
 
     const queue = this.colony.linkQueue;
 
+    const used = new Set<Id<StructureLink>>();
+
     while (queue.length) {
       const next = queue.shift();
       if (!next) break;
@@ -39,7 +41,12 @@ export class LinkQueueProcess extends ColonySubProcess<LinkQueueProcessData> {
         continue;
       }
 
-      if (from.cooldown) continue;
+      if (from.cooldown || used.has(from.id) || used.has(to.id)) {
+        continue;
+      }
+
+      used.add(from.id);
+      used.add(to.id);
 
       from.transferEnergy(to);
     }
