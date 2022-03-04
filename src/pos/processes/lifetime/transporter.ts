@@ -134,7 +134,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       }
 
       if (!this.data.from) {
-        creep.say('🚬');
+        creep.sayBored();
         this.suspend = config.ticks.TRANSPORTER || false;
         return;
       }
@@ -205,7 +205,7 @@ export class LifetimeTransporterProcess extends LifetimeProcess<LifetimeTranspor
       }
 
       if (!this.data.to) {
-        creep.say('🚬');
+        creep.sayBored();
         this.suspend = config.ticks.TRANSPORTER || false;
         return;
       }

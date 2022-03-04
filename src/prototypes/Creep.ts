@@ -28,6 +28,11 @@ declare global {
     getSpawnTime(): number;
     isScout(): boolean;
     getProcess(): LifetimeProcess | undefined;
+    sayBored(): void;
+  }
+
+  interface Memory {
+    _say?: boolean;
   }
 }
 
@@ -108,43 +113,87 @@ export default (() => {
   const withdraw = Creep.prototype.withdraw;
 
   Creep.prototype.attack = function (...args) {
-    this.say('⚔️ ' + this.getActiveBodyparts(ATTACK) * ATTACK_POWER);
+    if (Memory._say) {
+      this.say(
+        '⚔️ ' + this.getEffectiveBodyparts(ATTACK, 'attack') * ATTACK_POWER
+      );
+    }
     return attack.call(this, ...args);
   };
   Creep.prototype.build = function (...args) {
-    this.say('🚧 ' + this.getActiveBodyparts(WORK) * BUILD_POWER);
+    if (Memory._say) {
+      this.say('🚧 ' + this.getActiveBodyparts(WORK) * BUILD_POWER);
+    }
     return build.call(this, ...args);
   };
   Creep.prototype.drop = function (resourceType, amount) {
-    this.say('🗑️ ' + (amount || this.store.getUsedCapacity(resourceType)));
+    if (Memory._say) {
+      this.say('🗑️ ' + (amount || this.store.getUsedCapacity(resourceType)));
+    }
     return drop.call(this, resourceType, amount);
   };
   Creep.prototype.harvest = function (target) {
-    this.say(
-      '⛏️ ' +
-        this.getActiveBodyparts(WORK) *
-          (target instanceof Mineral
-            ? HARVEST_MINERAL_POWER
-            : target instanceof Deposit
-            ? HARVEST_DEPOSIT_POWER
-            : HARVEST_POWER)
-    );
+    if (Memory._say) {
+      this.say(
+        '⛏️ ' +
+          this.getEffectiveBodyparts(WORK, 'harvest') *
+            (target instanceof Mineral
+              ? HARVEST_MINERAL_POWER
+              : target instanceof Deposit
+              ? HARVEST_DEPOSIT_POWER
+              : HARVEST_POWER)
+      );
+    }
     return harvest.call(this, target);
   };
   Creep.prototype.repair = function (...args) {
-    this.say('🔨 ' + this.getActiveBodyparts(WORK) * REPAIR_POWER);
+    if (Memory._say) {
+      const partsUnboosted = this.getActiveBodyparts(WORK);
+      const partsBoosted = this.getEffectiveBodyparts(WORK, 'repair');
+
+      if (partsUnboosted === partsBoosted) {
+        this.say('🔨 ' + partsUnboosted * REPAIR_POWER);
+      } else {
+        this.say(
+          '🔨 ' + partsBoosted + ' (' + partsUnboosted * REPAIR_POWER + ')'
+        );
+      }
+    }
+
     return repair.call(this, ...args);
   };
   Creep.prototype.transfer = function (target, resourceType, amount) {
-    this.say('➡️'); // + (amount || this.store.getUsedCapacity(resourceType)));
+    if (Memory._say) {
+      this.say('📤'); // + (amount || this.store.getUsedCapacity(resourceType)));
+    }
     return transfer.call(this, target, resourceType, amount);
   };
   Creep.prototype.upgradeController = function (...args) {
-    this.say('🔋 ' + this.getActiveBodyparts(WORK));
+    if (Memory._say) {
+      const partsUnboosted = this.getActiveBodyparts(WORK);
+      const partsBoosted = this.getEffectiveBodyparts(
+        WORK,
+        'upgradeController'
+      );
+
+      if (partsUnboosted === partsBoosted) {
+        this.say('🔋 ' + partsUnboosted);
+      } else {
+        this.say('🔋 ' + partsBoosted + ' (' + partsUnboosted + ')');
+      }
+    }
+
     return upgradeController.call(this, ...args);
   };
   Creep.prototype.withdraw = function (target, resourceType, amount) {
-    this.say('⬅'); // + (amount || this.store.getFreeCapacity(resourceType)));
+    if (Memory._say) {
+      this.say('📥'); // + (amount || this.store.getFreeCapacity(resourceType)));
+    }
     return withdraw.call(this, target, resourceType, amount);
+  };
+  Creep.prototype.sayBored = function () {
+    if (Memory._say) {
+      this.say('🚬');
+    }
   };
 })();

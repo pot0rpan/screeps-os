@@ -69,7 +69,7 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
     if (!this.data.task) {
       this.data.task = this.findTask(creep);
       if (!this.data.task) {
-        creep.say('🚬');
+        creep.sayBored();
         this.suspend = config.ticks.ALCHEMIST || 10;
         return;
       }

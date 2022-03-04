@@ -63,7 +63,7 @@ export class LifetimeOperatorProcess extends LifetimeProcess<LifetimeOperatorPro
     }
 
     if (!this.data.task) {
-      creep.say('🚬');
+      creep.sayBored();
 
       // Get rid of unused resources
       // This can happen if spawn regenerates some energy by the time we withdraw/transfer

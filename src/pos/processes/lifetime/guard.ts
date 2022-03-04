@@ -37,7 +37,7 @@ export class LifetimeGuardProcess extends LifetimeProcess<LifetimeGuardProcessDa
         this.data.guardSite = packId(site.id);
         this.data.guardPos = packPos(site.pos);
       } else {
-        creep.say('🚬');
+        creep.sayBored();
         return;
       }
     }
