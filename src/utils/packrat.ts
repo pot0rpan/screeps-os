@@ -120,20 +120,27 @@ function uint16ArrayToHex(array: Uint16Array): string {
 
 const id_codec = new Codec({ depth: 4, array: 1 });
 
+PERMACACHE._packedIds = PERMACACHE._packedIds || {};
+PERMACACHE._unpackedIds = PERMACACHE._unpackedIds || {};
+
 /**
  * Convert a standard 24-character hex id in screeps to a compressed UTF-16 encoded string of length 6.
  *
  * Benchmarking: average of 500ns to execute on shard2 public server, reduce stringified size by 75%
  */
 export function packId(id: string): string {
-  const values: number[] = []; // array of hex numbers
+  if (!PERMACACHE._packedIds[id]) {
+    const values: number[] = []; // array of hex numbers
 
-  for (let i = 0, len = id.length; i < len; ++i) {
-    const point = parseInt(id[i], 16);
-    values.push(point);
+    for (let i = 0, len = id.length; i < len; ++i) {
+      const point = parseInt(id[i], 16);
+      values.push(point);
+    }
+
+    PERMACACHE._packedIds[id] = id_codec.encode(values);
   }
 
-  return id_codec.encode(values);
+  return PERMACACHE._packedIds[id];
 }
 
 /**
@@ -142,10 +149,15 @@ export function packId(id: string): string {
  * Benchmarking: average of 1.3us to execute on shard2 public server
  */
 export function unpackId<T extends _HasId>(packedId: string): Id<T> {
-  let dec = id_codec.decode(packedId);
-  if (!Array.isArray(dec)) dec = [dec];
-  const decoded_id = dec.reduce((acc, x) => acc + x.toString(16), '');
-  return decoded_id as Id<T>;
+  if (!PERMACACHE._unpackedIds[packedId]) {
+    let dec = id_codec.decode(packedId);
+    if (!Array.isArray(dec)) dec = [dec];
+    PERMACACHE._unpackedIds[packedId] = dec.reduce(
+      (acc, x) => acc + x.toString(16),
+      ''
+    );
+  }
+  return PERMACACHE._unpackedIds[packedId] as Id<T>;
 }
 
 /**
