@@ -8,6 +8,8 @@
  * At top of loop() in main: MemHack.pretick()
  */
 
+import { isSim } from 'utils';
+
 declare var RawMemory: {
   _parsed: Memory;
 };
@@ -23,6 +25,7 @@ export const MemHack: IMemHack = {
   memory: null!,
 
   init() {
+    if (isSim()) return;
     const cpu = Game.cpu.getUsed();
 
     this.memory = Memory;
@@ -36,6 +39,7 @@ export const MemHack: IMemHack = {
   },
 
   pretick() {
+    if (isSim()) return;
     delete global.Memory;
     global.Memory = this.memory;
     RawMemory._parsed = this.memory;
