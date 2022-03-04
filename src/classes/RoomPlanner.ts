@@ -490,20 +490,25 @@ export class RoomPlanner {
         roomCallback: _roomName => {
           const cm = this.getPlanCostMatrix(undefined, _roomName);
 
-          // Fix stupid shit like building roads through previous owner's walls
-          if (_roomName === this.colony.roomName) {
-            Traveler.addStructuresToMatrix(this.colony.room, cm, 1);
+          if (Game.rooms[_roomName]) {
+            Traveler.addStructuresToMatrix(Game.rooms[roomName], cm, 1);
+
+            for (const obs of this.colony.softObstacles) {
+              cm.set(
+                obs.pos.x,
+                obs.pos.y,
+                Math.max(10, cm.get(obs.pos.x, obs.pos.y))
+              );
+            }
           }
 
           // Avoid getting too close to other sources
           if (roomName === _roomName) {
             for (const _source of sources) {
               if (source === _source) continue;
-              for (const pos of _source.pos.getAdjacentPositions(2)) {
-                // If not already marked unwalkable, make it swamp cost
-                if (cm.get(pos.x, pos.y) !== 0xff) {
-                  cm.set(pos.x, pos.y, 10);
-                }
+              // Range 1 since no links in outposts
+              for (const pos of _source.pos.getAdjacentPositions(1)) {
+                cm.set(pos.x, pos.y, Math.max(10, cm.get(pos.x, pos.y)));
               }
             }
           }
