@@ -6,7 +6,7 @@ import { BodyTier, CreepType } from './CreepBuilder';
 export interface LabReaction {
   ingredient1: ResourceConstant;
   ingredient2: ResourceConstant;
-  output: ResourceConstant;
+  output: MineralCompoundConstant;
   amount: number;
 }
 
@@ -52,8 +52,18 @@ export const BOOST_TYPE_PART: Record<BoostType, BodyPartConstant> = {
 // Compounds for each tier of boost action type
 export const BOOST_TYPE_COMPOUNDS: Record<
   BoostType,
-  [MineralCompoundConstant, MineralCompoundConstant, MineralCompoundConstant]
+  MineralCompoundConstant[]
 > = {
+  upgrade: [
+    RESOURCE_CATALYZED_GHODIUM_ACID,
+    RESOURCE_GHODIUM_ACID,
+    RESOURCE_GHODIUM_HYDRIDE,
+  ],
+  attack: [
+    RESOURCE_CATALYZED_UTRIUM_ACID,
+    RESOURCE_UTRIUM_ACID,
+    RESOURCE_UTRIUM_HYDRIDE,
+  ],
   heal: [
     RESOURCE_CATALYZED_LEMERGIUM_ALKALIDE,
     RESOURCE_LEMERGIUM_ALKALIDE,
@@ -74,19 +84,9 @@ export const BOOST_TYPE_COMPOUNDS: Record<
     RESOURCE_ZYNTHIUM_ALKALIDE,
     RESOURCE_ZYNTHIUM_OXIDE,
   ],
-  attack: [
-    RESOURCE_CATALYZED_UTRIUM_ACID,
-    RESOURCE_UTRIUM_ACID,
-    RESOURCE_UTRIUM_HYDRIDE,
-  ],
-  upgrade: [
-    RESOURCE_CATALYZED_GHODIUM_ACID,
-    RESOURCE_GHODIUM_ACID,
-    RESOURCE_GHODIUM_HYDRIDE,
-  ],
   harvest: [
-    RESOURCE_CATALYZED_UTRIUM_ALKALIDE,
-    RESOURCE_UTRIUM_ALKALIDE,
+    // RESOURCE_CATALYZED_UTRIUM_ALKALIDE,
+    // RESOURCE_UTRIUM_ALKALIDE,
     RESOURCE_UTRIUM_OXIDE,
   ],
 };

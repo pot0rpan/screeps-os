@@ -32,8 +32,8 @@ const compoundsToStock: MineralCompoundConstant[] = [
   RESOURCE_GHODIUM,
   RESOURCE_ZYNTHIUM_KEANITE,
   RESOURCE_UTRIUM_LEMERGITE,
-  T2_COMPOUND,
   ..._.flatten(Object.values(BOOST_TYPE_COMPOUNDS)),
+  T2_COMPOUND,
 ];
 
 export const COMPOUND_INGREDIENTS: Record<
@@ -282,10 +282,17 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
 
     const reaction = this.colony?.alchemy.getCurrentReaction();
     if (reaction) {
-      visual.text('Lab Reaction', 48, y++, { align: 'right' });
-      visual.text(reaction.amount + ' ' + reaction.output, 48, y++, {
-        align: 'right',
-      });
+      const rightText = (text: string) =>
+        visual.text(text, 48, y++, { align: 'right' });
+
+      rightText('Lab Reaction');
+      rightText(reaction.amount + ' ' + reaction.output);
+      rightText(
+        'ETA: ' +
+          (reaction.amount /
+            (this.colony!.outputLabs.length * LAB_REACTION_AMOUNT)) *
+            REACTION_TIME[reaction.output]
+      );
     }
 
     const boostQueue = this.colony!.alchemy.getBoostQueue();
