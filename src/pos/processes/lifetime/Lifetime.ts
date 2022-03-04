@@ -81,7 +81,7 @@ export abstract class LifetimeProcess<
    *
    * TODO: Handle avoiding the current room if died by hostiles?
    */
-  protected handleCreepDeath() {
+  public handleCreepDeath() {
     this.colony?.census.removeCreep(
       this.data.creep,
       this.type as LifetimeProcessType

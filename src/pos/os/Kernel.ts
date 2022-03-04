@@ -1,3 +1,8 @@
+import {
+  MaxPriorityQueue,
+  PriorityQueueItem,
+} from '@datastructures-js/priority-queue';
+
 import { ColonyMemory } from 'classes/Colony';
 import { Empire } from 'classes/Empire';
 import { Process, SerializedProcess } from './Process';
@@ -14,12 +19,22 @@ declare global {
       processTable: SerializedProcess[];
       colonies: { [roomName: string]: ColonyMemory };
       throw?: boolean;
+      ipc: Partial<Record<string, ProcessMessage[]>>;
     };
   }
 }
 
 interface KernelSharedData {
   empire: Empire;
+}
+
+export interface ProcessMessage {
+  /** Name of process that sent the message */
+  from: string;
+  /** Message type */
+  topic: string;
+  /** Optional message data */
+  data?: any;
 }
 
 export class Kernel {
@@ -29,8 +44,8 @@ export class Kernel {
   /** Actual Process objects for each current process */
   readonly processTable: { [name: string]: Process } = {};
 
-  /** List of process names yet to run this tick, sorted by highest priority */
-  private toRunProcesses: string[] = [];
+  /** All process names left to run this tick, ordered by priority */
+  private processQueue!: MaxPriorityQueue<Process>;
 
   cpuTable: { [name: string]: number } = {};
 
@@ -46,7 +61,7 @@ export class Kernel {
     if (!Memory.POS) {
       // Reset ALL memory
       resetMemory();
-      Memory.POS = { processTable: [], colonies: {} };
+      Memory.POS = { processTable: [], colonies: {}, ipc: {} };
     }
 
     // Initialize shared data
@@ -55,6 +70,8 @@ export class Kernel {
     this.logger = new Logger('Kernel');
 
     this.loadProcessTable();
+
+    this.initProcessQueue();
 
     this.spawnProcess('INIT', 'INIT', config.priority.INIT, {});
   }
@@ -86,6 +103,19 @@ export class Kernel {
     }
   }
 
+  /** Reads from process table, creates priority queue of all processes to use for this tick */
+  private initProcessQueue(): void {
+    this.processQueue = new MaxPriorityQueue();
+
+    _.forEach(this.processTable, proc =>
+      this.processQueue.enqueue(
+        proc,
+        proc.priority +
+          (Game.time - proc.ticked > 1 ? Game.time - proc.ticked : 0)
+      )
+    );
+  }
+
   /** Start a process */
   public spawnProcess<T extends ProcessData>(
     type: ProcessType,
@@ -93,7 +123,7 @@ export class Kernel {
     priority: number,
     data: T,
     parent?: string
-  ): void {
+  ): Process<T> {
     this.logger.debug('Spawning process:', name);
 
     const process = new processClasses[type](
@@ -107,10 +137,12 @@ export class Kernel {
         ticked: Game.time - 1,
       },
       this
-    );
+    ) as Process<T>;
 
     this.processTable[name] = process;
-    this.toRunProcesses = [];
+    this.processQueue.enqueue(process, process.priority);
+
+    return process;
   }
 
   public spawnProcessIfNotExists<T extends ProcessData>(
@@ -142,43 +174,27 @@ export class Kernel {
 
   /** Are there still processes to run this tick? */
   public needsToRun(): boolean {
-    if (this.toRunProcesses.length > 0) {
-      return true;
-    } else {
-      return this.getProcessesToRun().length > 0;
-    }
+    return !this.processQueue.isEmpty();
   }
 
-  private getProcessesToRun(): Process[] {
-    return _.filter(
-      this.processTable,
-      proc => proc.ticked !== Game.time && proc.suspend === false
-    );
-  }
-
-  /**
-   * Returns the highest priority process and removes it from this.toRunProcesses.
-   * Adds 1 to priority for each tick the proc hasn't been able to run due to CPU limit
-   */
-  private getHighestProcess(): Process {
-    const toRunProcesses = this.getProcessesToRun();
-
-    const sorted = toRunProcesses.sort(
-      (a, b) =>
-        b.priority +
-        (Game.time - b.ticked) -
-        (a.priority + (Game.time - a.ticked))
-    );
-    this.toRunProcesses = sorted.map(proc => proc.name);
-
-    const name = this.toRunProcesses.shift()!;
-
-    return this.processTable[name!];
-  }
-
-  /** Runs the highest priority process and removes it from this.toRunProcesses */
+  /** Runs the highest priority process and removes it from the processQueue */
   public runProcess(): string {
-    const process = this.getHighestProcess();
+    const process = (this.processQueue.dequeue() as PriorityQueueItem<Process>)
+      .element;
+
+    this.logger.debug('Handling process: ' + process);
+
+    // Send any messages _before_ running or skipping if suspended
+    // Allows a suspended process to react and unsuspend itself if needed
+    for (const message of Memory.POS.ipc?.[process.name] || []) {
+      process.onMessage(message);
+    }
+    delete Memory.POS.ipc?.[process.name];
+
+    // Make sure process should run
+    if (process.ticked === Game.time || !!process.suspend || process.complete) {
+      return process.name;
+    }
 
     this.logger.debug('Running process:', process);
 
@@ -193,6 +209,7 @@ export class Kernel {
       } else {
         this.logger.error(e);
         if (e instanceof Error) {
+          console.log(e);
           ErrorMapper.printStackTrace(e);
         }
       }
@@ -200,12 +217,38 @@ export class Kernel {
 
     this.cpuTable[process.name] = Game.cpu.getUsed() - cpu;
     process.ticked = Game.time;
+
+    // Handle when suspended parent got "handled" but not "ran" this tick
+    // due to a child completing and resuming parent.
+    // In this case, we need to add the parent to the queue since it was probably suspended,
+    // if it wasn't, it will get "handled" but will skip "run"
+    if (
+      process.complete &&
+      process.parent &&
+      process.parent.ticked !== Game.time
+    ) {
+      this.processQueue.enqueue(process.parent, process.parent.priority);
+    }
+
     return process.name;
   }
 
   public init(): void {
     this.cpuTable = {};
-    this.toRunProcesses = [];
+    this.initProcessQueue();
+  }
+
+  /** Send a message from a process to a process */
+  public sendMessage(to: string, from: string, topic: string, data: any): void {
+    if (!Memory.POS.ipc[to]) {
+      Memory.POS.ipc[to] = [];
+    }
+
+    Memory.POS.ipc[to]!.push({
+      from,
+      topic,
+      data,
+    });
   }
 
   /** Prepare for end of tick

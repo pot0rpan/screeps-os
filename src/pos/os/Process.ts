@@ -1,4 +1,4 @@
-import { Kernel } from './Kernel';
+import { Kernel, ProcessMessage } from './Kernel';
 import { ProcessData, ProcessType } from '../processes';
 import { Logger } from 'utils/Logger';
 
@@ -10,6 +10,7 @@ export interface SerializedProcess {
   ticked: number;
   data: ProcessData;
   parent?: string;
+  children: string[];
 }
 
 export abstract class Process<T extends ProcessData = ProcessData> {
@@ -42,6 +43,9 @@ export abstract class Process<T extends ProcessData = ProcessData> {
   /** Process parent */
   parent: Process | undefined;
 
+  /** Process children */
+  children: Process[] = [];
+
   /** Set true to remove process at the end of the tick */
   complete = false;
 
@@ -62,8 +66,21 @@ export abstract class Process<T extends ProcessData = ProcessData> {
       this.parent = kernel.getProcess(proc.parent);
     }
 
+    if (proc.children) {
+      this.children = proc.children
+        .map(name => kernel.getProcess(name))
+        .filter((p): p is Process => !!p);
+    }
+
     this.logger.debug(this, 'started');
   }
+
+  /**
+   * Gets called before run() if there are any messages for this process,
+   * even if it's suspended so it can unsuspend if needed.
+   * Example use case: Tell remote harvesters to flee if invader nearby
+   */
+  public onMessage(message: ProcessMessage): void {}
 
   abstract run(): void;
 
@@ -75,18 +92,27 @@ export abstract class Process<T extends ProcessData = ProcessData> {
       suspend: this.suspend,
       data: this.data,
       parent: this.parent?.name,
+      children: this.children.map(child => child.name),
       ticked: this.ticked,
     };
   }
 
   /** Create a new process with this as its parent, suspend this until child is complete */
-  fork<T extends ProcessData>(
+  fork<Data extends ProcessData>(
     processType: ProcessType,
     name: string,
     priority: number,
-    data: T
+    data: Data
   ) {
-    this.kernel.spawnProcess<T>(processType, name, priority, data, this.name);
+    this.children.push(
+      this.kernel.spawnProcess<Data>(
+        processType,
+        name,
+        priority,
+        data,
+        this.name
+      )
+    );
     this.suspend = name;
   }
 
@@ -101,10 +127,33 @@ export abstract class Process<T extends ProcessData = ProcessData> {
   resumeParent(thisTick = true): void {
     if (this.parent) {
       this.parent.resume();
+      this.parent.children = this.parent.children.filter(
+        proc => proc.name !== this.name
+      );
       if (!thisTick) {
         this.parent.ticked = Game.time;
       } else if (this.parent.ticked !== Game.time) {
         this.parent.ticked = Game.time - 1;
+      }
+    }
+  }
+
+  /** Kill children recursively (depth first, youngest first). Useful when message received. */
+  killChildren(): void {
+    if (!this.children.length) return;
+
+    for (const child of this.children) {
+      child.killChildren();
+      child.complete = true;
+
+      // Probably redundant? This will mostly _only_ be used by lifetime processes
+      // Keeping here just in case
+      // Had to remove check for instanceof LifetimeProcess due to circular dependency:
+      // src/pos/os/Process.ts -> src/pos/processes/lifetime/Lifetime.ts -> src/pos/processes/colony/colony.ts -> src/pos/os/Process.ts
+      // @ts-ignore
+      if (typeof child.handleCreepDeath === 'function') {
+        // @ts-ignore
+        child.handleCreepDeath();
       }
     }
   }
