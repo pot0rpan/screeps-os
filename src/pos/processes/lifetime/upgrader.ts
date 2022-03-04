@@ -125,6 +125,9 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
           }
         );
       }
+
+      // These actions should all complete this tick
+      delete this.data.target;
     } else {
       this.fork<UpgradeProcessData>(
         'UPGRADE',
@@ -140,7 +143,14 @@ export class LifetimeUpgraderProcess extends LifetimeProcess<LifetimeUpgraderPro
 
     const link = this.colony!.controllerLink;
     if (link) {
-      if (!creep.pos.isNearTo(link) && this.stealFromNeighbor(creep, link)) {
+      if (
+        (!creep.pos.isNearTo(link) &&
+          this.colony!.rcl < 7 &&
+          this.stealFromNeighbor(creep, link)) ||
+        // If link is empty (cooldown usually) but we withdrew partially,
+        // at least use the energy we have while we wait
+        (!link.store[RESOURCE_ENERGY] && creep.store[RESOURCE_ENERGY])
+      ) {
         this.data.state = 'work';
         delete this.data.target;
         return;
