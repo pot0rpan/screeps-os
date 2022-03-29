@@ -329,13 +329,14 @@ export class Kernel {
         y,
         {
           align: 'left',
-          color: proc.suspend
-            ? proc.ticked === Game.time
-              ? '#dd44ff'
-              : '#4488ff'
-            : proc.ticked < Game.time
-            ? '#ff4488'
-            : undefined,
+          color:
+            proc.ticked === Game.time
+              ? undefined
+              : proc.suspend
+              ? '#4488ff'
+              : proc.ticked < Game.time
+              ? '#ff4488'
+              : undefined,
           font: 0.4,
           opacity: 0.3,
         }
