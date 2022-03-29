@@ -230,6 +230,7 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
         tower.store.getUsedCapacity(RESOURCE_ENERGY) < TOWER_CAPACITY * 0.6
     );
 
+    // Boost labs
     if (!target) {
       for (const lab of this.colony!.outputLabs) {
         if (lab.store[RESOURCE_ENERGY] < 1000) {
@@ -238,25 +239,31 @@ export class LifetimeFillerProcess extends LifetimeProcess<LifetimeFillerProcess
       }
     }
 
-    // Spawns if no operator
-    if (!target && !this.colony!.census.get().OPERATOR.length) {
-      target = this.colony!.spawns.find(spawn =>
-        spawn.store.getFreeCapacity(RESOURCE_ENERGY)
-      );
-    }
-
-    // Extensions
+    // Extensions and spawns
     if (!target) {
-      const extensions = this.colony!.extensions.filter(
-        ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) && ext.id !== ignore
-      );
+      const targets: (StructureExtension | StructureSpawn)[] =
+        this.colony!.extensions.filter(
+          ext => ext.store.getFreeCapacity(RESOURCE_ENERGY) && ext.id !== ignore
+        );
+
+      // Only fill spawns if no Operator to fill them
+      if (!this.colony!.census.get().OPERATOR.length) {
+        targets.push(
+          ...this.colony!.spawns.filter(
+            spawn =>
+              spawn.store.getFreeCapacity(RESOURCE_ENERGY) &&
+              spawn.id !== ignore
+          )
+        );
+      }
 
       // Cheap adjacent look first before finding by path
-      target = extensions.find(ext => ext.pos.isNearTo(this.creep()!));
+      const creep = this.creep()!;
+      target = targets.find(ext => ext.pos.isNearTo(creep));
 
       if (!target) {
         target =
-          this.creep()!.pos.findClosestByPath(extensions, {
+          creep.pos.findClosestByPath(targets, {
             range: 1,
             ignoreCreeps: true,
           }) ?? undefined;
