@@ -170,28 +170,40 @@ export class LifetimeAlchemistProcess extends LifetimeProcess<LifetimeAlchemistP
       // Need more, find what we actually need more of
       const inputNeeded = reaction.amount - outputAmount;
 
-      if (
-        inAmountA < inputNeeded &&
-        this.terminal.store.getUsedCapacity(reaction.ingredient1) >=
+      if (inAmountA < inputNeeded) {
+        if (
+          this.terminal.store.getUsedCapacity(reaction.ingredient1) >=
           inputNeeded - inAmountA
-      ) {
-        return {
-          from: [packId(this.terminal.id)],
-          to: packId(labInA.id),
-          resourceType: reaction.ingredient1,
-          amount: inputNeeded - inAmountA,
-        };
-      } else if (
-        inAmountB < inputNeeded &&
-        this.terminal.store.getUsedCapacity(reaction.ingredient2) >=
+        ) {
+          return {
+            from: [packId(this.terminal.id)],
+            to: packId(labInA.id),
+            resourceType: reaction.ingredient1,
+            amount: inputNeeded - inAmountA,
+          };
+        } else {
+          this.logger.warn(
+            'Not enough resources in terminal to fulfull reaction order, reducing reaction amount'
+          );
+          reaction.amount = totalInLabs;
+        }
+      } else if (inAmountB < inputNeeded) {
+        if (
+          this.terminal.store.getUsedCapacity(reaction.ingredient2) >=
           inputNeeded - inAmountB
-      ) {
-        return {
-          from: [packId(this.terminal.id)],
-          to: packId(labInB.id),
-          resourceType: reaction.ingredient2,
-          amount: inputNeeded - inAmountB,
-        };
+        ) {
+          return {
+            from: [packId(this.terminal.id)],
+            to: packId(labInB.id),
+            resourceType: reaction.ingredient2,
+            amount: inputNeeded - inAmountB,
+          };
+        } else {
+          this.logger.warn(
+            'Not enough resources in terminal to fulfull reaction order, reducing reaction amount'
+          );
+          reaction.amount = totalInLabs;
+        }
       }
     }
 
