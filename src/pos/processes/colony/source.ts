@@ -129,6 +129,14 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
     // Super early optimization, just get a tiny transporter out quick to get energy moving
     if (!this.data.transporters.length && this.colony.rcl <= 1) {
       carryPartsNeeded = 1;
+    } else if (
+      this.data.transporters.length &&
+      this.colony.rcl >= 4 &&
+      (carryPartsNeeded <= 2 ||
+        (carryPartsNeeded <= 4 && source.pos.roomName !== this.colony.roomName))
+    ) {
+      // Don't spawn a tiny creep if we have other larger ones already to save CPU
+      carryPartsNeeded = 0;
     }
 
     // Spawn more transporters if needed
