@@ -124,7 +124,6 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
             range,
             allowHostile: false,
             obstacles: Object.values(inHostileRange),
-            ignoreRoads: !creep.store.getUsedCapacity(),
           },
         }
       );
@@ -247,64 +246,60 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
   }
 
   findWorkTarget(creep: Creep): WorkTarget | undefined {
-    const rooms = this.colony!.room.memory.defcon?.level
-      ? [this.colony!.room]
-      : this.colony!.allRooms;
-
     let damagedStructures: Structure[] = [];
 
-    // Find any non-ramparts to repair in colony and outposts
-    for (const room of rooms) {
-      // Skip outposts with invaders
-      if (room.name !== this.colony!.roomName && room.memory.defcon?.level) {
-        continue;
-      }
+    if (!this.colony!.room.memory.defcon?.level && creep.memory._repairAll) {
+      // Find any non-ramparts to repair in colony and outposts
+      for (const room of this.colony!.allRooms) {
+        // Skip outposts with invaders
+        if (room.name !== this.colony!.roomName && room.memory.defcon?.level) {
+          continue;
+        }
 
-      damagedStructures = damagedStructures.concat(
-        room.find(FIND_STRUCTURES, {
-          filter: struct => {
-            if (!isDamaged(struct)) return false;
+        damagedStructures = damagedStructures.concat(
+          room.find(FIND_STRUCTURES, {
+            filter: struct => {
+              if (!isDamaged(struct)) return false;
 
-            // Only repair ramparts if defcon, ignore controller ramparts
-            if (room.memory.defcon?.level) {
+              // Fake hits if struct is in same room as creep
+              const mockedStruct = {
+                structureType: struct.structureType,
+                hits:
+                  struct.pos.roomName === creep.pos.roomName &&
+                  struct.hits < struct.hitsMax * 0.6
+                    ? struct.hits * 0.6
+                    : struct.hits,
+                hitsMax: struct.hitsMax,
+              };
+
+              // Otherwise repair everything except ramparts and containers that got replaced with links
+              // We don't currently place walls, so ignore those also
               return (
-                struct.structureType === STRUCTURE_RAMPART &&
-                isDamaged(struct) &&
-                !struct.pos.isNearTo(this.colony!.controller!)
+                (struct.structureType !== STRUCTURE_RAMPART ||
+                  struct.hits === 1) &&
+                shouldRepair(mockedStruct) &&
+                (struct.structureType !== STRUCTURE_CONTAINER ||
+                  !struct.pos
+                    .findInRange(FIND_MY_STRUCTURES, 1)
+                    .find(s => s.structureType === STRUCTURE_LINK)) &&
+                struct.structureType !== STRUCTURE_WALL
               );
-            }
-
-            // Fake hits if struct is in same room as creep
-            const mockedStruct = {
-              structureType: struct.structureType,
-              hits:
-                struct.pos.roomName === creep.pos.roomName &&
-                struct.hits < struct.hitsMax * 0.6
-                  ? struct.hits * 0.6
-                  : struct.hits,
-              hitsMax: struct.hitsMax,
-            };
-
-            // Otherwise repair everything except ramparts and containers that got replaced with links
-            // We don't currently place walls, so ignore those also
-            return (
-              (struct.structureType !== STRUCTURE_RAMPART ||
-                struct.hits === 1) &&
-              shouldRepair(mockedStruct) &&
-              (struct.structureType !== STRUCTURE_CONTAINER ||
-                !struct.pos
-                  .findInRange(FIND_MY_STRUCTURES, 1)
-                  .find(s => s.structureType === STRUCTURE_LINK)) &&
-              struct.structureType !== STRUCTURE_WALL
-            );
-          },
-        })
-      );
+            },
+          })
+        );
+      }
     }
 
     // Repair ramparts if nothing else to repair
     if (!damagedStructures.length) {
       damagedStructures = this.colony!.ramparts;
+    }
+
+    // Ignore controller ramparts if defcon, need to just send blinkies to defend instead
+    if (this.colony!.room.memory.defcon?.level) {
+      damagedStructures = damagedStructures.filter(
+        struct => !struct.pos.isNearTo(this.colony!.controller!)
+      );
     }
 
     if (!damagedStructures.length) return;
@@ -313,8 +308,9 @@ export class LifetimeMasonProcess extends LifetimeProcess<LifetimeMasonProcessDa
     return _.min(damagedStructures, struct => {
       let hpPercent = struct.hits / struct.hitsMax;
 
-      // Favor structures that are closer but only if sufficiently damaged
+      // Favor structures that are closer but only if sufficiently damaged and not rampart
       if (
+        struct.structureType !== STRUCTURE_RAMPART &&
         struct.pos.roomName === creep.pos.roomName &&
         struct.hits < struct.hitsMax * 0.6
       ) {

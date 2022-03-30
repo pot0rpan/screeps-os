@@ -25,6 +25,10 @@ declare global {
   interface RoomMemory {
     defcon?: { level: DefconLevel; lastTick: number };
   }
+
+  interface CreepMemory {
+    _repairAll?: number;
+  }
 }
 
 type DefconLevel =
@@ -65,6 +69,9 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     this.data.defenders = this.data.defenders.filter(name => Game.creeps[name]);
     this.data.assassins = this.data.assassins.filter(name => Game.creeps[name]);
 
+    // Only let 1 mason repair stuff other than ramparts
+    this.delegateRampartRepairs();
+
     let totalDefconLevel = 0;
 
     for (const roomName of colony.outpostNames.concat(colony.room.name)) {
@@ -86,17 +93,17 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
     }
 
     // Update energy priority
-    if (colony.rcl === 8) {
-      // Controller is low priority at rcl 8, so use as much on ramparts as we can
-      this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
-    } else if (this.getDefconLevel(colony.room) === DEFCON_RED) {
+    if (colony.memory.abandon) {
+      this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NONE);
+    } else if (
+      this.getDefconLevel(colony.room) === DEFCON_RED ||
+      (this.isManualSafemodeActive() && colony.ramparts.length)
+    ) {
       // Main room under attack
       this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
-    } else if (this.isManualSafemodeActive() && colony.ramparts.length) {
-      // Safemode triggered by hostiles, build up ramparts during it
-      this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_HIGH);
-    } else if (colony.memory.abandon) {
-      this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NONE);
+    } else if (colony.rcl === 8) {
+      // Controller is low priority at rcl 8, so use more for ramparts
+      this.setBudgetPriority('DEFENSE', BUDGET_PRIORITY_NORMAL);
     } else if (
       colony.rcl >= 4 &&
       colony.allRooms.find(room =>
@@ -121,6 +128,18 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       this.colony!.controller.safeMode &&
       this.colony!.controller.safeModeCooldown
     );
+  }
+
+  private delegateRampartRepairs(): void {
+    if (this.data.masons.length === 1) {
+      Memory.creeps[this.data.masons[0]]._repairAll = 1;
+    } else if (this.data.masons.length) {
+      if (this.data.masons.find(name => Memory.creeps[name]._repairAll)) {
+        return;
+      }
+
+      Memory.creeps[this.data.masons[0]]._repairAll = 1;
+    }
   }
 
   private updateDefconLevel(roomName: string): number {
@@ -405,12 +424,15 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
 
     let workPartsNeeded: number | undefined;
 
+    const tier = this.colony!.rcl < 7 ? -1 : 0;
+
     if (budget !== undefined) {
       const targetCreepNum = creepsNeeded(
         'mason',
         this.room()!.energyCapacityAvailable,
         WORK,
-        budget
+        budget,
+        tier
       );
 
       if (this.data.masons.length >= targetCreepNum) {
@@ -429,7 +451,7 @@ export class ColonyDefenseProcess extends ColonySubProcess<ColonyDefenseProcessD
       this.name,
       workPartsNeeded === undefined
         ? undefined
-        : { limit: [WORK, workPartsNeeded] }
+        : { limit: [WORK, workPartsNeeded], tier }
     );
 
     if (creepName) {

@@ -80,13 +80,17 @@ const bodies: { [type in CreepType]: BodyType } = {
       sizeLimit: 12,
     },
     0: {
-      pattern: [WORK, WORK, WORK, WORK, CARRY, MOVE, MOVE],
+      pattern: [WORK, WORK, WORK, CARRY, MOVE, MOVE, WORK],
     },
     ordered: true,
   },
   mason: {
-    0: {
+    [-1]: {
       pattern: [WORK, CARRY, MOVE],
+    },
+    0: {
+      pattern: [WORK, WORK, WORK, CARRY, MOVE, MOVE],
+      suffix: [MOVE, WORK],
     },
     ordered: true,
   },
@@ -115,7 +119,7 @@ const bodies: { [type in CreepType]: BodyType } = {
     },
     0: {
       pattern: [ATTACK, MOVE],
-      suffix: [HEAL, MOVE],
+      suffix: [RANGED_ATTACK, MOVE, HEAL, MOVE],
       sizeLimit: 10,
     },
     ordered: true,
