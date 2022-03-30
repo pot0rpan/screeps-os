@@ -1,6 +1,7 @@
 import { cacheForTicks, cacheInTick } from 'utils/cache';
 import { bodyCostPerTick } from 'utils/calculations/energy';
 import { Colony } from './Colony';
+import { CreepType } from './CreepBuilder';
 
 export type ColonyBudgetKey = 'CONTROLLER' | 'CONSTRUCTION' | 'DEFENSE';
 
@@ -201,16 +202,26 @@ export class Budget {
       this.colony.roomName + '_budget_energyUsedSpawning',
       20,
       () =>
-        _.sum(Object.values(this.colony.census.get()), roleCreeps =>
-          _.sum(roleCreeps, name => {
-            const creep = Game.creeps[name];
-            if (!creep) return 0;
-            if ((creep.ticksToLive || Infinity) < creep.body.length) {
+        // Add 1 energy per tick to account for average reserver cost per outpost
+        this.colony.outpostNames.length +
+        _.sum(
+          Object.entries(this.colony.census.get()),
+          ([role, roleCreeps]) => {
+            // Skip reserver cost since it's already added above
+            if ((role as CreepType) === 'reserver') {
               return 0;
             }
 
-            return bodyCostPerTick(creep);
-          })
+            return _.sum(roleCreeps, name => {
+              const creep = Game.creeps[name];
+              if (!creep) return 0;
+              if ((creep.ticksToLive || Infinity) < creep.body.length) {
+                return 0;
+              }
+
+              return bodyCostPerTick(creep);
+            });
+          }
         )
     );
   }
