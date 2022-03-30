@@ -96,16 +96,13 @@ export default (() => {
     ignoreCreeps = [],
     bunkerOnly = false
   ) {
-    for (const rampart of colony.ramparts) {
-      if (
+    const ramparts = colony.ramparts.filter(
+      rampart =>
         rampart.isWalkable(ignoreCreeps) &&
         (!bunkerOnly || colony.roomPlanner.bunkerCenter!.inRangeTo(rampart, 5))
-      ) {
-        return rampart;
-      }
-    }
+    );
 
-    return;
+    return this.findClosestByRange(ramparts) || undefined;
   };
 
   RoomPosition.prototype.isNearEdge = function isNearEdge(distance = 3) {

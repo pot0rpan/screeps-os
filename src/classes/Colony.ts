@@ -370,10 +370,7 @@ export class Colony {
     if (this.rcl < config.RAMPARTS_RCL) return [];
 
     return this.room.find<StructureRampart>(FIND_MY_STRUCTURES, {
-      filter: struct =>
-        struct.structureType === STRUCTURE_RAMPART &&
-        (struct.pos.inRangeTo(this.roomPlanner.bunkerCenter!, 6) ||
-          struct.pos.isNearTo(this.controller)),
+      filter: struct => struct.structureType === STRUCTURE_RAMPART,
     });
   }
 
