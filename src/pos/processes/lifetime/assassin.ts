@@ -131,9 +131,20 @@ export class LifetimeAssassinProcess extends LifetimeProcess<LifetimeAssassinPro
 
     if (!pursueAttack(creep, hostile, { maxRooms: 1 })) {
       if (creep.pos.inRangeTo(hostile, 3)) {
+        if (creep.getActiveBodyparts(RANGED_ATTACK)) {
+          creep.rangedAttack(hostile);
+        }
         creep.heal(creep);
       } else {
         healNearbyFriendlies(creep);
+      }
+    } else {
+      // Attacked, let's also ranged attack
+      if (
+        creep.pos.inRangeTo(hostile, 3) &&
+        creep.getActiveBodyparts(RANGED_ATTACK)
+      ) {
+        creep.rangedAttack(hostile);
       }
     }
   }
