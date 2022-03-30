@@ -459,6 +459,10 @@ export class RoomPlanner {
 
   /** Plan routes, called by Colony.addRoom() */
   public planOutpostRoutes(roomName: string, minRcl: number): void {
+    if (this.colony.memory.outpostsPlanned.includes(roomName)) {
+      return;
+    }
+
     // Delete previous container plans in this outpost if any
     this.plans!.container =
       this.plans!.container?.filter(plan => plan.roomName !== roomName) || [];
@@ -491,7 +495,7 @@ export class RoomPlanner {
           const cm = this.getPlanCostMatrix(undefined, _roomName);
 
           if (Game.rooms[_roomName]) {
-            Traveler.addStructuresToMatrix(Game.rooms[roomName], cm, 1);
+            Traveler.addStructuresToMatrix(Game.rooms[_roomName], cm, 1);
 
             for (const obs of this.colony.softObstacles) {
               cm.set(
@@ -541,6 +545,7 @@ export class RoomPlanner {
     }
 
     this.savePlansToMemory();
+    this.colony.memory.outpostsPlanned.push(roomName);
   }
 
   /** Adds road plans as cost of 1, all other non-walkable plans as 0xff */

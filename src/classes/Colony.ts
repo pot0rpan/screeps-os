@@ -47,6 +47,9 @@ export interface ColonyMemory {
   /** Names of outposts, not main colony room */
   outposts: string[];
 
+  /** Names of outposts we've already planned routes for */
+  outpostsPlanned: string[];
+
   /** Link transfer queue */
   linkQueue: LinkQueueItem[];
 
