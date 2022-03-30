@@ -212,7 +212,10 @@ export class LifetimeBuilderProcess extends LifetimeProcess<LifetimeBuilderProce
   }
 
   findWorkTarget(): WorkTarget | undefined {
-    const sites = this.colony!.constructionSites;
+    const sites = this.colony!.constructionSites.filter(
+      site => !Memory.rooms[site.pos.roomName]?.defcon?.level
+    );
+
     if (sites.length) {
       return _.max(sites, 'progress');
     }
