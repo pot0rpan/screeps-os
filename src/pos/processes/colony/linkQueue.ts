@@ -41,7 +41,12 @@ export class LinkQueueProcess extends ColonySubProcess<LinkQueueProcessData> {
         continue;
       }
 
-      if (from.cooldown || used.has(from.id) || used.has(to.id)) {
+      if (
+        from.cooldown ||
+        used.has(from.id) ||
+        used.has(to.id) ||
+        !to.store.getFreeCapacity(RESOURCE_ENERGY)
+      ) {
         continue;
       }
 
