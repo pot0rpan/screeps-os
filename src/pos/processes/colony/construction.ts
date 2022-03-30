@@ -74,7 +74,10 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
     // Set budget priority
     let priority: ColonyBudgetPriority;
 
-    if (this.colony.constructionSites.length) {
+    if (
+      !Memory.rooms[this.colony.roomName].defcon?.level &&
+      this.colony.constructionSites.length
+    ) {
       // High priority to build quickly
       priority = BUDGET_PRIORITY_HIGH;
     } else {
@@ -125,10 +128,12 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
         this.suspend = config.ticks.CONSTRUCTION_MGMT || false;
       }
 
-      // Only place construction sites when not spawning a creep
+      // Only place construction sites when not spawning a creep or under attack
       // If spawning, this runs every tick, if not it runs every N ticks
       // Placing can use up to 5 CPU so it's best to only let it run every N ticks
-      this.placeConstructionSites();
+      if (!Memory.rooms[this.colony.roomName].defcon?.level) {
+        this.placeConstructionSites();
+      }
     }
   }
 
