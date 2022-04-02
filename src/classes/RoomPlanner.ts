@@ -178,6 +178,7 @@ export class RoomPlanner {
       // Plan
       this.planBunker();
       this.planMainRoomRoutes();
+      this.pruneExtensions();
       // this.planWallsRamparts();
       this.planControllerProtection();
 
@@ -215,6 +216,35 @@ export class RoomPlanner {
       this.plans,
       generatePlans(this.bunkerCenter!, plans)
     );
+  }
+
+  /**
+   * We don't take extra perimeter of extensions into account when finding best bunker pos,
+   * so we should remove:
+   * - any that have a container or link plan in the same pos
+   * - any that are on a wall to save a bit of CPU when placing them later
+   */
+  private pruneExtensions(): void {
+    const containers = this.plans!.container || [];
+    const links = this.plans!.link || [];
+    const terrain = new Room.Terrain(this.colony.roomName);
+
+    this.plans!.extension = (this.plans!.extension || []).filter(extPos => {
+      // Check container/link
+      if (
+        links.some(linkPos => linkPos.isEqualTo(extPos)) ||
+        containers.some(containerPos => containerPos.isEqualTo(extPos))
+      ) {
+        return false;
+      }
+
+      // Check wall terrain
+      if (terrain.get(extPos.x, extPos.y) === TERRAIN_MASK_WALL) {
+        return false;
+      }
+
+      return true;
+    });
   }
 
   private planControllerProtection(): void {

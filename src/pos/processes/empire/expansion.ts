@@ -187,7 +187,11 @@ export class ExpansionProcess extends Process {
   findBestRoom(): RoomPosition | undefined {
     if (Game.cpu.bucket < 1000) return;
 
-    const possibleRooms = this.findPossibleExpansionRooms();
+    const possibleRooms = this.findPossibleExpansionRooms().sort(
+      (a, b) => b.outpostSources - a.outpostSources
+    );
+
+    console.log(JSON.stringify(possibleRooms, null, 2));
 
     if (!possibleRooms.length) {
       this.logger.info('No good rooms found for empire expansion');
@@ -251,6 +255,8 @@ export class ExpansionProcess extends Process {
       roomName
     );
 
+    console.log('Ideal anchor pos:', idealAnchorPos);
+
     const distanceMatrix = distanceTransform(
       roomName,
       !!FlagCache.getByType('VISUALIZE_EXPANSION').length
@@ -281,17 +287,20 @@ export class ExpansionProcess extends Process {
       return;
     }
 
+    console.log('Possible anchors:', possibleAnchors);
+
     // Sort by distance to best anchor pos, closest first
     possibleAnchors = possibleAnchors.sort(
-      (a, b) => a.getRangeTo(idealAnchorPos) - b.getRangeTo(idealAnchorPos)
+      (a, b) =>
+        a.getLinearRangeTo(idealAnchorPos) - b.getLinearRangeTo(idealAnchorPos)
     );
 
     for (const pos of possibleAnchors) {
       // Dont' get too close to sources/controller/mineral or it may mess up container/link placement
       if (
-        mineral.pos.getRangeTo(pos) < BUNKER_SIZE + 2 ||
-        controller.pos.getRangeTo(pos) < BUNKER_SIZE + 4 ||
-        sources.find(source => source.pos.getRangeTo(pos) < BUNKER_SIZE + 3)
+        mineral.pos.getRangeTo(pos) <= BUNKER_SIZE ||
+        controller.pos.getRangeTo(pos) < BUNKER_SIZE + 3 ||
+        sources.find(source => source.pos.getRangeTo(pos) <= BUNKER_SIZE)
       ) {
         continue;
       }
