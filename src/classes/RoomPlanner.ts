@@ -177,6 +177,7 @@ export class RoomPlanner {
     } else {
       // Plan
       this.planBunker();
+      this.pruneBunkerRoads();
       this.planMainRoomRoutes();
       this.pruneExtensions();
       // this.planWallsRamparts();
@@ -245,6 +246,16 @@ export class RoomPlanner {
 
       return true;
     });
+  }
+
+  /** Remove bunker roads on walls so we don't attempt to use them for other paths */
+  private pruneBunkerRoads(): void {
+    const roads = this.plans!.road || [];
+    const terrain = new Room.Terrain(this.colony.roomName);
+
+    this.plans!.road = roads.filter(
+      roadPos => terrain.get(roadPos.x, roadPos.y) !== TERRAIN_MASK_WALL
+    );
   }
 
   private planControllerProtection(): void {
