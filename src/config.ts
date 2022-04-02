@@ -64,9 +64,6 @@ export const config = {
   /** Construction site limit for a single colony */
   MAX_CONSTRUCTION_SITES: 3,
 
-  /** When to start building ramparts */
-  RAMPARTS_RCL: 6,
-
   /** Tick intervals to suspend for to save CPU */
   ticks,
 
@@ -94,5 +91,6 @@ export const config = {
 
   constructionRcls: {
     [STRUCTURE_ROAD]: 4,
+    [STRUCTURE_RAMPART]: 4,
   },
 };

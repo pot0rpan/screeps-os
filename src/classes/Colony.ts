@@ -370,7 +370,7 @@ export class Colony {
   }
 
   public get ramparts(): StructureRampart[] {
-    if (this.rcl < config.RAMPARTS_RCL) return [];
+    if (this.rcl < config.constructionRcls[STRUCTURE_RAMPART]) return [];
 
     return this.room.find<StructureRampart>(FIND_MY_STRUCTURES, {
       filter: struct => struct.structureType === STRUCTURE_RAMPART,
