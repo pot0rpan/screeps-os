@@ -219,7 +219,8 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
           this.colony!.rcl < config.constructionRcls[STRUCTURE_ROAD]:
         case structureType === STRUCTURE_STORAGE && this.colony!.rcl < 4:
         case structureType === STRUCTURE_LINK && this.colony!.rcl < 5:
-        case structureType === STRUCTURE_RAMPART && this.colony!.rcl < 6:
+        case structureType === STRUCTURE_RAMPART &&
+          this.colony!.rcl < config.RAMPARTS_RCL:
         case structureType === STRUCTURE_EXTRACTOR && this.colony!.rcl < 6:
         case structureType === STRUCTURE_TERMINAL && this.colony!.rcl < 6:
         case structureType === STRUCTURE_LAB && this.colony!.rcl < 6:
