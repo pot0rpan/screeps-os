@@ -49,25 +49,12 @@ export class LifetimeScoutProcess extends LifetimeProcess<LifetimeScoutProcessDa
       return;
     }
 
-    // Wave to or scold neighbors, ignore invaders
-    if (
-      !creep.room.memory.colony &&
-      creep.room.name !== this.colony.roomName &&
-      creep.room.find(FIND_HOSTILE_CREEPS, {
-        filter: hostile => !hostile.isNpc(),
-      }).length
-    ) {
-      creep.say(creep.room.memory.abandoned ? '👀' : '👋', true);
-    } else {
-      creep.say(this.data.nextRoom);
-    }
-
     // Move to the room
     this.fork<MoveProcessData>('MOVE', this.name + '-MOVE', this.priority - 2, {
       creep: creep.name,
       pos: packPos(new RoomPosition(25, 25, this.data.nextRoom)),
       opts: {
-        range: 23,
+        range: 25, // Only move to exit to scout immediately in case towers shoot on sight
         offRoad: true,
         maxRooms: 6, // ...used 1000 CPU at one point, should limit it
         softObstacles: this.colony.softObstacles,
