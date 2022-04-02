@@ -154,14 +154,16 @@ export class ConstructionManagementProcess extends ColonySubProcess<Construction
       this.getBudget('CONSTRUCTION') / BUILD_POWER
     );
 
-    const targetCreepNum = creepsNeeded(
-      'builder',
-      this.room()!.energyCapacityAvailable,
-      WORK,
-      partsNeeded
-    );
+    //? Removing for now, builders don't stick around long enough to matter if they're not ideal sizes
+    //? So they should use full budget no matter how many creeps it ends up using
+    // const targetCreepNum = creepsNeeded(
+    //   'builder',
+    //   this.room()!.energyCapacityAvailable,
+    //   WORK,
+    //   partsNeeded
+    // );
 
-    if (this.data.builders.length >= targetCreepNum) return 0;
+    // if (this.data.builders.length >= targetCreepNum) return 0;
 
     return Math.max(partsNeeded - this.currentBuilderParts(), 0);
   }
