@@ -157,16 +157,17 @@ export class Traveler {
         if (nextPos) {
           const blockingCreep = nextPos.lookFor(LOOK_CREEPS).find(
             crp =>
-              crp.my &&
-              // Make sure the creep in our way is not also moving and is able to move for us
-              (crp.memory._trav?.path?.length || 0) <= 1 &&
-              !crp.fatigue &&
-              // Stop infinite bouncing with 2 creeps
-              // If we moved for this creep, don't ask it to move
-              (!creep.memory._movedFor ||
-                creep.memory._movedFor[0] !== crp.name ||
-                Game.time - creep.memory._movedFor[1] > 10) &&
-              creep.getActiveBodyparts(CLAIM) !== 1 // Don't move a reserver that can only keep outpost reserved for 1 tick!
+              (crp.my &&
+                // Make sure the creep in our way is not also moving and is able to move for us
+                (crp.memory._trav?.path?.length || 0) <= 1 &&
+                !crp.fatigue &&
+                // Stop infinite bouncing with 2 creeps
+                // If we moved for this creep, don't ask it to move
+                (!creep.memory._movedFor ||
+                  creep.memory._movedFor[0] !== crp.name ||
+                  Game.time - creep.memory._movedFor[1] > 10) &&
+                crp.getActiveBodyparts(CLAIM) !== 1) ||
+              creep.getActiveBodyparts(CLAIM) // Don't move a reserver that can only keep outpost reserved for 1 tick, unless it's its replacement
           );
           if (blockingCreep) {
             creep.say('excuse me');
@@ -482,10 +483,16 @@ export class Traveler {
               continue;
             }
 
+            // Set obstacle to slightly less than swamp if not a road,
+            // or 1 less if a road. But if set higher (like wall cost) leave it.
+            // Fixes upgrader walking off the road because all positions near controller have same cost - so still favor roads
             matrix.set(
               obstacle.pos.x,
               obstacle.pos.y,
-              Math.max(5, currentCost)
+              Math.max(
+                matrix.get(obstacle.pos.x, obstacle.pos.y) === 1 ? 3 : 4,
+                currentCost
+              )
             );
           }
         }
