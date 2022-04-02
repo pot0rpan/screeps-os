@@ -114,8 +114,11 @@ export class SourceProcess extends ColonySubProcess<SourceProcessData> {
       !Memory.rooms[this.colony.roomName]?.defcon?.level &&
       !this.colony.sourceLink(source.id);
 
+    // If no roads yet, or we're still building them
     const shouldSpawnBalanced =
-      this.colony.rcl < config.constructionRcls[STRUCTURE_ROAD];
+      this.colony.rcl < config.constructionRcls[STRUCTURE_ROAD] ||
+      (this.colony.rcl === config.constructionRcls[STRUCTURE_ROAD] &&
+        this.colony.constructionSites.length);
 
     let carryPartsNeeded = this.carryPartsNeeded(
       Math.min(this.harvestRate(), this.maxHarvestRate(source)),

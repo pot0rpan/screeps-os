@@ -115,8 +115,11 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
       this.data.upgraders.length &&
       this.colony.budget.getBudget('CONTROLLER');
 
+    // If no roads yet, or we're still building them
     const shouldSpawnBalanced =
-      this.colony.rcl < config.constructionRcls[STRUCTURE_ROAD];
+      this.colony.rcl < config.constructionRcls[STRUCTURE_ROAD] ||
+      (this.colony.rcl === config.constructionRcls[STRUCTURE_ROAD] &&
+        this.colony.constructionSites.length);
 
     const carryPartsNeeded = shouldSpawn
       ? this.carryPartsNeeded(
