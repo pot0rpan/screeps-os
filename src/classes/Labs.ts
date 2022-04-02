@@ -1,7 +1,17 @@
 import { cacheInTick } from 'utils/cache';
-import { combineStores } from 'utils/structure';
 import { Colony } from './Colony';
-import { BodyTier, CreepType } from './CreepBuilder';
+
+export type T3Compound =
+  | RESOURCE_CATALYZED_UTRIUM_ACID
+  | RESOURCE_CATALYZED_UTRIUM_ALKALIDE
+  | RESOURCE_CATALYZED_KEANIUM_ACID
+  | RESOURCE_CATALYZED_KEANIUM_ALKALIDE
+  | RESOURCE_CATALYZED_LEMERGIUM_ACID
+  | RESOURCE_CATALYZED_LEMERGIUM_ALKALIDE
+  | RESOURCE_CATALYZED_ZYNTHIUM_ACID
+  | RESOURCE_CATALYZED_ZYNTHIUM_ALKALIDE
+  | RESOURCE_CATALYZED_GHODIUM_ACID
+  | RESOURCE_CATALYZED_GHODIUM_ALKALIDE;
 
 export interface LabReaction {
   ingredient1: ResourceConstant;
@@ -90,6 +100,12 @@ export const BOOST_TYPE_COMPOUNDS: Record<
     RESOURCE_UTRIUM_OXIDE,
   ],
 };
+
+export function isTier3(
+  compound: MineralCompoundConstant
+): compound is T3Compound {
+  return compound.length === 5;
+}
 
 export class Alchemy {
   private colony: Colony;

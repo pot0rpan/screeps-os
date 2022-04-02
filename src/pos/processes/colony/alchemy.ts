@@ -1,5 +1,5 @@
 import { FlagCache } from 'classes/FlagCache';
-import { BOOST_TYPE_COMPOUNDS, LabReaction } from 'classes/Labs';
+import { BOOST_TYPE_COMPOUNDS, isTier3, LabReaction } from 'classes/Labs';
 import { config } from 'config';
 import { combineStores } from 'utils/structure';
 import { ProcessType } from '..';
@@ -34,7 +34,7 @@ const compoundsToStock: MineralCompoundConstant[] = [
   RESOURCE_UTRIUM_LEMERGITE,
   ..._.flatten(Object.values(BOOST_TYPE_COMPOUNDS)),
   T2_COMPOUND,
-];
+].sort((a, b) => b.length - a.length);
 
 export const COMPOUND_INGREDIENTS: Record<
   MineralCompoundConstant,
@@ -186,8 +186,14 @@ export class AlchemyManagementProcess extends ColonySubProcess<AlchemyManagement
     const terminal = this.colony!.room.terminal!;
 
     const allAlchemyStores = combineStores(terminal, ...this.colony!.labs);
+    const shouldMakeT3 = this.colony!.rcl >= 7;
 
     for (const compound of compoundsToStock) {
+      // Takes way too long with only 2 output labs
+      if (!shouldMakeT3 && isTier3(compound)) {
+        continue;
+      }
+
       const amountNeeded =
         targetCompoundAmount(compound) - (allAlchemyStores[compound] || 0);
 
