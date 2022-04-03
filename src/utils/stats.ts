@@ -53,14 +53,14 @@ export function exportStats(kernel: Kernel) {
         budgets: {},
       });
 
+      const spawns = room.find(FIND_MY_SPAWNS);
+
       roomStats.storageEnergy = room.storage
         ? room.storage.store.energy
         : _.sum(
-            room
-              .find(FIND_MY_SPAWNS)[0]
-              ?.pos.findInRange(FIND_DROPPED_RESOURCES, 2, {
-                filter: res => res.resourceType === RESOURCE_ENERGY,
-              }),
+            spawns[0]?.pos.findInRange(FIND_DROPPED_RESOURCES, 2, {
+              filter: res => res.resourceType === RESOURCE_ENERGY,
+            }),
             'amount'
           );
       roomStats.terminalEnergy = room.terminal ? room.terminal.store.energy : 0;
@@ -69,6 +69,9 @@ export function exportStats(kernel: Kernel) {
       roomStats.controllerProgress = room.controller!.progress;
       roomStats.controllerProgressTotal = room.controller!.progressTotal;
       roomStats.controllerLevel = room.controller!.level;
+
+      roomStats.spawnUtil =
+        _.sum(spawns, s => (s.spawning ? 1 : 0)) / (spawns.length || -1);
 
       const colony = kernel.data.empire.getColony(room.name);
       if (colony) {

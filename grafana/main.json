@@ -16,7 +16,7 @@
   "gnetId": null,
   "graphTooltip": 0,
   "id": 4070,
-  "iteration": 1644036834590,
+  "iteration": 1648948128734,
   "links": [],
   "panels": [
     {
@@ -275,7 +275,7 @@
       "type": "row"
     },
     {
-      "collapsed": true,
+      "collapsed": false,
       "datasource": null,
       "gridPos": {
         "h": 1,
@@ -284,501 +284,809 @@
         "y": 1
       },
       "id": 165,
-      "panels": [
+      "panels": [],
+      "title": "CPU",
+      "type": "row"
+    },
+    {
+      "aliasColors": {
+        "Bucket": "blue"
+      },
+      "bars": false,
+      "dashLength": 10,
+      "dashes": false,
+      "datasource": null,
+      "editable": true,
+      "error": false,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "fill": 0,
+      "fillGradient": 0,
+      "grid": {},
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 0,
+        "y": 2
+      },
+      "hiddenSeries": false,
+      "id": 1,
+      "isNew": true,
+      "legend": {
+        "alignAsTable": true,
+        "avg": true,
+        "current": true,
+        "max": true,
+        "min": true,
+        "rightSide": false,
+        "show": true,
+        "total": false,
+        "values": true
+      },
+      "lines": true,
+      "linewidth": 1,
+      "links": [],
+      "nullPointMode": "connected",
+      "options": {
+        "alertThreshold": true
+      },
+      "percentage": false,
+      "pluginVersion": "7.4.5",
+      "pointradius": 5,
+      "points": false,
+      "renderer": "flot",
+      "seriesOverrides": [
         {
-          "aliasColors": {
-            "Bucket": "blue"
-          },
-          "bars": false,
-          "dashLength": 10,
-          "dashes": false,
-          "datasource": null,
-          "editable": true,
-          "error": false,
-          "fieldConfig": {
-            "defaults": {
-              "custom": {}
-            },
-            "overrides": []
-          },
-          "fill": 0,
-          "fillGradient": 0,
-          "grid": {},
-          "gridPos": {
-            "h": 9,
-            "w": 8,
-            "x": 0,
-            "y": 2
-          },
-          "hiddenSeries": false,
-          "id": 1,
-          "isNew": true,
-          "legend": {
-            "alignAsTable": true,
-            "avg": true,
-            "current": true,
-            "max": true,
-            "min": true,
-            "rightSide": false,
-            "show": true,
-            "total": false,
-            "values": true
-          },
-          "lines": true,
-          "linewidth": 2,
-          "links": [],
-          "nullPointMode": "connected",
-          "options": {
-            "alertThreshold": true
-          },
-          "percentage": false,
-          "pluginVersion": "7.4.5",
-          "pointradius": 5,
-          "points": false,
-          "renderer": "flot",
-          "seriesOverrides": [
-            {
-              "$$hashKey": "object:1061",
-              "alias": "Bucket",
-              "linewidth": 1,
-              "yaxis": 2
-            },
-            {
-              "$$hashKey": "object:1062",
-              "alias": "Limit",
-              "color": "#890F02",
-              "legend": false,
-              "linewidth": 1,
-              "steppedLine": true
-            },
-            {
-              "$$hashKey": "object:1101",
-              "alias": "Stats",
-              "linewidth": 1
-            }
-          ],
-          "spaceLength": 10,
-          "stack": false,
-          "steppedLine": false,
-          "targets": [
-            {
-              "hide": false,
-              "refCount": 0,
-              "refId": "A",
-              "target": "alias(screeps.pot.$shard.cpu.used, 'Used')",
-              "textEditor": false
-            },
-            {
-              "refCount": 0,
-              "refId": "B",
-              "target": "alias(screeps.pot.$shard.cpu.bucket, 'Bucket')"
-            },
-            {
-              "hide": false,
-              "refCount": 0,
-              "refId": "C",
-              "target": "alias(screeps.pot.$shard.cpu.limit, 'Limit')"
-            },
-            {
-              "hide": false,
-              "refCount": 0,
-              "refId": "D",
-              "target": "alias(screeps.pot.$shard.cpu.statsCpu, 'Stats')",
-              "textEditor": false
-            }
-          ],
-          "thresholds": [],
-          "timeFrom": null,
-          "timeRegions": [],
-          "timeShift": null,
-          "title": "CPU",
-          "tooltip": {
-            "msResolution": false,
-            "shared": true,
-            "sort": 0,
-            "value_type": "cumulative"
-          },
-          "type": "graph",
-          "xaxis": {
-            "buckets": null,
-            "mode": "time",
-            "name": null,
-            "show": true,
-            "values": []
-          },
-          "yaxes": [
-            {
-              "$$hashKey": "object:972",
-              "format": "none",
-              "label": "Usage",
-              "logBase": 1,
-              "max": null,
-              "min": 0,
-              "show": true
-            },
-            {
-              "$$hashKey": "object:973",
-              "format": "short",
-              "label": "Bucket",
-              "logBase": 1,
-              "max": "10000",
-              "min": 0,
-              "show": true
-            }
-          ],
-          "yaxis": {
-            "align": false,
-            "alignLevel": null
-          }
+          "$$hashKey": "object:1061",
+          "alias": "Bucket",
+          "linewidth": 1,
+          "yaxis": 2
         },
         {
-          "cacheTimeout": null,
-          "colorBackground": false,
-          "colorValue": false,
-          "colors": [
-            "rgba(245, 54, 54, 0.9)",
-            "rgba(237, 129, 40, 0.89)",
-            "rgba(50, 172, 45, 0.97)"
-          ],
-          "datasource": null,
-          "editable": true,
-          "error": false,
-          "fieldConfig": {
-            "defaults": {
-              "custom": {}
-            },
-            "overrides": []
-          },
+          "$$hashKey": "object:1062",
+          "alias": "Limit",
+          "color": "#890F02",
+          "legend": false,
+          "linewidth": 1,
+          "steppedLine": true
+        },
+        {
+          "$$hashKey": "object:1101",
+          "alias": "Stats",
+          "linewidth": 1
+        }
+      ],
+      "spaceLength": 10,
+      "stack": false,
+      "steppedLine": false,
+      "targets": [
+        {
+          "hide": false,
+          "refCount": 0,
+          "refId": "A",
+          "target": "alias(screeps.pot.$shard.cpu.used, 'Used')",
+          "textEditor": false
+        },
+        {
+          "refCount": 0,
+          "refId": "B",
+          "target": "alias(screeps.pot.$shard.cpu.bucket, 'Bucket')"
+        },
+        {
+          "hide": false,
+          "refCount": 0,
+          "refId": "C",
+          "target": "alias(screeps.pot.$shard.cpu.limit, 'Limit')"
+        },
+        {
+          "hide": false,
+          "refCount": 0,
+          "refId": "D",
+          "target": "alias(screeps.pot.$shard.cpu.statsCpu, 'Stats')",
+          "textEditor": false
+        }
+      ],
+      "thresholds": [],
+      "timeFrom": null,
+      "timeRegions": [],
+      "timeShift": null,
+      "title": "CPU",
+      "tooltip": {
+        "msResolution": false,
+        "shared": true,
+        "sort": 0,
+        "value_type": "cumulative"
+      },
+      "type": "graph",
+      "xaxis": {
+        "buckets": null,
+        "mode": "time",
+        "name": null,
+        "show": true,
+        "values": []
+      },
+      "yaxes": [
+        {
+          "$$hashKey": "object:972",
           "format": "none",
-          "gauge": {
-            "maxValue": 10000,
-            "minValue": 0,
-            "show": true,
-            "thresholdLabels": false,
-            "thresholdMarkers": true
+          "label": "Usage",
+          "logBase": 1,
+          "max": null,
+          "min": 0,
+          "show": true
+        },
+        {
+          "$$hashKey": "object:973",
+          "format": "short",
+          "label": "Bucket",
+          "logBase": 1,
+          "max": "10000",
+          "min": 0,
+          "show": true
+        }
+      ],
+      "yaxis": {
+        "align": false,
+        "alignLevel": null
+      }
+    },
+    {
+      "cacheTimeout": null,
+      "colorBackground": false,
+      "colorValue": false,
+      "colors": [
+        "rgba(245, 54, 54, 0.9)",
+        "rgba(237, 129, 40, 0.89)",
+        "rgba(50, 172, 45, 0.97)"
+      ],
+      "datasource": null,
+      "editable": true,
+      "error": false,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "format": "none",
+      "gauge": {
+        "maxValue": 10000,
+        "minValue": 0,
+        "show": true,
+        "thresholdLabels": false,
+        "thresholdMarkers": true
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 8,
+        "y": 2
+      },
+      "id": 2,
+      "interval": null,
+      "isNew": true,
+      "links": [],
+      "mappingType": 1,
+      "mappingTypes": [
+        {
+          "name": "value to text",
+          "value": 1
+        },
+        {
+          "name": "range to text",
+          "value": 2
+        }
+      ],
+      "maxDataPoints": 100,
+      "nullPointMode": "connected",
+      "nullText": null,
+      "postfix": "",
+      "postfixFontSize": "50%",
+      "prefix": "",
+      "prefixFontSize": "50%",
+      "rangeMaps": [
+        {
+          "from": "null",
+          "text": "N/A",
+          "to": "null"
+        }
+      ],
+      "sparkline": {
+        "fillColor": "rgba(31, 118, 189, 0.18)",
+        "full": false,
+        "lineColor": "rgb(31, 120, 193)",
+        "show": false
+      },
+      "tableColumn": "",
+      "targets": [
+        {
+          "refId": "A",
+          "target": "screeps.pot.$shard.cpu.bucket"
+        }
+      ],
+      "thresholds": "5000,9500",
+      "title": "Current Bucket",
+      "type": "singlestat",
+      "valueFontSize": "80%",
+      "valueMaps": [
+        {
+          "op": "=",
+          "text": "N/A",
+          "value": "null"
+        }
+      ],
+      "valueName": "current"
+    },
+    {
+      "aliasColors": {},
+      "bars": true,
+      "dashLength": 10,
+      "dashes": false,
+      "datasource": null,
+      "editable": true,
+      "error": false,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "fill": 1,
+      "fillGradient": 0,
+      "grid": {},
+      "gridPos": {
+        "h": 9,
+        "w": 8,
+        "x": 16,
+        "y": 2
+      },
+      "hiddenSeries": false,
+      "id": 118,
+      "isNew": true,
+      "legend": {
+        "alignAsTable": true,
+        "avg": true,
+        "current": true,
+        "hideEmpty": false,
+        "max": true,
+        "min": true,
+        "rightSide": false,
+        "show": true,
+        "total": false,
+        "values": true
+      },
+      "lines": false,
+      "linewidth": 2,
+      "links": [],
+      "nullPointMode": "connected",
+      "options": {
+        "alertThreshold": true
+      },
+      "percentage": false,
+      "pluginVersion": "7.4.5",
+      "pointradius": 5,
+      "points": false,
+      "renderer": "flot",
+      "seriesOverrides": [],
+      "spaceLength": 10,
+      "stack": false,
+      "steppedLine": false,
+      "targets": [
+        {
+          "refId": "A",
+          "target": "alias(derivative(screeps.pot.$shard.time), 'Ticks Per Update')"
+        }
+      ],
+      "thresholds": [],
+      "timeFrom": null,
+      "timeRegions": [],
+      "timeShift": null,
+      "title": "Ticks Per Stats Update",
+      "tooltip": {
+        "msResolution": false,
+        "shared": true,
+        "sort": 0,
+        "value_type": "cumulative"
+      },
+      "type": "graph",
+      "xaxis": {
+        "buckets": null,
+        "mode": "time",
+        "name": null,
+        "show": true,
+        "values": []
+      },
+      "yaxes": [
+        {
+          "$$hashKey": "object:1128",
+          "format": "short",
+          "label": null,
+          "logBase": 1,
+          "max": null,
+          "min": null,
+          "show": true
+        },
+        {
+          "$$hashKey": "object:1129",
+          "format": "short",
+          "label": null,
+          "logBase": 1,
+          "max": null,
+          "min": null,
+          "show": true
+        }
+      ],
+      "yaxis": {
+        "align": false,
+        "alignLevel": null
+      }
+    },
+    {
+      "cacheTimeout": null,
+      "datasource": null,
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
           },
-          "gridPos": {
-            "h": 9,
-            "w": 8,
-            "x": 8,
-            "y": 2
-          },
-          "id": 2,
-          "interval": null,
-          "isNew": true,
-          "links": [],
-          "mappingType": 1,
-          "mappingTypes": [
+          "custom": {},
+          "mappings": [
             {
-              "name": "value to text",
-              "value": 1
-            },
-            {
-              "name": "range to text",
-              "value": 2
-            }
-          ],
-          "maxDataPoints": 100,
-          "nullPointMode": "connected",
-          "nullText": null,
-          "postfix": "",
-          "postfixFontSize": "50%",
-          "prefix": "",
-          "prefixFontSize": "50%",
-          "rangeMaps": [
-            {
-              "from": "null",
-              "text": "N/A",
-              "to": "null"
-            }
-          ],
-          "sparkline": {
-            "fillColor": "rgba(31, 118, 189, 0.18)",
-            "full": false,
-            "lineColor": "rgb(31, 120, 193)",
-            "show": false
-          },
-          "tableColumn": "",
-          "targets": [
-            {
-              "refId": "A",
-              "target": "screeps.pot.$shard.cpu.bucket"
-            }
-          ],
-          "thresholds": "5000,9500",
-          "title": "Current Bucket",
-          "type": "singlestat",
-          "valueFontSize": "80%",
-          "valueMaps": [
-            {
+              "id": 0,
               "op": "=",
               "text": "N/A",
+              "type": 1,
               "value": "null"
             }
           ],
-          "valueName": "current"
-        },
-        {
-          "aliasColors": {},
-          "bars": true,
-          "dashLength": 10,
-          "dashes": false,
-          "datasource": null,
-          "editable": true,
-          "error": false,
-          "fieldConfig": {
-            "defaults": {
-              "custom": {}
-            },
-            "overrides": []
-          },
-          "fill": 1,
-          "fillGradient": 0,
-          "grid": {},
-          "gridPos": {
-            "h": 9,
-            "w": 8,
-            "x": 16,
-            "y": 2
-          },
-          "hiddenSeries": false,
-          "id": 118,
-          "isNew": true,
-          "legend": {
-            "alignAsTable": true,
-            "avg": true,
-            "current": true,
-            "hideEmpty": false,
-            "max": true,
-            "min": true,
-            "rightSide": false,
-            "show": true,
-            "total": false,
-            "values": true
-          },
-          "lines": false,
-          "linewidth": 2,
-          "links": [],
-          "nullPointMode": "connected",
-          "options": {
-            "alertThreshold": true
-          },
-          "percentage": false,
-          "pluginVersion": "7.4.5",
-          "pointradius": 5,
-          "points": false,
-          "renderer": "flot",
-          "seriesOverrides": [],
-          "spaceLength": 10,
-          "stack": false,
-          "steppedLine": false,
-          "targets": [
-            {
-              "refId": "A",
-              "target": "alias(derivative(screeps.pot.$shard.time), 'Ticks Per Update')"
-            }
-          ],
-          "thresholds": [],
-          "timeFrom": null,
-          "timeRegions": [],
-          "timeShift": null,
-          "title": "Ticks Per Stats Update",
-          "tooltip": {
-            "msResolution": false,
-            "shared": true,
-            "sort": 0,
-            "value_type": "cumulative"
-          },
-          "type": "graph",
-          "xaxis": {
-            "buckets": null,
-            "mode": "time",
-            "name": null,
-            "show": true,
-            "values": []
-          },
-          "yaxes": [
-            {
-              "$$hashKey": "object:1128",
-              "format": "short",
-              "label": null,
-              "logBase": 1,
-              "max": null,
-              "min": null,
-              "show": true
-            },
-            {
-              "$$hashKey": "object:1129",
-              "format": "short",
-              "label": null,
-              "logBase": 1,
-              "max": null,
-              "min": null,
-              "show": true
-            }
-          ],
-          "yaxis": {
-            "align": false,
-            "alignLevel": null
-          }
-        },
-        {
-          "datasource": null,
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
+          "max": 1,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
               },
-              "custom": {},
-              "mappings": [],
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  },
-                  {
-                    "color": "red",
-                    "value": 80
-                  }
-                ]
+              {
+                "color": "red",
+                "value": 80
               }
-            },
-            "overrides": []
+            ]
           },
-          "gridPos": {
-            "h": 7,
-            "w": 4,
-            "x": 0,
-            "y": 11
-          },
-          "id": 186,
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showThresholdLabels": false,
-            "showThresholdMarkers": true,
-            "text": {}
-          },
-          "pluginVersion": "7.4.5",
-          "targets": [
-            {
-              "refId": "A",
-              "target": "alias(screeps.pot.$shard.pixels, 'Total Pixels')"
-            }
-          ],
-          "timeFrom": null,
-          "timeShift": null,
-          "title": "Pixels",
-          "type": "gauge"
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 4,
+        "x": 0,
+        "y": 11
+      },
+      "id": 194,
+      "interval": null,
+      "links": [],
+      "maxDataPoints": 100,
+      "options": {
+        "orientation": "horizontal",
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "text": {}
+      },
+      "pluginVersion": "7.4.5",
+      "targets": [
+        {
+          "refCount": 0,
+          "refId": "A",
+          "target": "divideSeries(screeps.pot.$shard.cpu.heapSize, #B)",
+          "targetFull": "divideSeries(screeps.pot.$shard.cpu.heapSize, screeps.pot.$shard.cpu.heapLimit)",
+          "textEditor": false
         },
         {
-          "aliasColors": {
-            "Total Pixels": "red",
-            "screeps.pot.shard2.pixels": "red"
-          },
-          "bars": false,
-          "dashLength": 10,
-          "dashes": false,
-          "datasource": null,
-          "fieldConfig": {
-            "defaults": {
-              "custom": {}
-            },
-            "overrides": []
-          },
-          "fill": 1,
-          "fillGradient": 0,
-          "gridPos": {
-            "h": 7,
-            "w": 20,
-            "x": 4,
-            "y": 11
-          },
-          "hiddenSeries": false,
-          "id": 173,
-          "legend": {
-            "avg": false,
-            "current": false,
-            "max": false,
-            "min": false,
-            "show": false,
-            "total": false,
-            "values": false
-          },
-          "lines": true,
-          "linewidth": 2,
-          "nullPointMode": "connected",
-          "options": {
-            "alertThreshold": true
-          },
-          "percentage": false,
-          "pluginVersion": "7.4.5",
-          "pointradius": 2,
-          "points": false,
-          "renderer": "flot",
-          "seriesOverrides": [],
-          "spaceLength": 10,
-          "stack": false,
-          "steppedLine": false,
-          "targets": [
-            {
-              "refId": "A",
-              "target": "alias(screeps.pot.$shard.pixels, 'Total Pixels')"
-            }
-          ],
-          "thresholds": [],
-          "timeFrom": null,
-          "timeRegions": [],
-          "timeShift": null,
-          "title": "Pixels",
-          "tooltip": {
-            "shared": true,
-            "sort": 0,
-            "value_type": "individual"
-          },
-          "type": "graph",
-          "xaxis": {
-            "buckets": null,
-            "mode": "time",
-            "name": null,
-            "show": true,
-            "values": []
-          },
-          "yaxes": [
-            {
-              "$$hashKey": "object:2005",
-              "format": "short",
-              "label": null,
-              "logBase": 1,
-              "max": null,
-              "min": null,
-              "show": true
-            },
-            {
-              "$$hashKey": "object:2006",
-              "format": "short",
-              "label": null,
-              "logBase": 1,
-              "max": null,
-              "min": null,
-              "show": true
-            }
-          ],
-          "yaxis": {
-            "align": false,
-            "alignLevel": null
-          }
+          "hide": true,
+          "refCount": -1,
+          "refId": "B",
+          "target": "screeps.pot.$shard.cpu.heapLimit",
+          "textEditor": false
         }
       ],
-      "title": "CPU",
-      "type": "row"
+      "title": "Heap Usage",
+      "type": "gauge"
+    },
+    {
+      "aliasColors": {
+        "Limit": "red",
+        "Used": "blue"
+      },
+      "bars": false,
+      "dashLength": 10,
+      "dashes": false,
+      "datasource": null,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "fill": 1,
+      "fillGradient": 0,
+      "gridPos": {
+        "h": 8,
+        "w": 20,
+        "x": 4,
+        "y": 11
+      },
+      "hiddenSeries": false,
+      "id": 193,
+      "legend": {
+        "avg": false,
+        "current": false,
+        "max": false,
+        "min": false,
+        "show": true,
+        "total": false,
+        "values": false
+      },
+      "lines": true,
+      "linewidth": 1,
+      "nullPointMode": "connected",
+      "options": {
+        "alertThreshold": true
+      },
+      "percentage": false,
+      "pluginVersion": "7.4.5",
+      "pointradius": 2,
+      "points": false,
+      "renderer": "flot",
+      "seriesOverrides": [
+        {
+          "$$hashKey": "object:573",
+          "alias": "Limit",
+          "fill": 0
+        }
+      ],
+      "spaceLength": 10,
+      "stack": false,
+      "steppedLine": false,
+      "targets": [
+        {
+          "hide": false,
+          "refCount": 0,
+          "refId": "B",
+          "target": "alias(screeps.pot.$shard.cpu.heapLimit, 'Limit')"
+        },
+        {
+          "refCount": 0,
+          "refId": "A",
+          "target": "alias(screeps.pot.$shard.cpu.heapSize, 'Used')"
+        }
+      ],
+      "thresholds": [],
+      "timeFrom": null,
+      "timeRegions": [],
+      "timeShift": null,
+      "title": "Heap Usage",
+      "tooltip": {
+        "shared": true,
+        "sort": 0,
+        "value_type": "individual"
+      },
+      "type": "graph",
+      "xaxis": {
+        "buckets": null,
+        "mode": "time",
+        "name": null,
+        "show": true,
+        "values": []
+      },
+      "yaxes": [
+        {
+          "$$hashKey": "object:94",
+          "format": "decbytes",
+          "label": null,
+          "logBase": 1,
+          "max": null,
+          "min": "0",
+          "show": true
+        },
+        {
+          "$$hashKey": "object:95",
+          "format": "short",
+          "label": null,
+          "logBase": 1,
+          "max": null,
+          "min": null,
+          "show": true
+        }
+      ],
+      "yaxis": {
+        "align": false,
+        "alignLevel": null
+      }
+    },
+    {
+      "aliasColors": {
+        "Limit": "red",
+        "Used": "blue"
+      },
+      "bars": false,
+      "dashLength": 10,
+      "dashes": false,
+      "datasource": null,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "fill": 1,
+      "fillGradient": 0,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "hiddenSeries": false,
+      "id": 195,
+      "legend": {
+        "avg": false,
+        "current": false,
+        "max": false,
+        "min": false,
+        "show": true,
+        "total": false,
+        "values": false
+      },
+      "lines": true,
+      "linewidth": 1,
+      "nullPointMode": "connected",
+      "options": {
+        "alertThreshold": true
+      },
+      "percentage": false,
+      "pluginVersion": "7.4.5",
+      "pointradius": 2,
+      "points": false,
+      "renderer": "flot",
+      "seriesOverrides": [
+        {
+          "$$hashKey": "object:573",
+          "alias": "Limit",
+          "fill": 0
+        }
+      ],
+      "spaceLength": 10,
+      "stack": false,
+      "steppedLine": false,
+      "targets": [
+        {
+          "hide": true,
+          "refCount": 0,
+          "refId": "A",
+          "target": "alias(screeps.pot.$shard.cpu.heapSize, 'Limit')"
+        },
+        {
+          "hide": false,
+          "refCount": 0,
+          "refId": "B",
+          "target": "alias(screeps.pot.$shard.size, 'Used')"
+        }
+      ],
+      "thresholds": [
+        {
+          "$$hashKey": "object:178",
+          "colorMode": "critical",
+          "fill": true,
+          "line": true,
+          "op": "gt",
+          "value": 2048000,
+          "yaxis": "left"
+        }
+      ],
+      "timeFrom": null,
+      "timeRegions": [],
+      "timeShift": null,
+      "title": "Memory Usage",
+      "tooltip": {
+        "shared": true,
+        "sort": 0,
+        "value_type": "individual"
+      },
+      "type": "graph",
+      "xaxis": {
+        "buckets": null,
+        "mode": "time",
+        "name": null,
+        "show": true,
+        "values": []
+      },
+      "yaxes": [
+        {
+          "$$hashKey": "object:94",
+          "format": "decbytes",
+          "label": null,
+          "logBase": 1,
+          "max": "2048000",
+          "min": "0",
+          "show": true
+        },
+        {
+          "$$hashKey": "object:95",
+          "format": "short",
+          "label": null,
+          "logBase": 1,
+          "max": null,
+          "min": "0",
+          "show": false
+        }
+      ],
+      "yaxis": {
+        "align": false,
+        "alignLevel": null
+      }
+    },
+    {
+      "datasource": null,
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {},
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 4,
+        "x": 0,
+        "y": 27
+      },
+      "id": 186,
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "text": {}
+      },
+      "pluginVersion": "7.4.5",
+      "targets": [
+        {
+          "refId": "A",
+          "target": "alias(screeps.pot.$shard.pixels, 'Total Pixels')"
+        }
+      ],
+      "timeFrom": null,
+      "timeShift": null,
+      "title": "Pixels",
+      "type": "gauge"
+    },
+    {
+      "aliasColors": {
+        "Total Pixels": "red",
+        "screeps.pot.shard2.pixels": "red"
+      },
+      "bars": false,
+      "dashLength": 10,
+      "dashes": false,
+      "datasource": null,
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "fill": 1,
+      "fillGradient": 0,
+      "gridPos": {
+        "h": 7,
+        "w": 20,
+        "x": 4,
+        "y": 27
+      },
+      "hiddenSeries": false,
+      "id": 173,
+      "legend": {
+        "avg": false,
+        "current": false,
+        "max": false,
+        "min": false,
+        "show": false,
+        "total": false,
+        "values": false
+      },
+      "lines": true,
+      "linewidth": 1,
+      "nullPointMode": "connected",
+      "options": {
+        "alertThreshold": true
+      },
+      "percentage": false,
+      "pluginVersion": "7.4.5",
+      "pointradius": 2,
+      "points": false,
+      "renderer": "flot",
+      "seriesOverrides": [],
+      "spaceLength": 10,
+      "stack": false,
+      "steppedLine": false,
+      "targets": [
+        {
+          "refId": "A",
+          "target": "alias(screeps.pot.$shard.pixels, 'Total Pixels')"
+        }
+      ],
+      "thresholds": [],
+      "timeFrom": null,
+      "timeRegions": [],
+      "timeShift": null,
+      "title": "Pixels",
+      "tooltip": {
+        "shared": true,
+        "sort": 0,
+        "value_type": "individual"
+      },
+      "type": "graph",
+      "xaxis": {
+        "buckets": null,
+        "mode": "time",
+        "name": null,
+        "show": true,
+        "values": []
+      },
+      "yaxes": [
+        {
+          "$$hashKey": "object:2005",
+          "format": "short",
+          "label": null,
+          "logBase": 1,
+          "max": null,
+          "min": null,
+          "show": true
+        },
+        {
+          "$$hashKey": "object:2006",
+          "format": "short",
+          "label": null,
+          "logBase": 1,
+          "max": null,
+          "min": null,
+          "show": true
+        }
+      ],
+      "yaxis": {
+        "align": false,
+        "alignLevel": null
+      }
     },
     {
       "collapsed": true,
@@ -787,7 +1095,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 2
+        "y": 34
       },
       "id": 166,
       "panels": [
@@ -842,9 +1150,7 @@
             "justifyMode": "auto",
             "orientation": "horizontal",
             "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
+              "calcs": ["lastNotNull"],
               "fields": "",
               "values": false
             },
@@ -1007,9 +1313,7 @@
             "justifyMode": "auto",
             "orientation": "horizontal",
             "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
+              "calcs": ["lastNotNull"],
               "fields": "",
               "values": false
             },
@@ -1423,7 +1727,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 3
+        "y": 35
       },
       "id": 167,
       "panels": [],
@@ -1431,8 +1735,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "title": "$room",
@@ -1482,7 +1786,7 @@
         "h": 8,
         "w": 4,
         "x": 0,
-        "y": 4
+        "y": 36
       },
       "id": 8,
       "interval": null,
@@ -1494,9 +1798,7 @@
         "justifyMode": "auto",
         "orientation": "horizontal",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         },
@@ -1508,8 +1810,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "targets": [
@@ -1552,7 +1854,7 @@
         "h": 8,
         "w": 4,
         "x": 4,
-        "y": 4
+        "y": 36
       },
       "id": 16,
       "interval": null,
@@ -1587,8 +1889,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "sparkline": {
@@ -1666,7 +1968,7 @@
         "h": 8,
         "w": 4,
         "x": 8,
-        "y": 4
+        "y": 36
       },
       "id": 31,
       "interval": null,
@@ -1678,9 +1980,7 @@
         "justifyMode": "auto",
         "orientation": "horizontal",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         },
@@ -1692,8 +1992,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "targets": [
@@ -1752,7 +2052,7 @@
         "h": 8,
         "w": 4,
         "x": 12,
-        "y": 4
+        "y": 36
       },
       "id": 175,
       "options": {
@@ -1761,9 +2061,7 @@
         "justifyMode": "auto",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         },
@@ -1774,8 +2072,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "targets": [
@@ -1817,7 +2115,7 @@
         "h": 8,
         "w": 4,
         "x": 16,
-        "y": 4
+        "y": 36
       },
       "id": 180,
       "options": {
@@ -1826,9 +2124,7 @@
         "justifyMode": "auto",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         },
@@ -1839,8 +2135,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "targets": [
@@ -1882,7 +2178,7 @@
         "h": 8,
         "w": 4,
         "x": 20,
-        "y": 4
+        "y": 36
       },
       "id": 179,
       "options": {
@@ -1891,9 +2187,7 @@
         "justifyMode": "auto",
         "orientation": "auto",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         },
@@ -1904,8 +2198,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "targets": [
@@ -1919,7 +2213,9 @@
       "type": "stat"
     },
     {
-      "aliasColors": {},
+      "aliasColors": {
+        "RCL": "purple"
+      },
       "bars": false,
       "dashLength": 10,
       "dashes": false,
@@ -1938,14 +2234,14 @@
         },
         "overrides": []
       },
-      "fill": 0,
+      "fill": 1,
       "fillGradient": 0,
       "grid": {},
       "gridPos": {
         "h": 4,
         "w": 24,
         "x": 0,
-        "y": 12
+        "y": 44
       },
       "hiddenSeries": false,
       "id": 53,
@@ -1978,8 +2274,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "seriesOverrides": [],
@@ -2020,7 +2316,7 @@
           "format": "short",
           "label": null,
           "logBase": 1,
-          "max": null,
+          "max": "8",
           "min": "0",
           "show": true
         },
@@ -2031,7 +2327,7 @@
           "logBase": 1,
           "max": null,
           "min": null,
-          "show": true
+          "show": false
         }
       ],
       "yaxis": {
@@ -2066,7 +2362,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 16
+        "y": 48
       },
       "hiddenSeries": false,
       "id": 187,
@@ -2098,8 +2394,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "seriesOverrides": [
@@ -2213,7 +2509,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 26
+        "y": 58
       },
       "hiddenSeries": false,
       "id": 82,
@@ -2248,8 +2544,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "seriesOverrides": [
@@ -2283,7 +2579,7 @@
           "textEditor": false
         },
         {
-          "hide": false,
+          "hide": true,
           "refCount": 0,
           "refId": "D",
           "target": "alias(sumSeries(#A, #B, #C), \"Total\")",
@@ -2372,7 +2668,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 36
+        "y": 68
       },
       "hiddenSeries": false,
       "id": 191,
@@ -2390,7 +2686,7 @@
         "values": true
       },
       "lines": true,
-      "linewidth": 2,
+      "linewidth": 1,
       "links": [],
       "nullPointMode": "connected",
       "options": {
@@ -2404,8 +2700,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "seriesOverrides": [
@@ -2490,7 +2786,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 45
+        "y": 77
       },
       "hiddenSeries": false,
       "id": 169,
@@ -2520,8 +2816,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "seriesOverrides": [
@@ -2598,16 +2894,38 @@
       }
     },
     {
-      "aliasColors": {},
+      "aliasColors": {
+        "Queue": "red",
+        "Util": "blue"
+      },
       "bars": false,
       "dashLength": 10,
       "dashes": false,
       "datasource": null,
       "fieldConfig": {
         "defaults": {
-          "custom": {}
+          "color": {},
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": []
+          },
+          "unit": "none"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Util"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          }
+        ]
       },
       "fill": 1,
       "fillGradient": 0,
@@ -2615,7 +2933,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 55
+        "y": 87
       },
       "hiddenSeries": false,
       "id": 178,
@@ -2645,25 +2963,38 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
-      "seriesOverrides": [],
+      "seriesOverrides": [
+        {
+          "$$hashKey": "object:495",
+          "alias": "Util",
+          "yaxis": 2
+        }
+      ],
       "spaceLength": 10,
       "stack": false,
       "steppedLine": true,
       "targets": [
         {
+          "refCount": 0,
           "refId": "A",
-          "target": "alias(screeps.pot.$shard.rooms.$room.spawnQueue, 'Length')"
+          "target": "alias(screeps.pot.$shard.rooms.$room.spawnQueue, 'Queue')"
+        },
+        {
+          "hide": false,
+          "refCount": 0,
+          "refId": "B",
+          "target": "alias(screeps.pot.$shard.rooms.$room.spawnUtil, 'Util')"
         }
       ],
       "thresholds": [],
       "timeFrom": null,
       "timeRegions": [],
       "timeShift": null,
-      "title": "Spawn Queue",
+      "title": "Spawn Utilization",
       "tooltip": {
         "shared": true,
         "sort": 0,
@@ -2680,7 +3011,7 @@
       "yaxes": [
         {
           "$$hashKey": "object:2396",
-          "format": "short",
+          "format": "none",
           "label": null,
           "logBase": 1,
           "max": null,
@@ -2689,11 +3020,12 @@
         },
         {
           "$$hashKey": "object:2397",
-          "format": "short",
-          "label": null,
+          "decimals": null,
+          "format": "percentunit",
+          "label": "",
           "logBase": 1,
-          "max": null,
-          "min": null,
+          "max": "1",
+          "min": "0",
           "show": true
         }
       ],
@@ -2726,7 +3058,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 62
+        "y": 94
       },
       "hiddenSeries": false,
       "id": 171,
@@ -2756,8 +3088,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "seriesOverrides": [],
@@ -2850,7 +3182,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 69
+        "y": 101
       },
       "hiddenSeries": false,
       "id": 190,
@@ -2880,8 +3212,8 @@
       "scopedVars": {
         "room": {
           "selected": true,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         }
       },
       "seriesOverrides": [],
@@ -2914,7 +3246,7 @@
       "timeFrom": null,
       "timeRegions": [],
       "timeShift": null,
-      "title": "Min Rampart Hits",
+      "title": "Rampart Hits",
       "tooltip": {
         "shared": true,
         "sort": 0,
@@ -2957,9 +3289,7 @@
   "refresh": false,
   "schemaVersion": 27,
   "style": "dark",
-  "tags": [
-    "screeps"
-  ],
+  "tags": ["screeps"],
   "templating": {
     "list": [
       {
@@ -2994,8 +3324,8 @@
         "allValue": null,
         "current": {
           "selected": false,
-          "text": "W21N27",
-          "value": "W21N27"
+          "text": "W57S19",
+          "value": "W57S19"
         },
         "datasource": null,
         "definition": "screeps.pot.$shard.rooms.*",
@@ -3037,20 +3367,10 @@
       "2h",
       "1d"
     ],
-    "time_options": [
-      "5m",
-      "15m",
-      "1h",
-      "6h",
-      "12h",
-      "24h",
-      "2d",
-      "7d",
-      "30d"
-    ]
+    "time_options": ["5m", "15m", "1h", "6h", "12h", "24h", "2d", "7d", "30d"]
   },
   "timezone": "browser",
   "title": "Main",
   "uid": "main",
-  "version": 71
+  "version": 83
 }
