@@ -23,6 +23,11 @@ export class LifetimeDefenderProcess extends LifetimeProcess<LifetimeDefenderPro
 
     const hostiles = this.colony.room.findDangerousHostiles();
 
+    if (!hostiles) {
+      creep.sayBored();
+      return;
+    }
+
     const obstacles = cacheInTick(
       creep.room.name + '_defender_hostileObstacles',
       () => {

@@ -56,7 +56,7 @@ export class ControllerManagementProcess extends ColonySubProcess<ControllerMana
     const upgradePartsRemaining = this.upgradePartsNeeded();
 
     // Spawn upgrader if needed
-    if (upgradePartsRemaining > 0) {
+    if (upgradePartsRemaining > 0 && !this.colony.room.memory.defcon?.level) {
       let tier: BodyTier = 0;
       let compound: MineralCompoundConstant | undefined;
       let parts: number = 0;
