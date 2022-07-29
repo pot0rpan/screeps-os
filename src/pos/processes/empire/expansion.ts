@@ -26,6 +26,8 @@ export class ExpansionProcess extends Process {
   run() {
     const visualize = this.mapVisuals();
 
+    this.suspend = config.ticks.EXPANSION || 1000;
+
     if (!this.shouldExpand()) {
       if (!visualize) {
         this.suspend = 200;

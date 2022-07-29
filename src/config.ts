@@ -14,6 +14,7 @@ const ticks: { [procType in ProcessType]?: number | false } = {
   TRANSPORTER: 6, // Controller transporters get this * 2
   MASON: 12, // Match controller transporters
   BUILDER: 8, // Slightly less than controller transporters
+  EXPANSION: 1000,
 };
 
 const priority: {
